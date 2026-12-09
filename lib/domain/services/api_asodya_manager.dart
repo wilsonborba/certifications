@@ -22,7 +22,7 @@ class ApiAsodyaManager {
       Uri.parse('$baseUrl/apps/api/v1/exchange'),
       body: jsonEncode({
         'auth_exchange_token': authExchangeToken,
-        'app': 'certifications',
+        'app_id': 'certifications',
       }),
     );
 
