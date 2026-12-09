@@ -11,7 +11,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Remove cookie consent snackbar ([`64ba6e2`](https://github.com/wilsonborba/certifications/commit/64ba6e211c0d516c47e9fddafa97763004c0720f))
 
-- *(build)* Keep image below 4.11.0 so the web release build resolves with the archive that pdf allows (#61)
+## [1.0.1] - 2026-12-09
+
+### Fixed
+
+- The session exchange sends the application as `app_id`, the gateway field name (#64).
+- The web release build: `image` stays below 4.11.0, because `pdf` allows only `archive` below 4.1 (#61).
 
 ## [1.0.0] - 2026-09-08
 
