@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
-import 'package:certifications/core/utils/app_preferences.dart';
 import 'package:certifications/core/utils/my_nagivation.dart';
 import 'package:certifications/domain/services/session_service.dart';
 import 'package:certifications/core/settings.dart';
@@ -116,7 +115,7 @@ class AuthenticatedShell extends StatelessWidget {
                     child: Column(
                       children: [
                         Expanded(child: _navigation(context, drawer: true)),
-                        WorkspacePreferences(),
+                        const WorkspaceAccountMenu(),
                       ],
                     ),
                   ),
@@ -131,7 +130,7 @@ class AuthenticatedShell extends StatelessWidget {
                     child: Column(
                       children: [
                         Expanded(child: _navigation(context)),
-                        WorkspacePreferences(),
+                        const WorkspaceAccountMenu(),
                       ],
                     ),
                   ),
@@ -162,72 +161,163 @@ class AuthenticatedShell extends StatelessWidget {
   );
 }
 
-class WorkspaceAccountMenu extends StatelessWidget {
-  const WorkspaceAccountMenu({super.key});
+class WorkspaceAccountMenu extends StatefulWidget {
+  const WorkspaceAccountMenu({
+    super.key,
+    this.iconOnly = false,
+    this.includePreferences = true,
+    this.onLogout,
+  });
+  final bool iconOnly, includePreferences;
+  final VoidCallback? onLogout;
+  @override
+  State<WorkspaceAccountMenu> createState() => _WorkspaceAccountMenuState();
+}
+
+class _WorkspaceAccountMenuState extends State<WorkspaceAccountMenu> {
+  final _controller = MenuController();
+  final _focus = FocusNode(debugLabel: 'account-anchor');
+  final _first = FocusNode(debugLabel: 'account-first-action');
+  bool _open = false, _disposing = false;
+  void _changed(bool open) {
+    if (!mounted || _disposing) return;
+    setState(() => _open = open);
+    if (open &&
+        FocusManager.instance.highlightMode == FocusHighlightMode.traditional) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && _open) _first.requestFocus();
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposing = true;
+    _focus.dispose();
+    _first.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: WorkspaceSessionScope.of(context),
-    builder: (context, _) => PopupMenuButton<String>(
-      tooltip: context.tr('workspaceAccount'),
-      icon: const Icon(Icons.account_circle_outlined),
-      onSelected: (value) {
-        if (value == 'logout') defaultLogout();
-        if (value == 'plans') {
-          if (kIsWeb) {
-            NavigationService.go('/plans');
-          } else {
-            redirectToUrl(
-              Uri.parse(
-                app_settings.currentAppUrl,
-              ).resolve('/plans').toString(),
+    builder: (context, _) {
+      final email = WorkspaceSessionScope.of(context).email;
+      final avatar = CircleAvatar(
+        radius: 16,
+        child: email == null || email.trim().isEmpty
+            ? const Icon(Icons.account_circle_outlined)
+            : Text(email.trim().characters.first.toUpperCase()),
+      );
+      return PopScope(
+        canPop: !_open,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && _open) _controller.close();
+        },
+        child: MenuAnchor(
+          key: const ValueKey('account-menu-anchor'),
+          controller: _controller,
+          crossAxisUnconstrained: false,
+          childFocusNode: _focus,
+          consumeOutsideTap: true,
+          onOpen: () => _changed(true),
+          onClose: () => _changed(false),
+          style: MenuStyle(
+            alignment: Alignment.topLeft,
+            minimumSize: const WidgetStatePropertyAll(Size(240, 0)),
+            maximumSize: WidgetStatePropertyAll(
+              Size(
+                (MediaQuery.sizeOf(context).width - 24)
+                    .clamp(200, 340)
+                    .toDouble(),
+                double.infinity,
+              ),
+            ),
+          ),
+          menuChildren: [
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Text(
+                email ?? context.tr('unavailable'),
+                key: const ValueKey('account-email'),
+              ),
+            ),
+            MenuItemButton(
+              focusNode: _first,
+              onPressed: () {
+                if (kIsWeb) {
+                  NavigationService.go('/plans');
+                } else {
+                  redirectToUrl(
+                    Uri.parse(
+                      app_settings.currentAppUrl,
+                    ).resolve('/plans').toString(),
+                  );
+                }
+              },
+              child: Text(context.tr('plans')),
+            ),
+            if (widget.includePreferences) ...[
+              const Divider(),
+              SizedBox(
+                width: (MediaQuery.sizeOf(context).width - 48)
+                    .clamp(200, 312)
+                    .toDouble(),
+                child: const AppPreferencesPanel(includeLegal: false),
+              ),
+              const LegalLinks(),
+            ],
+            const Divider(),
+            MenuItemButton(
+              onPressed: widget.onLogout ?? defaultLogout,
+              child: Text(context.tr('logout')),
+            ),
+          ],
+          builder: (context, controller, _) {
+            void toggle() =>
+                controller.isOpen ? controller.close() : controller.open();
+            if (widget.iconOnly) {
+              return IconButton(
+                key: const ValueKey('account-menu-button'),
+                focusNode: _focus,
+                tooltip: context.tr('workspaceAccount'),
+                onPressed: toggle,
+                icon: avatar,
+              );
+            }
+            return Padding(
+              padding: const EdgeInsets.all(8),
+              child: TextButton(
+                key: const ValueKey('account-menu-button'),
+                focusNode: _focus,
+                onPressed: toggle,
+                child: Row(
+                  children: [
+                    avatar,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(context.tr('workspaceAccount')),
+                          Text(
+                            email ?? context.tr('unavailable'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             );
-          }
-        }
-      },
-      itemBuilder: (context) => [
-        PopupMenuItem(
-          enabled: false,
-          child: Text(
-            WorkspaceSessionScope.of(context).email ??
-                context.tr('unavailable'),
-          ),
+          },
         ),
-        PopupMenuItem(value: 'plans', child: Text(context.tr('plans'))),
-        const PopupMenuDivider(),
-        PopupMenuItem(value: 'logout', child: Text(context.tr('logout'))),
-      ],
-    ),
+      );
+    },
   );
-}
-
-class WorkspacePreferences extends StatelessWidget {
-  const WorkspacePreferences({super.key});
-  @override
-  Widget build(BuildContext context) {
-    final preferences = AppPreferencesScope.of(context);
-    return Padding(
-      padding: const EdgeInsets.all(12),
-      child: Wrap(
-        crossAxisAlignment: WrapCrossAlignment.center,
-        children: [
-          for (final locale in AppLocalizations.supportedLocales)
-            TextButton(
-              onPressed: () => preferences.setLocale(locale),
-              child: Text(locale.languageCode.toUpperCase()),
-            ),
-          IconButton(
-            tooltip: context.tr('theme'),
-            icon: const Icon(Icons.brightness_6_outlined),
-            onPressed: () => preferences.setTheme(
-              Theme.of(context).brightness == Brightness.dark
-                  ? ThemeMode.light
-                  : ThemeMode.dark,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 /// Used by the canonical shell and compatibility hosts; no marketing/support.
@@ -248,7 +338,6 @@ class WorkspaceAppBar extends StatelessWidget implements PreferredSizeWidget {
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
   @override
   Widget build(BuildContext context) {
-    final preferences = AppPreferencesScope.of(context);
     return AppBar(
       automaticallyImplyLeading: false,
       leading: backPath == null
@@ -318,24 +407,7 @@ class WorkspaceAppBar extends StatelessWidget implements PreferredSizeWidget {
         ),
       ),
       actions: [
-        if (expandedActions) ...[
-          ...actions,
-          IconButton(
-            tooltip: context.tr('theme'),
-            icon: Icon(
-              Theme.of(context).brightness == Brightness.dark
-                  ? Icons.light_mode_outlined
-                  : Icons.dark_mode_outlined,
-            ),
-            onPressed: () => preferences.setTheme(
-              Theme.of(context).brightness == Brightness.dark
-                  ? ThemeMode.light
-                  : ThemeMode.dark,
-            ),
-          ),
-        ],
-        const AppPreferencesButton(),
-        WorkspaceAccountMenu(),
+        if (expandedActions) ...actions,
         if (showMenu)
           Builder(
             builder: (context) => IconButton(
