@@ -20,7 +20,9 @@ class _FixtureGenerationApi implements GenerationApiService {
     this.failEstimate = false,
     this.errorCode = '',
     this.launchIntent,
+    this.savedCount = 4,
   });
+  final int savedCount;
   String status;
   final String? launchIntent;
   final String errorCode;
@@ -31,6 +33,7 @@ class _FixtureGenerationApi implements GenerationApiService {
   final requestedEventJobIds = <String>[];
   int stopCalls = 0;
   int resumeCalls = 0;
+  int startCalls = 0;
   final bool failEvents;
   final bool failEstimate;
 
@@ -43,7 +46,7 @@ class _FixtureGenerationApi implements GenerationApiService {
     language: 'en',
     requestedCount: 10,
     queuePosition: value == 'queued' ? 2 : 0,
-    savedCount: 4,
+    savedCount: savedCount,
     stopRequested: false,
     errorCode: errorCode,
     queuedAt: 1760000000,
@@ -112,7 +115,10 @@ class _FixtureGenerationApi implements GenerationApiService {
   Future<GenerationJob> start(
     String studyId,
     StartGenerationRequest input,
-  ) async => _job('queued');
+  ) async {
+    startCalls++;
+    return _job('queued');
+  }
 }
 
 class _FixtureStudyApi extends StudyApiService {
@@ -161,6 +167,10 @@ Future<void> _pumpScreen(
         DefaultMaterialLocalizations.delegate,
       ],
       routes: {
+        '/v1/studies/study-1': (_) =>
+            const Scaffold(body: Text('Preserved study fixture')),
+        '/v1/studies/study-1?intent=authoring': (_) =>
+            const Scaffold(body: Text('Preserved authoring study fixture')),
         '/v1/studies/study-1/questions': (_) =>
             const Scaffold(body: Text('Author workspace fixture')),
         '/v1/quizzes/quiz-1?take=true': (_) =>
@@ -316,6 +326,100 @@ void main() {
     expect(find.text('Continue generation'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('unusable output returns to the same study without replay', (
+    tester,
+  ) async {
+    for (final intent in ['assessment', 'authoring']) {
+      await tester.pumpWidget(const SizedBox());
+      await tester.pump();
+      final api = _FixtureGenerationApi(
+        'failed',
+        errorCode: 'invalid_cortex_output',
+        savedCount: 0,
+        launchIntent: intent,
+      );
+      await _pumpScreen(
+        tester,
+        status: 'failed',
+        size: const Size(800, 1000),
+        api: api,
+      );
+      expect(
+        find.text(
+          'Generation finished but returned unusable question data. Your study, sources and settings are still available.',
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.text('No quiz was created from this result.'),
+        findsOneWidget,
+      );
+      expect(find.text('Continue generation'), findsNothing);
+      await tester.pump(const Duration(seconds: 10));
+      expect(api.resumeCalls, 0);
+      expect(api.startCalls, 0);
+      await tester.ensureVisible(
+        find.byKey(const Key('generation-return-study')),
+      );
+      await tester.tap(find.byKey(const Key('generation-return-study')));
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          intent == 'authoring'
+              ? 'Preserved authoring study fixture'
+              : 'Preserved study fixture',
+        ),
+        findsOneWidget,
+      );
+      expect(api.resumeCalls, 0);
+      expect(api.startCalls, 0);
+    }
+  });
+
+  testWidgets(
+    'provider failures never claim an uncertain outcome or erase saved work',
+    (tester) async {
+      for (final code in [
+        'invalid_cortex_output',
+        'cortex_failed',
+        'cortex_outcome_unknown',
+        'cannot_resume_unknown_cortex_outcome',
+      ]) {
+        await tester.pumpWidget(const SizedBox());
+        await tester.pump();
+        final api = _FixtureGenerationApi('failed', errorCode: code);
+        await _pumpScreen(
+          tester,
+          status: 'failed',
+          size: const Size(800, 1000),
+          api: api,
+        );
+        expect(find.text('Continue generation'), findsNothing, reason: code);
+        expect(
+          find.text('No quiz was created from this result.'),
+          findsNothing,
+          reason: code,
+        );
+        final unknown = code.contains('unknown');
+        expect(
+          find.text(
+            'The provider result is unknown. This job cannot be resumed safely.',
+          ),
+          unknown ? findsOneWidget : findsNothing,
+          reason: code,
+        );
+        expect(
+          find.byKey(const Key('generation-return-study')),
+          unknown ? findsNothing : findsOneWidget,
+          reason: code,
+        );
+        await tester.pump(const Duration(seconds: 10));
+        expect(api.resumeCalls, 0);
+        expect(api.startCalls, 0);
+      }
+    },
+  );
 
   testWidgets('terminal generation statuses stop polling', (tester) async {
     for (final status in ['completed', 'cancelled', 'failed']) {
