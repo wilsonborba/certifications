@@ -124,13 +124,19 @@ bool isNarrow(BuildContext context) => MediaQuery.sizeOf(context).width < 700;
 /// What the landing buttons do. The screen gives the real browser actions;
 /// tests give fakes, so this file stays free of browser-only code.
 class LandingActions {
-  const LandingActions({required this.onStart, required this.onWaitlist});
+  const LandingActions({
+    required this.onStart,
+    required this.onWaitlist,
+    this.onDownload,
+  });
 
   /// Starts a new study (sign-in first without a session).
   final VoidCallback onStart;
 
   /// Joins the Pro waitlist (central api_for_apps route).
   final VoidCallback onWaitlist;
+
+  final VoidCallback? onDownload;
 }
 
 /// The width-limited column of a section with its gutters. A section is the
@@ -414,6 +420,20 @@ class LandingHero extends StatelessWidget {
                   ),
                 ],
               ),
+              if (actions.onDownload != null) ...[
+                const SizedBox(height: 20),
+                TextButton.icon(
+                  key: const Key('hero-downloads'),
+                  onPressed: actions.onDownload,
+                  icon: const Icon(Icons.download_outlined),
+                  label: Text(context.tr('lpDownloadApps')),
+                ),
+                Text(
+                  context.tr('lpDownloadStatus'),
+                  textAlign: TextAlign.center,
+                  style: text.bodySmall,
+                ),
+              ],
             ],
           ),
         ),

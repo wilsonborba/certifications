@@ -19,7 +19,7 @@ import 'design_system_test.dart' show loadFonts;
 
 /// The landing redesign (certifications#53, owner design review 2026-11-20).
 
-var started = 0, waitlisted = 0;
+var started = 0, waitlisted = 0, downloaded = 0;
 
 void stillMotion(WidgetTester tester) {
   tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -39,6 +39,7 @@ Widget app({
   supportedLocales: AppLocalizations.supportedLocales,
   localizationsDelegates: const [
     AppLocalizationsDelegate(),
+    FallbackCupertinoLocalizationsDelegate(),
     FallbackMaterialLocalizationsDelegate(),
     DefaultWidgetsLocalizations.delegate,
     DefaultMaterialLocalizations.delegate,
@@ -60,6 +61,7 @@ Widget app({
               actions: LandingActions(
                 onStart: () => started++,
                 onWaitlist: () => waitlisted++,
+                onDownload: () => downloaded++,
               ),
               footer: const SizedBox(height: 40),
             ),
@@ -95,6 +97,26 @@ double contrast(Color a, Color b) {
 
 void main() {
   setUpAll(loadFonts);
+
+  testWidgets('Android and Linux chooser is visible on phone and desktop', (
+    tester,
+  ) async {
+    for (final width in [390.0, 1440.0]) {
+      for (final language in ['en', 'pt', 'th']) {
+        await open(tester, width: width, locale: language);
+        final link = find.byKey(const Key('hero-downloads'));
+        await tester.ensureVisible(link);
+        final before = downloaded;
+        await tester.tap(link);
+        await tester.pump();
+        expect(downloaded, before + 1);
+        expect(
+          find.text(landingCopy[language]!['lpDownloadApps']!),
+          findsOneWidget,
+        );
+      }
+    }
+  });
 
   testWidgets('the landing sections in order, the bubbles kept, no blur', (
     tester,
@@ -502,7 +524,7 @@ void main() {
     });
 
     test('the footer shows the build, not an old timestamp', () {
-      expect(Settings.buildLabel, '1.0.0 (development)');
+      expect(Settings.buildLabel, '2.0.0 (development)');
       expect(Settings.buildLabel.contains('2026-09-08'), isFalse);
     });
 

@@ -56,6 +56,18 @@ class _Step1ThemeViewState extends State<Step1ThemeView> {
   late final _controller = TextEditingController(text: widget.wizardData.name);
 
   @override
+  void didUpdateWidget(covariant Step1ThemeView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final name = widget.wizardData.name;
+    if (_controller.text != name) {
+      _controller.value = TextEditingValue(
+        text: name,
+        selection: TextSelection.collapsed(offset: name.length),
+      );
+    }
+  }
+
+  @override
   void dispose() {
     _controller.dispose();
     super.dispose();
