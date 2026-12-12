@@ -26,11 +26,17 @@ class StudyApiException implements Exception {
 }
 
 class StudyApiService {
-  StudyApiService({ApiAdapter? adapter})
-    : _adapter =
-          adapter ??
-          ApiAdapter(defaultHeaders: const {'Accept': 'application/json'});
+  StudyApiService({
+    ApiAdapter? adapter,
+    this.reportsReadTimeout = const Duration(seconds: 60),
+  }) : _adapter =
+           adapter ??
+           ApiAdapter(defaultHeaders: const {'Accept': 'application/json'});
   final ApiAdapter _adapter;
+
+  /// Reports dataset/discovery reads can legitimately exceed thirty seconds.
+  /// Identity, ordinary study reads and mutation budgets remain unchanged.
+  final Duration reportsReadTimeout;
   String get _base =>
       '${app_settings.ASODYA_API_URL}/apps/certifications/v1/studies';
   String get _reportsBase => '${app_settings.ASODYA_API_URL}/apps/reports/v1';
@@ -63,7 +69,7 @@ class StudyApiService {
               },
             ),
           )
-          .timeout(const Duration(seconds: 15)),
+          .timeout(reportsReadTimeout),
     ),
     ReportProject.fromJson,
   );
@@ -90,7 +96,7 @@ class StudyApiService {
               },
             ),
           )
-          .timeout(const Duration(seconds: 15)),
+          .timeout(reportsReadTimeout),
     );
     final result = ReportsDiscoveryPage<ReportSearchItem>.fromJson(
       data,
@@ -114,7 +120,7 @@ class StudyApiService {
               '$_reportsBase/projects/${Uri.encodeComponent(project)}/templates',
             ).replace(queryParameters: {'lang': language}),
           )
-          .timeout(const Duration(seconds: 15)),
+          .timeout(reportsReadTimeout),
     );
     final items = data['templates'];
     if (items is! List || items.any((item) => item is! Map)) {
@@ -139,7 +145,7 @@ class StudyApiService {
       return getReportDatasetPage(
         dataset,
         language: language,
-      ).timeout(const Duration(seconds: 15));
+      ).timeout(reportsReadTimeout);
     }
     if (!dataset.canView ||
         filters.length > 32 ||
@@ -167,7 +173,7 @@ class StudyApiService {
                 },
               ),
             )
-            .timeout(const Duration(seconds: 15)),
+            .timeout(reportsReadTimeout),
       ),
     );
     if (page.descriptor.datasetId != dataset.datasetId ||
@@ -293,7 +299,9 @@ class StudyApiService {
         ).replace(
           queryParameters: {'limit': '1000', 'offset': '0', 'lang': language},
         );
-    final page = reports.DatasetPage.fromJson(_data(await _adapter.get(uri)));
+    final page = reports.DatasetPage.fromJson(
+      _data(await _adapter.get(uri).timeout(reportsReadTimeout)),
+    );
     if (page.descriptor.datasetId != dataset.datasetId ||
         !page.descriptor.canView ||
         page.rows.length > page.limit ||
@@ -308,11 +316,13 @@ class StudyApiService {
   Future<List<reports.VisualTemplate>> listReportVisualTemplates({
     String language = 'en',
   }) async {
-    final response = await _adapter.get(
-      Uri.parse(
-        '$_reportsBase/templates',
-      ).replace(queryParameters: {'lang': language}),
-    );
+    final response = await _adapter
+        .get(
+          Uri.parse(
+            '$_reportsBase/templates',
+          ).replace(queryParameters: {'lang': language}),
+        )
+        .timeout(reportsReadTimeout);
     final payload = _data(response);
     final items = payload['templates'];
     if (items is! List || items.any((item) => item is! Map)) {
