@@ -104,6 +104,9 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Active').last);
     await tester.pumpAndSettle();
+    await tester.ensureVisible(
+      find.byType(DropdownButtonFormField<String?>).last,
+    );
     await tester.tap(find.byType(DropdownButtonFormField<String?>).last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Biology').last);
@@ -175,7 +178,12 @@ void main() {
       final filters = find.byKey(
         const ValueKey('created-history-advanced-filters'),
       );
-      await tester.tap(filters);
+      await tester.ensureVisible(
+        find.descendant(of: filters, matching: find.byType(ListTile)).first,
+      );
+      await tester.tap(
+        find.descendant(of: filters, matching: find.byType(ListTile)).first,
+      );
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).first, 'Cell Biology');
       await tester.enterText(find.byType(TextField).last, 'quiz-42');
@@ -183,14 +191,27 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Active').last);
       await tester.pumpAndSettle();
+      await tester.ensureVisible(
+        find.byType(DropdownButtonFormField<String?>).last,
+      );
       await tester.tap(find.byType(DropdownButtonFormField<String?>).last);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Biology').last);
       await tester.pumpAndSettle();
 
-      await tester.tap(filters);
+      await tester.ensureVisible(
+        find.descendant(of: filters, matching: find.byType(ListTile)).first,
+      );
+      await tester.tap(
+        find.descendant(of: filters, matching: find.byType(ListTile)).first,
+      );
       await tester.pumpAndSettle();
-      await tester.tap(filters);
+      await tester.ensureVisible(
+        find.descendant(of: filters, matching: find.byType(ListTile)).first,
+      );
+      await tester.tap(
+        find.descendant(of: filters, matching: find.byType(ListTile)).first,
+      );
       await tester.pumpAndSettle();
       expect(_fieldWithValue('Cell Biology'), findsOneWidget);
       expect(_fieldWithValue('quiz-42'), findsOneWidget);
@@ -261,8 +282,15 @@ void main() {
     final filters = find.byKey(
       const ValueKey('created-history-advanced-filters'),
     );
-    await tester.ensureVisible(filters);
-    await tester.tap(filters);
+    await tester.ensureVisible(
+      find.descendant(of: filters, matching: find.byType(ListTile)).first,
+    );
+    await tester.ensureVisible(
+      find.descendant(of: filters, matching: find.byType(ListTile)).first,
+    );
+    await tester.tap(
+      find.descendant(of: filters, matching: find.byType(ListTile)).first,
+    );
     await tester.pumpAndSettle();
     expect(find.text('ID do questionário'), findsOneWidget);
     expect(find.text('Criado a partir de: Escolher data'), findsOneWidget);
@@ -351,8 +379,15 @@ void main() {
     final filters = find.byKey(
       const ValueKey('created-history-advanced-filters'),
     );
-    await tester.ensureVisible(filters);
-    await tester.tap(filters);
+    await tester.ensureVisible(
+      find.descendant(of: filters, matching: find.byType(ListTile)).first,
+    );
+    await tester.ensureVisible(
+      find.descendant(of: filters, matching: find.byType(ListTile)).first,
+    );
+    await tester.tap(
+      find.descendant(of: filters, matching: find.byType(ListTile)).first,
+    );
     await tester.pumpAndSettle();
     expect(
       tester.takeException(),
@@ -372,8 +407,15 @@ void main() {
     expect(api.queries.last.status, isNull);
     expect(api.queries.last.tag, isNull);
 
-    await tester.ensureVisible(filters);
-    await tester.tap(filters);
+    await tester.ensureVisible(
+      find.descendant(of: filters, matching: find.byType(ListTile)).first,
+    );
+    await tester.ensureVisible(
+      find.descendant(of: filters, matching: find.byType(ListTile)).first,
+    );
+    await tester.tap(
+      find.descendant(of: filters, matching: find.byType(ListTile)).first,
+    );
     await tester.pumpAndSettle();
     final pageRange = find.text('1-20 de 55');
     expect(pageRange, findsOneWidget);
@@ -406,7 +448,12 @@ void main() {
     final filters = find.byKey(
       const ValueKey('created-history-advanced-filters'),
     );
-    await tester.tap(filters);
+    await tester.ensureVisible(
+      find.descendant(of: filters, matching: find.byType(ListTile)).first,
+    );
+    await tester.tap(
+      find.descendant(of: filters, matching: find.byType(ListTile)).first,
+    );
     await tester.pumpAndSettle();
     final quizId = find.widgetWithText(TextField, 'ID do questionário');
     await tester.ensureVisible(quizId);
