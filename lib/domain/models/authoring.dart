@@ -160,6 +160,7 @@ class PreparedQuestionVisualJob {
     required this.scale,
     required this.expiresAt,
     required this.rows,
+    required this.fields,
     required this.mapping,
     required this.config,
   });
@@ -184,6 +185,7 @@ class PreparedQuestionVisualJob {
     final scale = job['scale'];
     final expiresAt = job['expires_at'];
     final rawRows = job['rows'];
+    final rawFields = job['fields'];
     final rawMapping = job['mapping'];
     final rawConfig = job['config'];
     if (id is! String ||
@@ -205,6 +207,9 @@ class PreparedQuestionVisualJob {
         rawRows is! List ||
         rawRows.isEmpty ||
         rawRows.any((row) => row is! Map) ||
+        rawFields is! List ||
+        rawFields.isEmpty ||
+        rawFields.any((field) => field is! Map || field['name'] is! String) ||
         rawMapping is! Map ||
         rawMapping.values.any(
           (value) => value is! List || value.any((field) => field is! String),
@@ -228,6 +233,13 @@ class PreparedQuestionVisualJob {
         rawRows.map(
           (row) => Map<String, dynamic>.unmodifiable(
             (row as Map).cast<String, dynamic>(),
+          ),
+        ),
+      ),
+      fields: List.unmodifiable(
+        rawFields.map(
+          (field) => Map<String, dynamic>.unmodifiable(
+            (field as Map).cast<String, dynamic>(),
           ),
         ),
       ),
@@ -255,6 +267,7 @@ class PreparedQuestionVisualJob {
   final int scale;
   final int expiresAt;
   final List<Map<String, dynamic>> rows;
+  final List<Map<String, dynamic>> fields;
   final Map<String, List<String>> mapping;
   final Map<String, dynamic> config;
 }
