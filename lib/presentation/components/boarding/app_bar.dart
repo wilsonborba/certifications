@@ -345,11 +345,15 @@ class _DesktopActions extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final isLoggedIn = readCsrfToken() != null && readCsrfToken()!.isNotEmpty;
 
-    void defaultAbout() => redirectToUrl('https://${app_settings.ASODYA_MAIN_DOMAIN}', replace: false);
-    void defaultHome() => NavigationService.pushReplacement(const SessionGate());
+    void defaultAbout() => redirectToUrl(
+      'https://${app_settings.ASODYA_MAIN_DOMAIN}',
+      replace: false,
+    );
+    void defaultHome() =>
+        NavigationService.pushReplacement(const SessionGate());
     void defaultPlans() => NavigationService.push(const OnPlansScreen());
 
-    final textStyle = TextStyle(
+    final textStyle = Theme.of(context).textTheme.labelLarge!.copyWith(
       color: scheme.onPrimary,
       fontSize: 22,
       fontWeight: FontWeight.w500,
@@ -373,7 +377,7 @@ class _DesktopActions extends StatelessWidget {
               : scheme.onSurface.withValues(alpha: .72),
         ),
         textStyle: WidgetStateProperty.resolveWith(
-          (s) => TextStyle(
+          (s) => Theme.of(context).textTheme.labelLarge!.copyWith(
             fontSize: s.contains(WidgetState.hovered) ? 23 : 22,
             fontWeight: s.contains(WidgetState.hovered)
                 ? FontWeight.w600
@@ -530,8 +534,12 @@ class MobileSideMenu extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final isLoggedIn = readCsrfToken() != null && readCsrfToken()!.isNotEmpty;
 
-    void defaultAbout() => redirectToUrl('https://${app_settings.ASODYA_MAIN_DOMAIN}', replace: false);
-    void defaultHome() => NavigationService.pushReplacement(const SessionGate());
+    void defaultAbout() => redirectToUrl(
+      'https://${app_settings.ASODYA_MAIN_DOMAIN}',
+      replace: false,
+    );
+    void defaultHome() =>
+        NavigationService.pushReplacement(const SessionGate());
     void defaultPlans() => NavigationService.push(const OnPlansScreen());
 
     void close() => Navigator.of(context).maybePop();
