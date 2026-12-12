@@ -2,7 +2,6 @@ import 'dart:convert';
 
 import 'package:certifications/core/settings.dart';
 import 'package:certifications/core/utils/my_logs.dart';
-import 'package:certifications/dal/local/local_source_adapter.dart';
 
 import 'package:certifications/dal/remote/api_adapter.dart';
 
