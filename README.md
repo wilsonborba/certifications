@@ -45,7 +45,7 @@ flutter build web --release --no-tree-shake-icons
 
 ## Installed applications
 
-Android supports phones and tablets on Android 6.0 or newer. Linux packages target x64 desktops with GTK 3 and libsecret. Sign-in opens the system browser. Compare the four-character match code, approve the sign-in, then select **Finish sign in** in the app. Sessions and unfinished sign-ins use OS secure storage. Linux needs an unlocked Secret Service keyring. The app never stores credentials in draft files.
+Android supports phones and tablets on Android 7.0 or newer. Linux packages target x64 desktops with GTK 3 and libsecret. Sign-in opens the system browser. Compare the four-character match code, approve the sign-in, then select **Finish sign in** in the app. Sessions and unfinished sign-ins use OS secure storage. Linux needs an unlocked Secret Service keyring. The app never stores credentials in draft files.
 
 Build the web release before native delivery. Android release signing requires these private environment settings: `CERTIFICATIONS_RELEASE_KEYSTORE_PATH`, `CERTIFICATIONS_RELEASE_KEYSTORE_PASSWORD`, `CERTIFICATIONS_RELEASE_KEY_ALIAS`, and `CERTIFICATIONS_RELEASE_KEY_PASSWORD`. Keep them in a private signing-catalog `.env` outside the checkout; do not put values in command arguments. The frontend’s tracked `.env` contains only the existing app-context configuration and must never receive signing credentials. Release builds have no debug signing fallback.
 
