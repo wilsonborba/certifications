@@ -15,8 +15,9 @@ Future<String> urlRedirectionToAuth({
   bool isToLogin = true,
   String? returnTo,
 }) async {
-  if (returnTo != null)
+  if (returnTo != null) {
     await PendingIntentStore.instance.saveReturnPath(returnTo);
+  }
   final requestedLocation = Uri.tryParse(getLocationHref());
   if (returnTo == null && requestedLocation != null) {
     await PendingIntentStore.instance.saveReturnPath(
