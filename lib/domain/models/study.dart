@@ -200,6 +200,7 @@ class Study {
   /// Quiz lifecycle is independent of study retention and public visibility.
   String? get quizVersionId => _study['quiz_version_id'] as String?;
   String? get quizLifecycle => _study['quiz_lifecycle'] as String?;
+  bool get canPublishQuiz => _study['can_publish'] == true;
   bool get canAdoptDraft => _study['can_adopt_draft'] == true;
   bool get canEditQuiz => _study['can_edit'] == true;
   bool get canFinalizeQuiz => _study['can_finalize'] == true;

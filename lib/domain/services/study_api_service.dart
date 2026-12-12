@@ -9,10 +9,16 @@ import 'package:http_parser/http_parser.dart';
 import 'package:reports_view/reports_view.dart' as reports;
 
 class StudyApiException implements Exception {
-  const StudyApiException(this.statusCode, {this.message, this.requestId});
+  const StudyApiException(
+    this.statusCode, {
+    this.message,
+    this.requestId,
+    this.code,
+  });
   final int statusCode;
   final String? message;
   final String? requestId;
+  final String? code;
 
   @override
   String toString() =>
@@ -558,6 +564,7 @@ class StudyApiService {
   StudyApiException _parseException(dynamic response) {
     String? message;
     String? requestId;
+    String? code;
     try {
       if (response.headers != null) {
         requestId =
@@ -566,6 +573,12 @@ class StudyApiService {
       }
       final decoded = jsonDecode(response.body);
       if (decoded is Map<String, dynamic>) {
+        final error = decoded['error'];
+        code = error is String
+            ? error
+            : error is Map
+            ? error['code'] as String?
+            : null;
         message =
             decoded['detail']?.toString() ?? decoded['message']?.toString();
         requestId = decoded['request_id']?.toString() ?? requestId;
@@ -575,6 +588,7 @@ class StudyApiService {
       response.statusCode,
       message: message,
       requestId: requestId,
+      code: code,
     );
   }
 

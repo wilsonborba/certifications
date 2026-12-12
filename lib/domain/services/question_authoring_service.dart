@@ -164,11 +164,25 @@ class QuestionAuthoringService {
     required String studyId,
     required String title,
     required List<String> tags,
+    String? expectedQuizVersionId,
   }) async => PublishedQuiz.fromJson(
     _decode(
       await _client.publishStudy(studyId, {
+        if (expectedQuizVersionId != null)
+          'expected_quiz_version_id': expectedQuizVersionId,
         'title': title,
         if (tags.isNotEmpty) 'tags': tags,
+      }),
+    ),
+  );
+
+  Future<PublishedQuiz> publishFrozen({
+    required String studyId,
+    required String expectedQuizVersionId,
+  }) async => PublishedQuiz.fromJson(
+    _decode(
+      await _client.publishStudy(studyId, {
+        'expected_quiz_version_id': expectedQuizVersionId,
       }),
     ),
   );

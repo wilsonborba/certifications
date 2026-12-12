@@ -4,6 +4,7 @@ library;
 import 'package:certifications/presentation/components/workspace/authenticated_shell.dart';
 import 'package:certifications/presentation/widgets/quiz_wizard/prepared_study_entry.dart';
 import 'package:certifications/presentation/widgets/quiz_wizard/manual_authoring_entry.dart';
+import 'package:certifications/presentation/widgets/quiz_wizard/quiz_creation_entry.dart';
 import 'package:certifications/presentation/widgets/quiz_wizard/on_quiz_wizard.dart';
 
 import 'dart:async';
@@ -73,6 +74,8 @@ void main() {
     '/studies/$first',
     '/v1/studies/new',
     '/v1/studies/new?intent=authoring',
+    '/v1/studies/new?intent=hybrid',
+    '/v1/studies/new?intent=assessment',
   ]) {
     testWidgets(
       'compatibility route $path keeps the correct owner continuation',
@@ -92,11 +95,14 @@ void main() {
             path.startsWith('/studies/')) {
           expect(body, isA<PreparedStudyEntry>());
           expect((body as PreparedStudyEntry).studyId, first);
-        } else if (path.contains('intent=authoring')) {
+        } else if (path.contains('intent=authoring') ||
+            path.contains('intent=hybrid')) {
           expect(body, isA<ManualAuthoringEntry>());
-        } else {
+        } else if (path.contains('intent=assessment')) {
           expect(body, isA<OnQuizWizardScreen>());
           expect((body as OnQuizWizardScreen).studyId, isNull);
+        } else {
+          expect(body, isA<QuizCreationEntry>());
         }
         expect(
           requests.every((request) => request == 'GET /user/info/v1/'),

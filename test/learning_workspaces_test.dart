@@ -105,6 +105,10 @@ class Studies extends StudyHistoryApiService {
                 'quiz_id': 'polygon-quiz',
                 'created_at': 1760000000,
                 'launch_intent': intent,
+                'quiz_lifecycle': intent == 'authoring' ? 'draft' : 'active',
+                'can_edit': intent == 'authoring',
+                'can_finalize': intent == 'authoring',
+                'quiz_version_id': 'v1',
                 'latest_generation': {
                   'id': 'job-own',
                   'study_id': 'own-study',
@@ -258,8 +262,8 @@ void main() {
       expect(find.text('Completed Metrics'), findsNothing);
       expect(find.text('Your Certificates'), findsNothing);
       expect(find.text('Polygon source material'), findsOneWidget);
-      expect(find.text('Create assessment'), findsOneWidget);
-      expect(find.text('Author questions'), findsOneWidget);
+      expect(find.text('Create quiz'), findsOneWidget);
+      expect(find.text('Author questions'), findsNothing);
       expect(attempts.queries.single.status, AttemptHistoryStatus.inProgress);
       expect(attempts.queries.single.limit, 5);
       await t.ensureVisible(find.text('Generation progress'));
@@ -299,7 +303,7 @@ void main() {
           'authoring',
           false,
           'completed',
-          'Review questions',
+          'Continue draft',
           '/v1/studies/own-study/questions',
         ),
         (
