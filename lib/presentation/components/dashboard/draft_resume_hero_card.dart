@@ -25,14 +25,14 @@ class DraftResumeHeroCard extends StatelessWidget {
       decoration: BoxDecoration(
         gradient: LinearGradient(
           colors: [
-            scheme.primary.withOpacity(0.16),
-            scheme.primary.withOpacity(0.05),
+            scheme.primary.withValues(alpha: 0.16),
+            scheme.primary.withValues(alpha: 0.05),
           ],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: scheme.primary.withOpacity(0.3)),
+        border: Border.all(color: scheme.primary.withValues(alpha: 0.3)),
       ),
       child: _buildContent(context, scheme),
     );
@@ -44,7 +44,7 @@ class DraftResumeHeroCard extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: scheme.primary.withOpacity(0.15),
+            color: scheme.primary.withValues(alpha: 0.15),
             shape: BoxShape.circle,
           ),
           child: Icon(Icons.play_circle_fill, color: scheme.primary, size: 28),
@@ -66,13 +66,13 @@ class DraftResumeHeroCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: scheme.onSurface.withOpacity(0.75),
+                  color: scheme.onSurface.withValues(alpha: 0.75),
                 ),
               ),
               Text(
                 context.tr('resumeHeroSubtitle'),
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurface.withOpacity(0.6),
+                  color: scheme.onSurface.withValues(alpha: 0.6),
                 ),
               ),
             ],

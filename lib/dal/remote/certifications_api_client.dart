@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:certifications/core/settings.dart';
+import 'package:certifications/dal/remote/default_http_transport.dart';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 
 typedef ApiRequestFn =
     Future<http.Response> Function({
@@ -20,12 +22,25 @@ class CertificationsApiClient {
   final http.Client _httpClient;
   final String _baseUrl;
 
-  CertificationsApiClient({
+  factory CertificationsApiClient({
     ApiRequestFn? request,
     http.Client? client,
     String? baseUrl,
-  }) : _httpClient = client ?? http.Client(),
-       _request = request ?? _defaultRequest(client ?? http.Client()),
+  }) {
+    final effectiveClient = client ?? createDefaultHttpClient();
+    return CertificationsApiClient._(
+      client: effectiveClient,
+      request: request ?? _defaultRequest(effectiveClient),
+      baseUrl: baseUrl,
+    );
+  }
+
+  CertificationsApiClient._({
+    required http.Client client,
+    required ApiRequestFn request,
+    String? baseUrl,
+  }) : _httpClient = client,
+       _request = request,
        _baseUrl =
            (baseUrl ?? '${app_settings.ASODYA_API_URL}/apps/certifications/v1')
                .replaceAll(RegExp(r'/+$'), '');
@@ -53,6 +68,11 @@ class CertificationsApiClient {
         if (encoded != null) 'Content-Type': 'application/json',
         ...?headers,
       };
+      final csrfToken = readDefaultCsrfToken();
+      if (csrfToken != null && csrfToken.isNotEmpty) {
+        mergedHeaders.putIfAbsent('X-CSRF-Token', () => csrfToken);
+        mergedHeaders.putIfAbsent('X-CSRFToken', () => csrfToken);
+      }
       return switch (method.toUpperCase()) {
         'GET' => client.get(resolved, headers: mergedHeaders),
         'POST' => client.post(resolved, headers: mergedHeaders, body: encoded),
@@ -88,12 +108,29 @@ class CertificationsApiClient {
   }
 
   // Preparations & sources
-  Future<http.Response> listStudies({int? page, int? limit}) => _apiRequest(
+  Future<http.Response> listStudies({
+    int? page,
+    int? limit,
+    int? offset,
+    String? q,
+    int? createdFrom,
+    int? createdTo,
+    String? status,
+    String? quizId,
+    String? tag,
+  }) => _apiRequest(
     method: 'GET',
     url: endpoint('/studies'),
     queryParams: {
       if (page != null) 'page': page,
       if (limit != null) 'limit': limit,
+      if (offset != null) 'offset': offset,
+      if (q != null) 'q': q,
+      if (createdFrom != null) 'created_from': createdFrom,
+      if (createdTo != null) 'created_to': createdTo,
+      if (status != null) 'status': status,
+      if (quizId != null) 'quiz_id': quizId,
+      if (tag != null) 'tag': tag,
     },
   );
 
@@ -132,12 +169,23 @@ class CertificationsApiClient {
     String studyId, {
     required List<int> bytes,
     required String filename,
+    required String mimeType,
   }) async {
     final req =
         http.MultipartRequest('POST', endpoint('/studies/$studyId/sources'))
           ..files.add(
-            http.MultipartFile.fromBytes('file', bytes, filename: filename),
+            http.MultipartFile.fromBytes(
+              'file',
+              bytes,
+              filename: filename,
+              contentType: MediaType.parse(mimeType),
+            ),
           );
+    final csrfToken = readDefaultCsrfToken();
+    if (csrfToken != null && csrfToken.isNotEmpty) {
+      req.headers.putIfAbsent('X-CSRF-Token', () => csrfToken);
+      req.headers.putIfAbsent('X-CSRFToken', () => csrfToken);
+    }
     final streamed = await _httpClient.send(req);
     return http.Response.fromStream(streamed);
   }
@@ -261,6 +309,26 @@ class CertificationsApiClient {
     body: body,
   );
 
+  Future<http.Response> prepareQuestionVisualJob(
+    String studyId,
+    String questionId,
+    Map<String, dynamic> body,
+  ) => _apiRequest(
+    method: 'POST',
+    url: endpoint('/studies/$studyId/questions/$questionId/visual_jobs'),
+    body: body,
+  );
+
+  Future<http.Response> uploadQuestionVisual(
+    String studyId,
+    String questionId,
+    Map<String, dynamic> body,
+  ) => _apiRequest(
+    method: 'POST',
+    url: endpoint('/studies/$studyId/questions/$questionId/visuals'),
+    body: body,
+  );
+
   Future<http.Response> getReportsPicker() =>
       _apiRequest(method: 'GET', url: endpoint('/reports/picker'));
 
@@ -289,6 +357,56 @@ class CertificationsApiClient {
       if (limit != null) 'limit': limit,
     },
   );
+
+  /// Searches the public question catalog using the CertAPI #49 contract.
+  /// The projection intentionally contains no answer, explanation, citation,
+  /// or source fields; consumers should render only fields returned by the
+  /// server.
+  Future<http.Response> searchPublicQuestions({
+    String? q,
+    String? language,
+    String? origin,
+    required int limit,
+    required int offset,
+  }) {
+    if (limit < 1 || limit > 50) {
+      throw ArgumentError.value(limit, 'limit', 'Must be between 1 and 50');
+    }
+    if (offset < 0) {
+      throw ArgumentError.value(offset, 'offset', 'Must be non-negative');
+    }
+    return _apiRequest(
+      method: 'GET',
+      url: endpoint('/catalog/questions'),
+      queryParams: {
+        if (q != null && q.isNotEmpty) 'q': q,
+        if (language != null && language.isNotEmpty) 'language': language,
+        if (origin != null && origin.isNotEmpty) 'origin': origin,
+        'limit': limit,
+        'offset': offset,
+      },
+    );
+  }
+
+  /// Reuses an explicit page-sized set of current public immutable versions.
+  /// The backend revalidates public membership and derives provenance.
+  Future<http.Response> reuseStudyQuestions(
+    String studyId,
+    List<String> questionVersionIds,
+  ) {
+    if (questionVersionIds.isEmpty || questionVersionIds.length > 50) {
+      throw ArgumentError.value(
+        questionVersionIds.length,
+        'questionVersionIds.length',
+        'Must be between 1 and 50',
+      );
+    }
+    return _apiRequest(
+      method: 'POST',
+      url: endpoint('/studies/$studyId/questions/reuse'),
+      body: {'question_version_ids': questionVersionIds},
+    );
+  }
 
   Future<http.Response> getQuiz(String quizId) =>
       _apiRequest(method: 'GET', url: endpoint('/quizzes/$quizId'));

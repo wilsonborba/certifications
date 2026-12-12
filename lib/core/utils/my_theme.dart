@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:reports_view/reports_view.dart';
 
 /// The colour tokens of the Visa Product Design System (Nova), default and
 /// dark themes, as published in visa_nova_flutter 8.3.1 (Apache-2.0). The
@@ -8,9 +9,14 @@ import 'package:flutter/services.dart';
 /// names differ in case from the shipped files, so the asset bundle fails
 /// on case-sensitive file systems (certifications#52).
 abstract final class NovaColors {
-  static const active = Color(0xFF1434CB);
-  static const activeHover = Color(0xFF173BE8);
-  static const activePressed = Color(0xFF0F2595);
+  // Brand accent in the Nova active slots (certifications#53, owner design
+  // review 2026-11-20): Certifications' own colour from the shared logo and
+  // the bubbles, not Visa blue. Light: purple fill with white text (5.3:1).
+  // Dark: a light purple fill with dark text, readable as text on the dark
+  // surfaces.
+  static const active = Color(0xFFA201FF);
+  static const activeHover = Color(0xFF8C00DD);
+  static const activePressed = Color(0xFF7400B8);
   static const onActive = Color(0xFFFFFFFF);
   static const surface1 = Color(0xFFFFFFFF);
   static const surface2 = Color(0xFFF5F5F5);
@@ -20,10 +26,10 @@ abstract final class NovaColors {
   static const border = Color(0x1A000000);
   static const disabled = Color(0x33000000);
 
-  static const activeDark = Color(0xFFBDEAFF);
-  static const activeHoverDark = Color(0xFFDBF4FF);
-  static const activePressedDark = Color(0xFF80D7FF);
-  static const onActiveDark = Color(0xFF2E2E2E);
+  static const activeDark = Color(0xFFD18BFF);
+  static const activeHoverDark = Color(0xFFDDA6FF);
+  static const activePressedDark = Color(0xFFC06BFF);
+  static const onActiveDark = Color(0xFF1A0026);
   static const surface1Dark = Color(0xFF0A0A0A);
   static const surface2Dark = Color(0xFF1A1A1A);
   static const surface3Dark = Color(0xFF2E2E2E);
@@ -45,12 +51,12 @@ abstract final class NovaColors {
 
 /// The design system of Certifications (certifications#52): the Visa Product
 /// Design System (Nova) colours and component shapes on Material widgets,
-/// Ubuntu Sans with IBM Plex Sans Thai for Thai, and Apple-like plain
-/// surfaces without blur or glass. The colourful landing animation stays
-/// isolated in `my_background.dart`.
+/// Ubuntu Sans with IBM Plex Sans Thai for Thai and Noto Emoji for emoji, and
+/// Apple-like plain surfaces without blur or glass. The colourful landing
+/// animation stays isolated in `my_background.dart`.
 abstract final class AppTheme {
   static const fontFamily = 'Ubuntu Sans';
-  static const fontFallback = ['IBM Plex Sans Thai'];
+  static const fontFallback = ['IBM Plex Sans Thai', 'Noto Emoji'];
 
   /// Corner radii: small for inputs, large for cards and dialogs.
   static const radiusSmall = 8.0;
@@ -198,6 +204,41 @@ abstract final class AppTheme {
       ),
       dividerTheme: DividerThemeData(color: scheme.outlineVariant),
       progressIndicatorTheme: ProgressIndicatorThemeData(color: scheme.primary),
+      extensions: [
+        ReportPalette(
+          canvas: scaffoldBg,
+          surface: scheme.surface,
+          surfaceAlt: scheme.surfaceContainerHigh,
+          border: scheme.outlineVariant,
+          textPrimary: scheme.onSurface,
+          textMuted: scheme.onSurfaceVariant,
+          accent: scheme.primary,
+          onAccent: scheme.onPrimary,
+          positive: scheme.brightness == Brightness.light
+              ? NovaColors.positiveText
+              : const Color(0xFF71C998),
+          warning: scheme.brightness == Brightness.light
+              ? const Color(0xFF9B6603)
+              : const Color(0xFFFFD166),
+          negative: scheme.error,
+          info: scheme.brightness == Brightness.light
+              ? const Color(0xFF005E8A)
+              : const Color(0xFF80D7FF),
+          caution: scheme.brightness == Brightness.light
+              ? const Color(0xFFA65300)
+              : const Color(0xFFFFAD76),
+          series: [
+            scheme.primary,
+            scheme.secondary,
+            scheme.error,
+            const Color(0xFF009D9A),
+            const Color(0xFF8A3FFC),
+            const Color(0xFFEE5396),
+            const Color(0xFF0043CE),
+            const Color(0xFF198038),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -213,6 +254,7 @@ void registerDesignLicenses() {
     for (final (package, file) in const [
       ('Ubuntu Sans', '$base/UbuntuSans-LICENCE.txt'),
       ('IBM Plex Sans Thai', '$base/IBMPlexSansThai-LICENSE.txt'),
+      ('Noto Emoji', '$base/NotoEmoji-OFL.txt'),
     ]) {
       yield LicenseEntryWithLineBreaks([
         package,
