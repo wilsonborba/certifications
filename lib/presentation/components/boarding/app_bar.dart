@@ -7,6 +7,7 @@ import 'package:certifications/presentation/components/auth/verify_session.dart'
 import 'package:certifications/presentation/components/preferences/app_preferences_controls.dart';
 import 'package:certifications/presentation/widgets/plans/on_plans.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 
 /// ---------------------------------------------------------------------------
 /// BoardingAppBar + MobileSideMenu
@@ -102,10 +103,25 @@ class BoardingAppBar extends StatelessWidget implements PreferredSizeWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Image.asset(
-                      logoAsset,
-                      fit: BoxFit.contain,
-                      semanticLabel: logoSemanticLabel,
+                    SizedBox.square(
+                      dimension: 50,
+                      child: kIsWeb
+                          ? Image.network(
+                              Uri.base.resolve('/assets/$logoAsset').toString(),
+                              width: 50,
+                              height: 50,
+                              fit: BoxFit.contain,
+                              semanticLabel: logoSemanticLabel,
+                              webHtmlElementStrategy:
+                                  WebHtmlElementStrategy.prefer,
+                            )
+                          : Image.asset(
+                              logoAsset,
+                              width: 50,
+                              height: 50,
+                              fit: BoxFit.contain,
+                              semanticLabel: logoSemanticLabel,
+                            ),
                     ),
                     if (MediaQuery.sizeOf(context).width >= 360) ...[
                       const SizedBox(width: 10),
