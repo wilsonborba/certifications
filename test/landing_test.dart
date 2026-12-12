@@ -19,7 +19,7 @@ import 'design_system_test.dart' show loadFonts;
 
 /// The landing redesign (certifications#53, owner design review 2026-11-20).
 
-var started = 0, waitlisted = 0, downloaded = 0;
+var started = 0, waitlisted = 0, downloaded = 0, browsed = 0;
 
 void stillMotion(WidgetTester tester) {
   tester.platformDispatcher.accessibilityFeaturesTestValue =
@@ -62,6 +62,7 @@ Widget app({
                 onStart: () => started++,
                 onWaitlist: () => waitlisted++,
                 onDownload: () => downloaded++,
+                onBrowse: () => browsed++,
               ),
               footer: const SizedBox(height: 40),
             ),
@@ -139,7 +140,7 @@ void main() {
     expect(find.byType(BackdropFilter), findsNothing);
     expect(find.byType(ImageFiltered), findsNothing);
     // One strong action: Get started.
-    expect(find.byType(ElevatedButton), findsOneWidget);
+    expect(find.byKey(const Key('hero-workflow')), findsOneWidget);
     expect(find.byKey(const Key('hero-start')), findsOneWidget);
     // No photos on the landing.
     expect(
@@ -240,23 +241,25 @@ void main() {
     }
   });
 
-  testWidgets('the actions start a study and join the waitlist', (
-    tester,
-  ) async {
-    started = waitlisted = 0;
-    await open(tester);
-    await tester.tap(find.byKey(const Key('hero-start')));
-    await tester.tap(find.byKey(const Key('hero-waitlist')));
-    await tester.ensureVisible(find.byKey(const Key('mvp-waitlist')));
-    await tester.tap(find.byKey(const Key('mvp-waitlist')));
-    await tester.pumpAndSettle();
-    expect(started, 1);
-    expect(waitlisted, 2);
-    await tester.ensureVisible(find.byKey(const Key('mvp-plans')));
-    await tester.tap(find.byKey(const Key('mvp-plans')));
-    await tester.pumpAndSettle();
-    expect(find.text('plans'), findsOneWidget);
-  });
+  testWidgets(
+    'the hero starts a study or browses quizzes; waitlist is secondary',
+    (tester) async {
+      started = waitlisted = browsed = 0;
+      await open(tester);
+      await tester.tap(find.byKey(const Key('hero-start')));
+      await tester.tap(find.byKey(const Key('hero-browse')));
+      await tester.ensureVisible(find.byKey(const Key('mvp-waitlist')));
+      await tester.tap(find.byKey(const Key('mvp-waitlist')));
+      await tester.pumpAndSettle();
+      expect(started, 1);
+      expect(waitlisted, 1);
+      expect(browsed, 1);
+      await tester.ensureVisible(find.byKey(const Key('mvp-plans')));
+      await tester.tap(find.byKey(const Key('mvp-plans')));
+      await tester.pumpAndSettle();
+      expect(find.text('plans'), findsOneWidget);
+    },
+  );
 
   test('the brand accent is not Visa blue and reads in both themes', () {
     final light = AppTheme.light().colorScheme;
