@@ -441,7 +441,7 @@ class AppLocalizations {
       'reportsVisualNoTemplates':
           'No published templates are available for this project.',
       'reportsVisualMapping': 'Choose the fields for the visual',
-      'reportsVisualSlotCount': 'Choose {min}–{max} fields',
+      'reportsVisualSlotCount': 'Choose {min} to {max} fields',
       'reportsVisualApplyFirst': 'Apply the changed filters before saving.',
       'reportsVisualNoRows': 'No data matches these filters.',
       'reportsVisualTableLimit':
@@ -1286,7 +1286,7 @@ class AppLocalizations {
       'reportsVisualNoTemplates':
           'Nenhum modelo publicado está disponível para este projeto.',
       'reportsVisualMapping': 'Escolha os campos do visual',
-      'reportsVisualSlotCount': 'Escolha {min}–{max} campos',
+      'reportsVisualSlotCount': 'Escolha de {min} a {max} campos',
       'reportsVisualApplyFirst':
           'Aplique os filtros alterados antes de salvar.',
       'reportsVisualNoRows': 'Nenhum dado corresponde a estes filtros.',
@@ -2112,7 +2112,7 @@ class AppLocalizations {
       'reportsVisualTemplate': 'แผนภูมิ การ์ด หรือตาราง',
       'reportsVisualNoTemplates': 'โครงการนี้ยังไม่มีแม่แบบที่เผยแพร่',
       'reportsVisualMapping': 'เลือกฟิลด์สำหรับภาพ',
-      'reportsVisualSlotCount': 'เลือก {min}–{max} ฟิลด์',
+      'reportsVisualSlotCount': 'เลือกตั้งแต่ {min} ถึง {max} ฟิลด์',
       'reportsVisualApplyFirst': 'ใช้ตัวกรองที่เปลี่ยนก่อนบันทึก',
       'reportsVisualNoRows': 'ไม่มีข้อมูลที่ตรงกับตัวกรองเหล่านี้',
       'reportsVisualTableLimit':
