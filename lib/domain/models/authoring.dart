@@ -124,6 +124,29 @@ class QuestionVisual {
   final int createdAt;
 }
 
+/// Locator for a Reports dataset that the backend authorizes as this user's source.
+class ReportRenderSource {
+  const ReportRenderSource({
+    required this.project,
+    required this.report,
+    required this.dataset,
+    this.filters = const {},
+    this.language,
+  });
+  final String project;
+  final String report;
+  final String dataset;
+  final Map<String, String> filters;
+  final String? language;
+  Map<String, dynamic> toJson() => {
+    'project': project,
+    'report': report,
+    'dataset': dataset,
+    if (filters.isNotEmpty) 'filters': filters,
+    if (language != null) 'lang': language,
+  };
+}
+
 /// The owner-scoped preparation result for the two-step visual upload flow.
 class PreparedQuestionVisualJob {
   const PreparedQuestionVisualJob({
@@ -136,6 +159,9 @@ class PreparedQuestionVisualJob {
     required this.height,
     required this.scale,
     required this.expiresAt,
+    required this.rows,
+    required this.mapping,
+    required this.config,
   });
 
   factory PreparedQuestionVisualJob.fromJson(Map<String, dynamic> json) {
@@ -157,6 +183,9 @@ class PreparedQuestionVisualJob {
     final height = job['height'];
     final scale = job['scale'];
     final expiresAt = job['expires_at'];
+    final rawRows = job['rows'];
+    final rawMapping = job['mapping'];
+    final rawConfig = job['config'];
     if (id is! String ||
         id.isEmpty ||
         templateId is! String ||
@@ -173,6 +202,14 @@ class PreparedQuestionVisualJob {
         scale < 1 ||
         scale > 3 ||
         expiresAt is! int ||
+        rawRows is! List ||
+        rawRows.isEmpty ||
+        rawRows.any((row) => row is! Map) ||
+        rawMapping is! Map ||
+        rawMapping.values.any(
+          (value) => value is! List || value.any((field) => field is! String),
+        ) ||
+        rawConfig is! Map ||
         width * scale > 4096 ||
         height * scale > 4096) {
       throw const FormatException('Invalid prepared Reports render job');
@@ -187,6 +224,24 @@ class PreparedQuestionVisualJob {
       height: height,
       scale: scale,
       expiresAt: expiresAt,
+      rows: List.unmodifiable(
+        rawRows.map(
+          (row) => Map<String, dynamic>.unmodifiable(
+            (row as Map).cast<String, dynamic>(),
+          ),
+        ),
+      ),
+      mapping: Map.unmodifiable(
+        rawMapping.map(
+          (key, value) => MapEntry(
+            '$key',
+            List<String>.unmodifiable((value as List).cast<String>()),
+          ),
+        ),
+      ),
+      config: Map<String, dynamic>.unmodifiable(
+        rawConfig.cast<String, dynamic>(),
+      ),
     );
   }
 
@@ -199,6 +254,9 @@ class PreparedQuestionVisualJob {
   final int height;
   final int scale;
   final int expiresAt;
+  final List<Map<String, dynamic>> rows;
+  final Map<String, List<String>> mapping;
+  final Map<String, dynamic> config;
 }
 
 class CsvPreviewRow {
