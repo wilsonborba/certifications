@@ -63,6 +63,30 @@ class QuestionAuthoringService {
     return question;
   }
 
+  /// The UI must obtain explicit practice-only consent before calling this.
+  /// A successful response is returned only after the server records exposure.
+  Future<AuthoringQuestion> revealForEdit({
+    required String studyId,
+    required String questionId,
+    required String expectedVersionId,
+  }) async {
+    final question = AuthoringQuestion.fromJson(
+      _decode(
+        await _client.revealStudyQuestionAnswer(
+          studyId,
+          questionId,
+          expectedVersionId,
+        ),
+      ),
+    );
+    if (question.id != questionId ||
+        question.versionId != expectedVersionId ||
+        !question.alternatives.any((a) => a.id == question.correctId)) {
+      throw const FormatException('Question identity changed');
+    }
+    return question;
+  }
+
   Future<AuthoringQuestion> create({
     required String studyId,
     required String language,

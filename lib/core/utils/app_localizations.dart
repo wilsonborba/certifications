@@ -9,6 +9,41 @@ class AppLocalizations {
   static const supportedLocales = [Locale('en'), Locale('pt'), Locale('th')];
   static const _copy = {
     'en': {
+      "quizCreate": "Create quiz",
+      "quizCreateDescription":
+          "Choose how to start. Save your work as a draft, then finish when it is ready to take.",
+      "quizCreateAi": "With AI",
+      "quizCreateAiDescription":
+          "Choose material and generate questions without seeing the answer key.",
+      "quizCreateManual": "Write questions",
+      "quizCreateManualDescription":
+          "Write your own questions and answers. This makes the quiz practice-only for you.",
+      "quizCreateHybrid": "Combine methods",
+      "quizCreateHybridDescription":
+          "Reuse public questions, add Reports visuals, and optionally generate more with AI.",
+      "quizContinueDraft": "Continue draft",
+      "quizFinish": "Finish quiz",
+      "quizDraft": "Draft",
+      "quizActive": "Active",
+      "quizRevealTitle": "Reveal the answer key?",
+      "quizRevealNotice":
+          "Viewing this answer permanently makes this quiz practice-only for your account. You can still take it, but cannot earn a certificate from it.",
+      "quizRevealConfirm": "Reveal and edit",
+      "quizFinishNotice":
+          "Finishing locks the questions and answers. It does not make the quiz public.",
+      "quizFinishTitle": "Finish this quiz?",
+      "quizFinished": "Quiz is ready to take.",
+      "quizStateUnavailable":
+          "Quiz permissions could not be confirmed. Reload before editing.",
+      "quizEmpty": "Add at least one question before finishing.",
+      "quizGenerationBusy": "Wait for question generation to finish.",
+      "quizChanged": "This quiz changed. Reload it before continuing.",
+      "quizDraftSaved":
+          "Your draft is saved. Continue composing or finish when ready.",
+      "quizComposeTitle": "Compose quiz",
+      "quizComposeDescription":
+          "Combine questions and visuals without revealing answers. Open Edit only when you want to see and change an answer key.",
+
       "workspaceDashboardNav": "Dashboard",
       "workspaceStudiesNav": "Studies",
 
@@ -838,6 +873,41 @@ class AppLocalizations {
       'ticketReplyHint': 'Write a reply…',
     },
     'pt': {
+      "quizCreate": "Criar quiz",
+      "quizCreateDescription":
+          "Escolha como começar. Salve como rascunho e finalize quando estiver pronto para responder.",
+      "quizCreateAi": "Com IA",
+      "quizCreateAiDescription":
+          "Escolha materiais e gere perguntas sem ver o gabarito.",
+      "quizCreateManual": "Escrever perguntas",
+      "quizCreateManualDescription":
+          "Escreva suas perguntas e respostas. Para você, este quiz será apenas para prática.",
+      "quizCreateHybrid": "Combinar métodos",
+      "quizCreateHybridDescription":
+          "Reutilize perguntas públicas, adicione visuais do Reports e gere mais com IA, se quiser.",
+      "quizContinueDraft": "Continuar rascunho",
+      "quizFinish": "Finalizar quiz",
+      "quizDraft": "Rascunho",
+      "quizActive": "Ativo",
+      "quizRevealTitle": "Revelar o gabarito?",
+      "quizRevealNotice":
+          "Ver esta resposta torna este quiz permanentemente apenas para prática na sua conta. Você poderá respondê-lo, mas não obter um certificado com ele.",
+      "quizRevealConfirm": "Revelar e editar",
+      "quizFinishNotice":
+          "A finalização bloqueia perguntas e respostas. Ela não torna o quiz público.",
+      "quizFinishTitle": "Finalizar este quiz?",
+      "quizFinished": "O quiz está pronto para responder.",
+      "quizStateUnavailable":
+          "Não foi possível confirmar as permissões do quiz. Recarregue antes de editar.",
+      "quizEmpty": "Adicione ao menos uma pergunta antes de finalizar.",
+      "quizGenerationBusy": "Aguarde a geração das perguntas terminar.",
+      "quizChanged": "Este quiz mudou. Recarregue antes de continuar.",
+      "quizDraftSaved":
+          "Seu rascunho está salvo. Continue compondo ou finalize quando estiver pronto.",
+      "quizComposeTitle": "Compor quiz",
+      "quizComposeDescription":
+          "Combine perguntas e visuais sem revelar respostas. Abra Editar somente quando quiser ver e alterar um gabarito.",
+
       "workspaceDashboardNav": "Painel",
       "workspaceStudiesNav": "Estudos",
 
@@ -1683,6 +1753,39 @@ class AppLocalizations {
       'ticketReplyHint': 'Escreva uma resposta…',
     },
     'th': {
+      "quizCreate": "สร้างแบบทดสอบ",
+      "quizCreateDescription":
+          "เลือกวิธีเริ่มต้น บันทึกเป็นฉบับร่าง แล้วเสร็จสิ้นเมื่อพร้อมทำแบบทดสอบ",
+      "quizCreateAi": "ใช้ AI",
+      "quizCreateAiDescription": "เลือกเนื้อหาและสร้างคำถามโดยไม่ดูเฉลย",
+      "quizCreateManual": "เขียนคำถาม",
+      "quizCreateManualDescription":
+          "เขียนคำถามและคำตอบเอง แบบทดสอบนี้จะใช้ฝึกฝนสำหรับคุณเท่านั้น",
+      "quizCreateHybrid": "ผสมหลายวิธี",
+      "quizCreateHybridDescription":
+          "ใช้คำถามสาธารณะ เพิ่มภาพจาก Reports และสร้างคำถามเพิ่มด้วย AI ได้",
+      "quizContinueDraft": "ทำฉบับร่างต่อ",
+      "quizFinish": "เสร็จสิ้นแบบทดสอบ",
+      "quizDraft": "ฉบับร่าง",
+      "quizActive": "พร้อมใช้งาน",
+      "quizRevealTitle": "เปิดดูเฉลยหรือไม่?",
+      "quizRevealNotice":
+          "การดูคำตอบนี้จะทำให้แบบทดสอบนี้ใช้ฝึกฝนสำหรับบัญชีของคุณเท่านั้นอย่างถาวร คุณยังทำแบบทดสอบได้ แต่รับใบรับรองจากแบบทดสอบนี้ไม่ได้",
+      "quizRevealConfirm": "ดูเฉลยและแก้ไข",
+      "quizFinishNotice":
+          "เมื่อเสร็จสิ้นแล้วจะแก้ไขคำถามและคำตอบไม่ได้ และแบบทดสอบจะยังไม่เป็นสาธารณะ",
+      "quizFinishTitle": "เสร็จสิ้นแบบทดสอบนี้หรือไม่?",
+      "quizFinished": "แบบทดสอบพร้อมให้ทำแล้ว",
+      "quizStateUnavailable":
+          "ยืนยันสิทธิ์ของแบบทดสอบไม่ได้ โปรดโหลดใหม่ก่อนแก้ไข",
+      "quizEmpty": "เพิ่มคำถามอย่างน้อยหนึ่งข้อก่อนเสร็จสิ้น",
+      "quizGenerationBusy": "รอให้การสร้างคำถามเสร็จสิ้นก่อน",
+      "quizChanged": "แบบทดสอบนี้เปลี่ยนแปลงแล้ว โปรดโหลดใหม่ก่อนดำเนินการต่อ",
+      "quizDraftSaved": "บันทึกฉบับร่างแล้ว ทำต่อหรือเสร็จสิ้นเมื่อพร้อม",
+      "quizComposeTitle": "จัดทำแบบทดสอบ",
+      "quizComposeDescription":
+          "รวมคำถามและภาพโดยไม่เปิดเผยคำตอบ เปิดแก้ไขเฉพาะเมื่อต้องการดูและเปลี่ยนเฉลย",
+
       "workspaceDashboardNav": "แดชบอร์ด",
       "workspaceStudiesNav": "การเรียน",
 
