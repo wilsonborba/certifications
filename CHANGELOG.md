@@ -30,6 +30,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - *(certifications)* Add legal document links to preferences ([`4d09095`](https://github.com/wilsonborba/certifications/commit/4d09095a8cfdfb7908d87b35a17c09fd12d9814b))
 - *(release)* Integrate reviewed v2 frontend candidate ([`c1ae348`](https://github.com/wilsonborba/certifications/commit/c1ae348944f8df3c415cffd927bd22e091af32ec))
 - *(certifications)* Render Reports visuals in authoring ([`0245052`](https://github.com/wilsonborba/certifications/commit/02450527bb8d0a10a7132f9776ee54d92ed68674))
+- *(ui)* Redesign the Certifications landing, work in progress (#53) ([`41adeaa`](https://github.com/wilsonborba/certifications/commit/41adeaa6a8f31dedbff779edadea316c6f952676))
+- *(ui)* White calm sections and a readable hero over the bubbles (#53) ([`4df5a18`](https://github.com/wilsonborba/certifications/commit/4df5a186286bf1134a60a0b9c65dc42f4780af99))
+- *(landing)* Integrate responsive v2 landing review ([`7696565`](https://github.com/wilsonborba/certifications/commit/76965652e81dfa5145fc8eb5c84fdb8a6d3c5ea8))
+- *(delivery)* Prepare native apps and metadata-backed downloads ([`b6b8c73`](https://github.com/wilsonborba/certifications/commit/b6b8c7380ff1a464c8f1b666d508683c94e68f5b))
+- *(auth)* Persist installed sessions in OS secure storage ([`bbce664`](https://github.com/wilsonborba/certifications/commit/bbce6645aa8b05cd2c8981df4021ca5011849870))
+- *(platforms)* Integrate native portability into web review candidate ([`256dae7`](https://github.com/wilsonborba/certifications/commit/256dae7f541e11530961f9f05d19b1c3c1143c6b))
+- *(native)* Integrate verified Android and Linux delivery updates ([`b59521c`](https://github.com/wilsonborba/certifications/commit/b59521c691295dfe251d4fa9dda2607f8bf6d1c4))
+- *(landing)* Expose platform downloads and retain prepared titles ([`756f52c`](https://github.com/wilsonborba/certifications/commit/756f52cfbe5703105e3bf30d08919c9d712e9c39))
 
 ### 🐛 Bug Fixes
 
@@ -72,6 +80,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - *(auth)* Resume prepared studies after sign in and refresh ([`8466850`](https://github.com/wilsonborba/certifications/commit/8466850312f7f4d23b1a22a825f7ac2db6a32e5a))
 - *(routes)* Restore question review from persisted study URL ([`6e7ba12`](https://github.com/wilsonborba/certifications/commit/6e7ba12376c3b28ec00c648b7b2e6d08371a34ef))
 - *(web)* Preserve review URLs and select supported test platforms ([`b5cb2b0`](https://github.com/wilsonborba/certifications/commit/b5cb2b08893180ca2274d70d5e7996d164492460))
+- *(annotations)* Accept redeemed prepared study target URL ([`86105ec`](https://github.com/wilsonborba/certifications/commit/86105ec16c89c0cce7f7d1cd28f9d70770ad00cf))
+- *(ui)* Landing facts from the release, app name, build label, topic pages (#53) ([`2fb134e`](https://github.com/wilsonborba/certifications/commit/2fb134eca32036ef9b45711fe18155cf2c5c528f))
+- Remove cookie consent from landing branch ([`9b211e6`](https://github.com/wilsonborba/certifications/commit/9b211e679c0d46c4f4f8ab5b51238e6bb121840f))
+- *(landing)* Retain approved cookie-free experience ([`42622b7`](https://github.com/wilsonborba/certifications/commit/42622b7f9e1e904e34405caf2afc8f7af0f94dec))
+- *(auth)* Resume prepared studies after sign in and refresh ([`6ff5d57`](https://github.com/wilsonborba/certifications/commit/6ff5d5726ac2e4585b8c1657fae895855186ce85))
+- *(routes)* Restore question review from persisted study URL ([`7a5f1bf`](https://github.com/wilsonborba/certifications/commit/7a5f1bf159da6902ca2a04bb02594e90751d9bfa))
+- *(web)* Preserve review URLs and select supported test platforms ([`225dfdb`](https://github.com/wilsonborba/certifications/commit/225dfdbda52a9deb281bb04e44e4f63e02b9c0f5))
+- *(native)* Preserve draft writes and finish localized sign in ([`1f2a6db`](https://github.com/wilsonborba/certifications/commit/1f2a6dba573ce1b54e21e7d0db17afe339ada004))
+- *(branding)* Retain Ubuntu navigation and v2 web identity ([`a598842`](https://github.com/wilsonborba/certifications/commit/a5988422cd8107ef6455aa73412ddd7edd2853c9))
+- *(downloads)* Match the approved product theme and clear platform copy ([`35b0a71`](https://github.com/wilsonborba/certifications/commit/35b0a71a3e203e0569472d1c686dd7592ff65b43))
+- *(downloads)* Align platform chooser with Certifications design ([`3e8b7e4`](https://github.com/wilsonborba/certifications/commit/3e8b7e49a50ac65c9116984b25ba794f947304b3))
 
 ### 💼 Other Changes
 
@@ -109,6 +128,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Merge completed-attempt filter into coherent V2 review ([`5fe67f4`](https://github.com/wilsonborba/certifications/commit/5fe67f4824caabfbd2ef6336a7951e6b453d963b))
 - Merge commit '6edf512672206b6152e52541efbe7b276b81e870' into feature/54-59-coherent-final-review ([`ca102ea`](https://github.com/wilsonborba/certifications/commit/ca102ea1c3b9555fff3acc996680acae541517e3))
 - Merge commit '122f5857fa52e3ade3c595e6ea1b3cf6449274b6' into feature/54-59-coherent-final-review ([`8fadb89`](https://github.com/wilsonborba/certifications/commit/8fadb897e5b90ad3ad59b4140e002cfe962f5df6))
+- Merge commit 'e8782b0' into feature/65-native-delivery ([`68b661b`](https://github.com/wilsonborba/certifications/commit/68b661b4d306dcbc35e950127f89978da80a1cd4))
+
+### 🚜 Refactor
+
+- *(platform)* Isolate browser navigation and local storage ([`e050c7c`](https://github.com/wilsonborba/certifications/commit/e050c7c69ce5b49d59a37f249832f07b7f710b88))
 
 ### 📚 Documentation
 
@@ -116,6 +140,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - *(changelog)* Regenerate unreleased entries ([`f87ea6a`](https://github.com/wilsonborba/certifications/commit/f87ea6a5a5f8fdfe06a9a45000ee23b14216e920))
 - *(changelog)* Add #59 unreleased entry ([`1453f62`](https://github.com/wilsonborba/certifications/commit/1453f62698dec4bfea6ca37d036bc7ba06ef3ca5))
 - *(changelog)* Add CertUI follow-up entry ([`c8457a9`](https://github.com/wilsonborba/certifications/commit/c8457a96c6b6677a847293eb4c4150d32f61ae29))
+- Add issue 53 runtime review evidence ([`5ec1aa6`](https://github.com/wilsonborba/certifications/commit/5ec1aa694f862750a3424204eb6b055e9a492840))
 
 ### 🎨 Styling
 
@@ -130,6 +155,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Verify expanded history actions are reachable ([`b4bdad0`](https://github.com/wilsonborba/certifications/commit/b4bdad02c4fa2622e63a5bed30d3ccb96331f1de))
 - *(history)* Use consistent repeat score fixtures ([`1685309`](https://github.com/wilsonborba/certifications/commit/1685309eefba32b6e544e1895d29808c2ba23928))
 - *(certifications)* Update emoji font asset references ([`122f585`](https://github.com/wilsonborba/certifications/commit/122f5857fa52e3ade3c595e6ea1b3cf6449274b6))
+- *(landing)* Run filesystem font checks on the VM ([`59feb5c`](https://github.com/wilsonborba/certifications/commit/59feb5c1e8a7f976a4511f2ddaaf086bd3afb23d))
 
 ### ⚙️ Miscellaneous Tasks
 
@@ -137,6 +163,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - *(gitflow)* Sync v1.0.1 into feature/main ([`96146cc`](https://github.com/wilsonborba/certifications/commit/96146ccf12fa03ebf18db19c5b407ca089e8a285))
 - Remove temporary review preview entrypoints ([`6f6f4af`](https://github.com/wilsonborba/certifications/commit/6f6f4afee73632e2c312ee38dc73a70adf4a37f7))
 - *(web)* Resolve Flutter analysis deprecations ([`bf66ffc`](https://github.com/wilsonborba/certifications/commit/bf66ffc18632cb24530af188175c409ad1316378))
+- *(changelog)* Record v2 frontend readiness changes ([`09b6a4f`](https://github.com/wilsonborba/certifications/commit/09b6a4fe35a37bb2edd113a523bdf89672470e5f))
+- *(review)* Remove generated screenshots from project ([`6b30af1`](https://github.com/wilsonborba/certifications/commit/6b30af1dd3177de40e713a1ba89a603e36ef2a82))
+- *(web)* Resolve Flutter analysis deprecations ([`a745bf5`](https://github.com/wilsonborba/certifications/commit/a745bf5f86bb38401114607416f887af49c69499))
 ## [1.0.1] - 2026-12-09
 
 ### 🚀 Features
