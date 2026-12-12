@@ -1,3 +1,4 @@
+import 'package:certifications/presentation/components/quiz/reports_table_snapshot.dart';
 import 'dart:async';
 import 'package:certifications/core/utils/my_nagivation.dart';
 import 'dart:typed_data';
@@ -330,14 +331,17 @@ class QuestionVisualDialogState extends State<QuestionVisualDialog> {
   }
 
   bool get _tableTooLong {
-    final page = _effectivePage, template = _template;
-    if (page == null || template == null) return false;
+    final original = _effectivePage, template = _template, binding = _binding;
+    if (original == null || template == null || binding == null) return false;
+    final page = ReportVisualSelection.project(original, template, binding);
     final visual = template.visual == 'auto'
         ? reports.VisualChooser.auto(page)
         : reports.VisualChooser.visualFromName(template.visual);
     // A fixed exam image must contain the whole displayed table, not a
     // scroll viewport or a first page disguised as the full dataset.
-    return visual == reports.Visual.table && page.rows.length > 8;
+    return visual == reports.Visual.table &&
+        (_binding == null ||
+            !ReportsTableSnapshot.fits(context, page, _binding!));
   }
 
   void _retry() {
@@ -865,6 +869,9 @@ class QuestionVisualDialogState extends State<QuestionVisualDialog> {
         ? loaded
         : _preparedPage(loaded, job);
     final binding = job == null ? _binding : page?.visual;
+    final renderPage = page == null || template == null || binding == null
+        ? page
+        : ReportVisualSelection.project(page, template, binding);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1030,14 +1037,23 @@ class QuestionVisualDialogState extends State<QuestionVisualDialog> {
                       height: 480,
                       child: ColoredBox(
                         color: Theme.of(context).colorScheme.surface,
-                        child: reports.VisualChooser.buildTemplate(
-                          page: page,
-                          template: template,
-                          binding: binding,
-                          full: true,
-                          height: 480,
-                          title: page.descriptor.title,
-                        ),
+                        child:
+                            (template.visual == 'table' ||
+                                (template.visual == 'auto' &&
+                                    reports.VisualChooser.auto(renderPage!) ==
+                                        reports.Visual.table))
+                            ? ReportsTableSnapshot(
+                                page: renderPage!,
+                                binding: binding,
+                              )
+                            : reports.VisualChooser.buildTemplate(
+                                page: renderPage!,
+                                template: template,
+                                binding: binding,
+                                full: true,
+                                height: 480,
+                                title: page.descriptor.title,
+                              ),
                       ),
                     ),
                   ),

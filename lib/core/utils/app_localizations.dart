@@ -480,7 +480,7 @@ class AppLocalizations {
       'reportsVisualApplyFirst': 'Apply the changed filters before saving.',
       'reportsVisualNoRows': 'No data matches these filters.',
       'reportsVisualTableLimit':
-          'This exam image can show up to 8 table rows. Narrow the filters or choose a chart.',
+          'The complete table must fit the image (up to 8 rows and 4 columns). Narrow its filters or selected fields, or choose a chart.',
       'reportsVisualCompleteMapping':
           'Choose a supported template and complete its required field selections.',
       'reportsVisualPreview': 'Preview of the selected Reports visual',
@@ -1354,7 +1354,7 @@ class AppLocalizations {
           'Aplique os filtros alterados antes de salvar.',
       'reportsVisualNoRows': 'Nenhum dado corresponde a estes filtros.',
       'reportsVisualTableLimit':
-          'A imagem da avaliação comporta até 8 linhas de tabela. Restrinja os filtros ou escolha um gráfico.',
+          'A tabela completa deve caber na imagem (até 8 linhas e 4 colunas). Restrinja os filtros ou campos, ou escolha um gráfico.',
       'reportsVisualCompleteMapping':
           'Escolha um modelo compatível e selecione os campos obrigatórios.',
       'reportsVisualPreview': 'Prévia do visual selecionado do Reports',
@@ -2205,7 +2205,7 @@ class AppLocalizations {
       'reportsVisualApplyFirst': 'ใช้ตัวกรองที่เปลี่ยนก่อนบันทึก',
       'reportsVisualNoRows': 'ไม่มีข้อมูลที่ตรงกับตัวกรองเหล่านี้',
       'reportsVisualTableLimit':
-          'ภาพแบบประเมินแสดงตารางได้ไม่เกิน 8 แถว กรุณากรองข้อมูลเพิ่มเติมหรือเลือกแผนภูมิ',
+          'ตารางทั้งหมดต้องพอดีกับภาพ (ไม่เกิน 8 แถวและ 4 คอลัมน์) กรุณากรองข้อมูล ลดฟิลด์ที่เลือก หรือเลือกแผนภูมิ',
       'reportsVisualCompleteMapping':
           'เลือกแม่แบบที่รองรับและเลือกฟิลด์ที่จำเป็นให้ครบ',
       'reportsVisualPreview': 'ตัวอย่างภาพ Reports ที่เลือก',
