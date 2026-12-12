@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/core/utils/app_preferences.dart';
 import 'package:certifications/core/utils/my_theme.dart';
+import 'package:certifications/core/utils/my_nagivation.dart';
 import 'package:certifications/dal/remote/api_adapter.dart';
 import 'package:certifications/domain/models/public_quiz_statistics.dart';
 import 'package:certifications/domain/services/public_quiz_statistics_api_service.dart';
@@ -166,6 +167,7 @@ void main() {
     addTearDown(client.close);
     final preferences = AppPreferences()..locale = const Locale('en');
     Widget host(Widget child) => MaterialApp(
+      navigatorKey: NavigationService.navigatorKey,
       theme: AppTheme.light(),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: const [
@@ -226,10 +228,8 @@ void main() {
       host(PublicQuizStatisticsScreen(quizId: 'quiz-1', api: service)),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Menu'));
+    await tester.tap(find.byTooltip('Appearance & language'));
     await tester.pumpAndSettle();
-    expect(find.text('My learning dashboard'), findsOneWidget);
-    expect(find.text('Attempt history'), findsOneWidget);
     expect(find.text('Dark theme'), findsOneWidget);
     expect(find.text('English'), findsNWidgets(2));
     await tester.ensureVisible(find.text('Dark theme'));
@@ -237,9 +237,14 @@ void main() {
     await tester.tap(find.byType(SwitchListTile));
     await tester.pumpAndSettle();
     expect(preferences.themeMode, ThemeMode.dark);
-    await tester.ensureVisible(find.text('My learning dashboard'));
+    Navigator.of(tester.element(find.byType(SwitchListTile))).pop();
     await tester.pumpAndSettle();
-    await tester.tap(find.text('My learning dashboard'));
+    await tester.tap(find.byTooltip('Menu'));
+    await tester.pumpAndSettle();
+    expect(find.text('Attempt history'), findsOneWidget);
+    await tester.ensureVisible(find.text('Dashboard'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Dashboard'));
     await tester.pumpAndSettle();
     expect(find.text('dashboard reached'), findsOneWidget);
 

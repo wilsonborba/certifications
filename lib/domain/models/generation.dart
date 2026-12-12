@@ -11,6 +11,7 @@ class GenerationJob {
     required this.errorCode,
     required this.queuedAt,
     this.quizId,
+    this.launchIntent,
     this.startedAt,
     this.finishedAt,
   });
@@ -18,6 +19,7 @@ class GenerationJob {
   final String id;
   final String studyId;
   final String? quizId;
+  final String? launchIntent;
   final String status;
   final String language;
   final int requestedCount;
@@ -38,6 +40,7 @@ class GenerationJob {
     id: json['id'] as String,
     studyId: json['study_id'] as String,
     quizId: json['quiz_id'] as String?,
+    launchIntent: json['launch_intent'] as String?,
     status: json['status'] as String,
     language: json['language'] as String,
     requestedCount: (json['requested_count'] as num).toInt(),
@@ -108,17 +111,20 @@ class StartGenerationRequest {
     required this.count,
     required this.idempotencyKey,
     this.quizId,
+    this.launchIntent,
   });
 
   final String language;
   final int count;
   final String idempotencyKey;
   final String? quizId;
+  final String? launchIntent;
 
   Map<String, dynamic> toJson() => {
     'language': language,
     'count': count,
     'idempotency_key': idempotencyKey,
     if (quizId != null) 'quiz_id': quizId,
+    if (launchIntent != null) 'launch_intent': launchIntent,
   };
 }

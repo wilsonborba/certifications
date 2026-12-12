@@ -6,7 +6,7 @@ import 'package:certifications/domain/services/draft_progress_store.dart';
 import 'package:certifications/domain/services/generation_api_service.dart';
 import 'package:certifications/domain/services/study_api_service.dart';
 import 'package:certifications/domain/services/question_authoring_service.dart';
-import 'package:certifications/presentation/widgets/quiz_wizard/question_authoring_screen.dart';
+import 'package:certifications/presentation/components/workspace/authenticated_shell.dart';
 import 'package:flutter/material.dart';
 
 class GenerationProgressScreen extends StatefulWidget {
@@ -15,18 +15,16 @@ class GenerationProgressScreen extends StatefulWidget {
     required this.jobId,
     GenerationApiService? api,
     DraftProgressStore? progressStore,
-    StudyApiService? studyApi,
-    QuestionAuthoringService? questionAuthoringService,
+    this.studyApi,
+    this.questionAuthoringService,
   }) : _api = api,
-       _progressStore = progressStore,
-       _studyApi = studyApi,
-       _questionAuthoringService = questionAuthoringService;
+       _progressStore = progressStore;
 
   final String jobId;
   final GenerationApiService? _api;
   final DraftProgressStore? _progressStore;
-  final StudyApiService? _studyApi;
-  final QuestionAuthoringService? _questionAuthoringService;
+  final StudyApiService? studyApi;
+  final QuestionAuthoringService? questionAuthoringService;
 
   @override
   State<GenerationProgressScreen> createState() =>
@@ -207,38 +205,19 @@ class _GenerationProgressScreenState extends State<GenerationProgressScreen> {
 
   Future<void> _reviewQuestions(GenerationJob job) async {
     if (job.status != 'completed' || _busy) return;
-    final jobGeneration = _jobGeneration;
-    bool isCurrentJob() =>
-        mounted && jobGeneration == _jobGeneration && _activeJobId == job.id;
-    setState(() {
-      _busy = true;
-      _loadError = null;
-    });
-    try {
-      final study = await (widget._studyApi ?? StudyApiService()).get(
-        job.studyId,
-      );
-      if (!mounted || !isCurrentJob()) return;
-      await Navigator.pushReplacement(
-        context,
-        MaterialPageRoute<void>(
-          settings: RouteSettings(
-            name: '/v1/studies/${Uri.encodeComponent(job.studyId)}/questions',
-          ),
-          builder: (_) => QuestionAuthoringScreen(
-            studyId: job.studyId,
-            studyTitle: study.name,
-            onPublished: () {},
-            authoringService: widget._questionAuthoringService,
-          ),
-        ),
-      );
-    } catch (error) {
-      if (isCurrentJob()) setState(() => _loadError = error);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-      _drainPendingRefresh();
-    }
+    await Navigator.pushReplacementNamed(
+      context,
+      '/v1/studies/${Uri.encodeComponent(job.studyId)}/questions',
+    );
+  }
+
+  Future<void> _takeQuiz(GenerationJob job) async {
+    final quizId = job.quizId;
+    if (quizId == null || quizId.isEmpty || _busy) return;
+    await Navigator.pushReplacementNamed(
+      context,
+      '/v1/quizzes/${Uri.encodeComponent(quizId)}?take=true',
+    );
   }
 
   Future<void> _continue() async {
@@ -368,7 +347,9 @@ class _GenerationProgressScreenState extends State<GenerationProgressScreen> {
     final job = _job;
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('generationProgressTitle'))),
+      appBar: WorkspaceShellScope.contains(context)
+          ? null
+          : AppBar(title: Text(context.tr('generationProgressTitle'))),
       body: SafeArea(
         child: _loading
             ? const Center(child: CircularProgressIndicator())
@@ -540,7 +521,20 @@ class _GenerationProgressScreenState extends State<GenerationProgressScreen> {
                             icon: const Icon(Icons.stop_circle_outlined),
                             label: Text(context.tr('generationStop')),
                           ),
-                        if (job.status == 'completed')
+                        if (job.status == 'completed' &&
+                            job.launchIntent == null)
+                          Text(context.tr('generationNeutralIntent')),
+                        if (job.status == 'completed' &&
+                            job.launchIntent != 'authoring' &&
+                            job.quizId != null)
+                          FilledButton.icon(
+                            key: const Key('generation-take-quiz'),
+                            onPressed: _busy ? null : () => _takeQuiz(job),
+                            icon: const Icon(Icons.play_arrow),
+                            label: Text(context.tr('generationTakeQuiz')),
+                          ),
+                        if (job.status == 'completed' &&
+                            job.launchIntent != 'assessment')
                           FilledButton.icon(
                             onPressed: _busy
                                 ? null

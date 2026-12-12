@@ -1,4 +1,5 @@
 import 'package:certifications/dal/local/local_source_adapter.dart';
+import 'package:certifications/core/routes.dart';
 
 /// Describes a quiz an anonymous visitor was trying to take (via a shared
 /// link, or by tapping start on a public quiz while browsing) when they were
@@ -54,6 +55,43 @@ class PendingIntentStore {
   static const _key = 'quiz_intent';
   static const _preparedKey = 'prepared_study';
   static const _preparedTtl = Duration(minutes: 30);
+
+  static bool isSafeReturnPath(String path) {
+    final uri = Uri.tryParse(path);
+    if (uri == null ||
+        uri.hasScheme ||
+        uri.hasAuthority ||
+        !path.startsWith('/') ||
+        path.startsWith('//') ||
+        path.contains('\\')) {
+      return false;
+    }
+    final route = CertificationsRoute.parse(uri);
+    return route.requiresAuth ||
+        route.screen == CertificationsScreen.quizDetail ||
+        route.screen == CertificationsScreen.catalog;
+  }
+
+  Future<void> saveReturnPath(String path) async {
+    if (!isSafeReturnPath(path)) return;
+    await _storage.upsert('return_path', {
+      'path': path,
+      'expires_at': DateTime.now().add(_preparedTtl).millisecondsSinceEpoch,
+    });
+  }
+
+  Future<String?> consumeReturnPath() async {
+    final raw = await _storage.read<Map<String, dynamic>>('return_path');
+    await _storage.delete('return_path');
+    if (raw == null ||
+        raw['path'] is! String ||
+        raw['expires_at'] is! int ||
+        (raw['expires_at'] as int) <= DateTime.now().millisecondsSinceEpoch) {
+      return null;
+    }
+    final path = raw['path'] as String;
+    return isSafeReturnPath(path) ? path : null;
+  }
 
   /// Stores only the study identifier. The API rechecks access after login.
   Future<void> savePreparedStudyIntent(String studyId) async {

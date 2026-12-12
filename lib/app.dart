@@ -20,44 +20,76 @@ import 'package:certifications/presentation/widgets/generation_progress_screen.d
 import 'package:certifications/presentation/widgets/quiz/attempt_screen.dart';
 import 'package:certifications/presentation/widgets/quiz/attempt_start_screen.dart';
 import 'package:certifications/presentation/widgets/attempt_review_screens.dart';
-import 'package:certifications/presentation/components/auth/verify_session.dart';
 import 'package:certifications/presentation/widgets/boarding/on_boarding.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:certifications/presentation/widgets/auth/native_login_screen.dart';
 
-class App extends StatefulWidget {
-  const App({this.initialRoute, this.certificateService, super.key});
+import 'package:flutter/services.dart';
+import 'package:certifications/domain/services/session_service.dart';
+import 'package:certifications/presentation/components/workspace/authenticated_shell.dart';
+import 'package:certifications/presentation/components/boarding/app_bar.dart';
+import 'package:certifications/presentation/widgets/catalog/public_catalog_screen.dart';
+import 'package:certifications/presentation/widgets/study_dashboard/on_study_dashboard.dart';
+import 'package:certifications/presentation/widgets/certificates/on_certificates.dart';
+import 'package:certifications/presentation/widgets/quiz_wizard/on_quiz_wizard.dart';
+import 'package:certifications/presentation/widgets/quiz_wizard/manual_authoring_entry.dart';
 
-  /// Optional initial route and certificate service keep route-level app tests
-  /// on the same public routing and API path as a scanned certificate QR code.
+class App extends StatefulWidget {
+  const App({
+    this.initialRoute,
+    this.certificateService,
+    this.sessionService,
+    this.preferences,
+    super.key,
+  });
   final String? initialRoute;
   final CertificateVerificationApiService? certificateService;
-
+  final SessionService? sessionService;
+  final AppPreferences? preferences;
   @override
   State<App> createState() => _AppState();
 }
 
 class _AppState extends State<App> {
-  final preferences = AppPreferences();
+  late final preferences = widget.preferences ?? AppPreferences();
+  late final titleObserver = _VisibleTitleObserver(
+    locale: () => preferences.locale,
+  );
+  SessionService get session =>
+      widget.sessionService ?? SessionService.instance;
   @override
   void initState() {
     super.initState();
     preferences.load();
+    preferences.addListener(titleObserver.refresh);
+    if (kIsWeb) SystemNavigator.selectMultiEntryHistory();
   }
 
   @override
   void dispose() {
+    preferences.removeListener(titleObserver.refresh);
     preferences.dispose();
     super.dispose();
+  }
+
+  String get initial {
+    final value = Uri.parse(
+      widget.initialRoute ?? (kIsWeb ? getLocationHref() : '/v1/dashboard'),
+    );
+    return Uri(
+      path: value.path.isEmpty ? '/' : value.path,
+      query: value.hasQuery ? value.query : null,
+    ).toString();
   }
 
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: preferences,
     builder: (_, __) => MaterialApp(
+      title: 'Certifications',
       debugShowCheckedModeBanner: false,
-      initialRoute: widget.initialRoute,
+      initialRoute: initial,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: preferences.themeMode,
@@ -77,204 +109,314 @@ class _AppState extends State<App> {
       navigatorKey: NavigationService.navigatorKey,
       navigatorObservers: [
         ScreenTrailObserver(ClientTelemetryService.instance.tracker),
+        titleObserver,
       ],
-      onGenerateRoute: (settings) {
-        final currentUri = Uri.tryParse(
-          widget.initialRoute ?? getLocationHref(),
-        );
-        final currentScreen = currentUri == null
-            ? null
-            : CertificationsRoute.parse(currentUri).screen;
-        final segmentPath = Uri.tryParse(settings.name ?? '')?.path;
-        if (currentScreen == CertificationsScreen.certificate &&
-            (segmentPath == '/' ||
-                segmentPath == '/v1' ||
-                segmentPath == '/v1/certificates' ||
-                segmentPath == '/certificates')) {
-          // Flutter's default deep-link stack traverses intermediate paths.
-          // Keep those placeholders from invoking the signed-in dashboard
-          // while a public certificate link is being opened.
-          return MaterialPageRoute(
-            settings: settings,
-            builder: (_) => const SizedBox.shrink(),
-          );
-        }
-        if (!kIsWeb && settings.name == NativeLoginScreen.route) {
-          return MaterialPageRoute(
-            settings: settings,
-            builder: (_) => const NativeLoginScreen(),
-          );
-        }
-        final parser = MyRouteParser(settings: settings);
-        final parsedUri = Uri.tryParse(settings.name ?? '') ?? Uri(path: '/');
-        final route = CertificationsRoute.parse(parsedUri);
-        final authExchangeToken = resolveAuthExchangeToken(
-          readParam: parser.parsedParams,
-        );
-        if (route.screen == CertificationsScreen.syncAuth) {
-          return MaterialPageRoute(
-            settings: const RouteSettings(name: OnSyncAuthScreen.route),
-            builder: (_) =>
-                OnSyncAuthScreen(authExchangeToken: authExchangeToken),
-          );
-        }
-        if (route.screen == CertificationsScreen.learn && route.id != null) {
-          return MaterialPageRoute(
-            settings: RouteSettings(name: '/learn/${route.id}'),
-            builder: (_) => LearnScreen(topicId: route.id!),
-          );
-        }
-        if (route.screen == CertificationsScreen.plans) {
-          return MaterialPageRoute(
-            settings: const RouteSettings(name: OnPlansScreen.route),
-            builder: (_) => const OnPlansScreen(),
-          );
-        }
-        if (route.screen == CertificationsScreen.attempt && route.id != null) {
-          return MaterialPageRoute(
-            settings: RouteSettings(
-              name: '/v1/attempts/${Uri.encodeComponent(route.id!)}',
-            ),
-            builder: (_) => AttemptScreen(attemptId: route.id!),
-          );
-        }
-        if (route.screen == CertificationsScreen.quizDetail &&
-            route.id != null) {
-          return MaterialPageRoute(
-            settings: RouteSettings(name: route.routeTemplate),
-            builder: (_) => AttemptStartScreen(quizId: route.id!),
-          );
-        }
-        // Quiz share links (#40): anonymous-friendly preview, auth-gated
-        // only at the point of actually starting the quiz.
-        if (route.screen == CertificationsScreen.sharedQuiz &&
-            route.id != null) {
-          return MaterialPageRoute(
-            settings: RouteSettings(name: route.routeTemplate),
-            builder: (_) => OnSharedQuizScreen(shareToken: route.id!),
-          );
-        }
-        if (route.screen == CertificationsScreen.studyNew) {
-          final preparedStudyId = route.preparedStudyId;
-          if (preparedStudyId != null) {
-            return MaterialPageRoute(
-              settings: const RouteSettings(name: '/v1/studies/new'),
-              builder: (_) => SessionGate(preparedStudyId: preparedStudyId),
-            );
-          }
-        }
-        if (route.screen == CertificationsScreen.studyQuestions &&
-            route.id != null) {
-          return MaterialPageRoute(
-            settings: RouteSettings(name: route.routeTemplate),
-            builder: (_) => SessionGate(
-              authenticatedChild: StudyQuestionsEntry(studyId: route.id!),
-            ),
-          );
-        }
-        if (route.screen == CertificationsScreen.studyDetail &&
-            route.id != null) {
-          return MaterialPageRoute(
-            settings: RouteSettings(name: route.routeTemplate),
-            builder: (_) => SessionGate(preparedStudyId: route.id!),
-          );
-        }
-        if (route.screen == CertificationsScreen.generation &&
-            route.id != null) {
-          return MaterialPageRoute(
-            settings: RouteSettings(
-              name: '/v1/generations/${Uri.encodeComponent(route.id!)}',
-            ),
-            builder: (_) => SessionGate(
-              authenticatedChild: GenerationProgressScreen(jobId: route.id!),
-            ),
-          );
-        }
-        if (route.screen == CertificationsScreen.dashboard) {
-          return MaterialPageRoute(
-            settings: RouteSettings(name: route.routeTemplate),
-            builder: (_) =>
-                const _AuthenticatedContent(child: AttemptDashboardScreen()),
-          );
-        }
-        if (route.screen == CertificationsScreen.history) {
-          return MaterialPageRoute(
-            settings: RouteSettings(name: route.routeTemplate),
-            builder: (_) => _AuthenticatedContent(
-              child: AttemptHistoryScreen(
-                initialStatus: AttemptHistoryStatus.fromQueryValue(
-                  route.queryParameters['status'],
-                ),
-              ),
-            ),
-          );
-        }
-        if (route.screen == CertificationsScreen.attemptResults &&
-            route.id != null) {
-          return MaterialPageRoute(
-            settings: RouteSettings(name: route.routeTemplate),
-            builder: (_) => _AuthenticatedContent(
-              child: AttemptResultsScreen(
-                attemptId: route.id!,
-                certificateService: widget.certificateService,
-              ),
-            ),
-          );
-        }
-        if (route.screen == CertificationsScreen.publicQuizStatistics &&
-            route.id != null) {
-          return MaterialPageRoute(
-            settings: RouteSettings(name: route.routeTemplate),
-            builder: (_) => PublicQuizStatisticsScreen(quizId: route.id!),
-          );
-        }
-        if (route.screen == CertificationsScreen.ownedQuizStatistics &&
-            route.id != null) {
-          return MaterialPageRoute(
-            settings: RouteSettings(name: route.routeTemplate),
-            builder: (_) => _AuthenticatedContent(
-              child: OwnedQuizStatisticsScreen(quizId: route.id!),
-            ),
-          );
-        }
-        if (route.screen == CertificationsScreen.certificate &&
-            route.id != null) {
-          return MaterialPageRoute(
-            settings: RouteSettings(name: route.routeTemplate),
-            builder: (_) => CertificateVerificationScreen(
-              code: route.id!,
-              service: widget.certificateService,
-            ),
-          );
-        }
-        return MaterialPageRoute(
-          settings: RouteSettings(name: route.routeTemplate),
-          builder: (_) => const SessionGate(),
-        );
-      },
+      // One concrete initial page: no hidden intermediate study screen beneath a QR/deep link.
+      onGenerateInitialRoutes: (name) => [_route(RouteSettings(name: name))],
+      onGenerateRoute: _route,
     ),
   );
+
+  Route<dynamic> _route(RouteSettings settings) {
+    final uri = Uri.tryParse(settings.name ?? '/') ?? Uri(path: '/');
+    final route = CertificationsRoute.parse(uri);
+    final path = uri.toString();
+    Widget content;
+    String title = 'appName';
+    String? back;
+    switch (route.screen) {
+      case CertificationsScreen.landing:
+        content = kIsWeb
+            ? const OnBoardingScreen()
+            : const CanonicalEntry(path: '/v1/dashboard');
+        break;
+      case CertificationsScreen.syncAuth:
+        final parser = MyRouteParser(settings: settings);
+        content = OnSyncAuthScreen(
+          authExchangeToken: resolveAuthExchangeToken(
+            readParam: parser.parsedParams,
+          ),
+        );
+        break;
+      case CertificationsScreen.learn:
+        content = kIsWeb
+            ? LearnScreen(topicId: route.id!)
+            : _BrowserDestination(path: path);
+        break;
+      case CertificationsScreen.plans:
+        content = kIsWeb
+            ? _PublicWorkspace(
+                titleKey: 'plans',
+                path: path,
+                session: session,
+                child: const OnPlansScreen(),
+              )
+            : const _BrowserDestination(path: '/plans');
+        break;
+      case CertificationsScreen.catalog:
+        title = 'workspaceCatalog';
+        content = _PublicWorkspace(
+          titleKey: title,
+          path: path,
+          session: session,
+          child: const PublicCatalogScreen(),
+        );
+        break;
+      case CertificationsScreen.quizDetail:
+        title = 'workspaceOpenQuiz';
+        back = '/v1/catalog';
+        content = _PublicWorkspace(
+          titleKey: title,
+          path: path,
+          session: session,
+          child: uri.queryParameters['take'] == 'true'
+              ? AttemptStartScreen(quizId: route.id!)
+              : PublicQuizPresentationScreen(quizId: route.id!),
+        );
+        break;
+      case CertificationsScreen.sharedQuiz:
+        content = OnSharedQuizScreen(shareToken: route.id!);
+        break;
+      case CertificationsScreen.certificate:
+        content = CertificateVerificationScreen(
+          code: route.id!,
+          service: widget.certificateService,
+        );
+        if (session.status == SessionStatus.authenticated) {
+          content = _PublicWorkspace(
+            titleKey: 'certificateVerification',
+            path: path,
+            session: session,
+            child: content,
+          );
+        }
+        break;
+      case CertificationsScreen.publicQuizStatistics:
+        content = _PublicWorkspace(
+          titleKey: 'workspaceQuizStatistics',
+          path: path,
+          session: session,
+          child: PublicQuizStatisticsScreen(quizId: route.id!),
+        );
+        break;
+      case CertificationsScreen.dashboard:
+        title = 'workspaceDashboardNav';
+        content = const AttemptDashboardScreen();
+        break;
+      case CertificationsScreen.studies:
+        title = 'workspaceStudiesNav';
+        content = const OnStudyDashboardScreen();
+        break;
+      case CertificationsScreen.certificates:
+        title = 'certificates';
+        content = const OnCertificatesScreen();
+        break;
+      case CertificationsScreen.history:
+        title = 'attemptHistory';
+        content = AttemptHistoryScreen(
+          initialStatus: AttemptHistoryStatus.fromQueryValue(
+            route.queryParameters['status'],
+          ),
+        );
+        break;
+      case CertificationsScreen.studyNew:
+        back = '/v1/studies';
+        title = 'newStudy';
+        content =
+            uri.queryParameters['intent'] == 'authoring' &&
+                route.preparedStudyId == null
+            ? const ManualAuthoringEntry()
+            : OnQuizWizardScreen(
+                studyId: route.preparedStudyId,
+                onGenerate: () {},
+                launchIntent: uri.queryParameters['intent'] == 'authoring'
+                    ? 'authoring'
+                    : 'assessment',
+              );
+        break;
+      case CertificationsScreen.studyDetail:
+        back = '/v1/studies';
+        title = 'workspaceContinueSetup';
+        content = OnQuizWizardScreen(
+          studyId: route.id!,
+          onGenerate: () {},
+          launchIntent: uri.queryParameters['intent'] == 'authoring'
+              ? 'authoring'
+              : 'assessment',
+        );
+        break;
+      case CertificationsScreen.studyQuestions:
+        back = '/v1/studies/${Uri.encodeComponent(route.id!)}?intent=authoring';
+        title = 'workspaceReviewQuestions';
+        content = StudyQuestionsEntry(studyId: route.id!);
+        break;
+      case CertificationsScreen.generation:
+        back = '/v1/studies';
+        title = 'workspaceGenerating';
+        content = GenerationProgressScreen(jobId: route.id!);
+        break;
+      case CertificationsScreen.attempt:
+        back = '/v1/history';
+        title = 'attemptTitle';
+        content = AttemptScreen(attemptId: route.id!);
+        break;
+      case CertificationsScreen.attemptResults:
+        back = '/v1/history';
+        title = 'workspaceReviewResults';
+        content = AttemptResultsScreen(
+          attemptId: route.id!,
+          certificateService: widget.certificateService,
+        );
+        break;
+      case CertificationsScreen.ownedQuizStatistics:
+        back = '/v1/studies';
+        title = 'workspaceQuizStatistics';
+        content = OwnedQuizStatisticsScreen(quizId: route.id!);
+        break;
+      case CertificationsScreen.notFound:
+        content = const Scaffold(body: Center(child: Text('404')));
+        break;
+    }
+    if (!kIsWeb && path == NativeLoginScreen.route) {
+      content = const NativeLoginScreen();
+    }
+    if (route.requiresAuth) {
+      content = SessionGate(
+        requestedPath: path,
+        session: session,
+        authenticatedChild: AuthenticatedShell(
+          titleKey: title,
+          currentPath: path,
+          backPath: back,
+          child: content,
+        ),
+      );
+    }
+    return MaterialPageRoute(
+      settings: RouteSettings(name: path),
+      builder: (_) => content,
+    );
+  }
 }
 
-class _AuthenticatedContent extends StatefulWidget {
-  const _AuthenticatedContent({required this.child});
+class _PublicWorkspace extends StatefulWidget {
+  const _PublicWorkspace({
+    required this.titleKey,
+    required this.path,
+    required this.child,
+    required this.session,
+  });
+  final String titleKey, path;
   final Widget child;
-
+  final SessionService session;
   @override
-  State<_AuthenticatedContent> createState() => _AuthenticatedContentState();
+  State<_PublicWorkspace> createState() => _PublicWorkspaceState();
 }
 
-class _AuthenticatedContentState extends State<_AuthenticatedContent> {
-  late final Future<bool> _session = isThereSession();
-
+class _PublicWorkspaceState extends State<_PublicWorkspace> {
+  late final Future<SessionStatus> check = widget.session.refresh();
   @override
-  Widget build(BuildContext context) => FutureBuilder<bool>(
-    future: _session,
+  Widget build(BuildContext context) => FutureBuilder<SessionStatus>(
+    future: check,
     builder: (context, snapshot) {
       if (snapshot.connectionState != ConnectionState.done) {
         return const Scaffold(body: Center(child: CircularProgressIndicator()));
       }
-      return snapshot.data == true ? widget.child : const OnBoardingScreen();
+      if (snapshot.data == SessionStatus.authenticated) {
+        return AuthenticatedShell(
+          titleKey: widget.titleKey,
+          currentPath: widget.path,
+          backPath: widget.path.startsWith('/v1/quizzes/')
+              ? '/v1/catalog'
+              : null,
+          child: widget.child,
+        );
+      }
+      return Scaffold(
+        appBar: const BoardingAppBar(
+          logoAsset: 'lib/presentation/assets/img/temp_logo.png',
+        ),
+        body: SafeArea(child: WorkspaceShellScope(child: widget.child)),
+      );
     },
   );
+}
+
+/// The visible named page owns document.title, including browser back/forward.
+class _VisibleTitleObserver extends NavigatorObserver {
+  _VisibleTitleObserver({required this.locale});
+  final Locale? Function() locale;
+  String path = '/';
+  @override
+  void didChangeTop(Route<dynamic> topRoute, Route<dynamic>? previousTopRoute) {
+    path = topRoute.settings.name ?? path;
+    refresh();
+  }
+
+  void refresh() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final context = navigator?.context;
+      if (context == null || !context.mounted) return;
+      final copy = AppLocalizations(
+        locale() ?? Localizations.localeOf(context),
+      );
+      final route = CertificationsRoute.parse(Uri.parse(path));
+      final key = switch (route.screen) {
+        CertificationsScreen.dashboard => 'workspaceDashboardNav',
+        CertificationsScreen.studies => 'workspaceStudiesNav',
+        CertificationsScreen.history => 'attemptHistory',
+        CertificationsScreen.certificates => 'certificates',
+        CertificationsScreen.certificate => 'certificateVerification',
+        CertificationsScreen.generation => 'workspaceGenerating',
+        CertificationsScreen.attempt => 'attemptTitle',
+        CertificationsScreen.attemptResults => 'workspaceReviewResults',
+        CertificationsScreen.studyNew => 'newStudy',
+        CertificationsScreen.studyDetail => 'workspaceStudyWorkspace',
+        CertificationsScreen.studyQuestions => 'workspaceReviewQuestions',
+        CertificationsScreen.catalog => 'workspaceCatalog',
+        CertificationsScreen.quizDetail => 'workspaceOpenQuiz',
+        CertificationsScreen.ownedQuizStatistics ||
+        CertificationsScreen.publicQuizStatistics => 'workspaceQuizStatistics',
+        CertificationsScreen.plans => 'plans',
+        CertificationsScreen.syncAuth => 'loading',
+        _ => 'appName',
+      };
+      final section = copy.text(key);
+      SystemChrome.setApplicationSwitcherDescription(
+        ApplicationSwitcherDescription(
+          label: key == 'appName'
+              ? copy.text('appName')
+              : '$section · ${copy.text('appName')}',
+          primaryColor: Theme.of(context).colorScheme.surface.toARGB32(),
+        ),
+      );
+    });
+  }
+}
+
+class _BrowserDestination extends StatefulWidget {
+  const _BrowserDestination({required this.path});
+  final String path;
+  @override
+  State<_BrowserDestination> createState() => _BrowserDestinationState();
+}
+
+class _BrowserDestinationState extends State<_BrowserDestination> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      redirectToUrl(
+        Uri.parse(
+          'https://certifications.asodya.com',
+        ).resolve(widget.path).toString(),
+      );
+      NavigationService.go('/v1/dashboard', replace: true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      const Scaffold(body: Center(child: CircularProgressIndicator()));
 }
