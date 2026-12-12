@@ -1,4 +1,4 @@
-import 'package:certifications/core/utils/web_navigation_host.dart';
+import 'package:certifications/app.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 

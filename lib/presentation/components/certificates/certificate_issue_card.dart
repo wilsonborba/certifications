@@ -19,7 +19,7 @@ class CertificateIssueCard extends StatefulWidget {
 }
 
 class _CertificateIssueCardState extends State<CertificateIssueCard> {
-  late final _service = widget.service ?? CertificateVerificationApiService();
+  late CertificateVerificationApiService _service;
   final _name = TextEditingController();
   Future<CertificateHolderIdentity>? _identity;
   IssuedCertificate? _certificate;
@@ -28,6 +28,54 @@ class _CertificateIssueCardState extends State<CertificateIssueCard> {
       _retryable = false,
       _signInRequired = false;
   String? _error;
+  bool _lookupLoading = true, _lookupFailed = false;
+  int _lookupEpoch = 0;
+  @override
+  void initState() {
+    super.initState();
+    _service = widget.service ?? CertificateVerificationApiService();
+    _loadExisting();
+  }
+
+  @override
+  void didUpdateWidget(CertificateIssueCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.attemptId != widget.attemptId ||
+        oldWidget.service != widget.service) {
+      _service = widget.service ?? CertificateVerificationApiService();
+      _certificate = null;
+      _identity = null;
+      _name.clear();
+      _loadExisting();
+    }
+  }
+
+  Future<void> _loadExisting() async {
+    final epoch = ++_lookupEpoch;
+    setState(() {
+      _lookupLoading = true;
+      _lookupFailed = false;
+      _busy = false;
+      _error = null;
+      _denied = _retryable = _signInRequired = false;
+    });
+    try {
+      final certificate = await _service.findForAttempt(widget.attemptId);
+      if (mounted && epoch == _lookupEpoch) {
+        setState(() => _certificate = certificate);
+      }
+    } catch (error) {
+      if (mounted && epoch == _lookupEpoch) {
+        _failure(error);
+        setState(() => _lookupFailed = true);
+      }
+    } finally {
+      if (mounted && epoch == _lookupEpoch) {
+        setState(() => _lookupLoading = false);
+      }
+    }
+  }
+
   String get _preview =>
       _name.text.split(RegExp(r'\s+')).where((p) => p.isNotEmpty).join(' ');
   @override
@@ -37,7 +85,10 @@ class _CertificateIssueCardState extends State<CertificateIssueCard> {
   }
 
   Future<void> _request() async {
-    if (_busy) return;
+    if (_busy || _lookupLoading || _lookupFailed || _certificate != null) {
+      return;
+    }
+    final epoch = _lookupEpoch;
     setState(() {
       _busy = true;
       _error = null;
@@ -45,9 +96,11 @@ class _CertificateIssueCardState extends State<CertificateIssueCard> {
     });
     try {
       final certificate = await _service.issueForAttempt(widget.attemptId);
-      if (mounted) setState(() => _certificate = certificate);
+      if (mounted && epoch == _lookupEpoch) {
+        setState(() => _certificate = certificate);
+      }
     } catch (error) {
-      if (!mounted) return;
+      if (!mounted || epoch != _lookupEpoch) return;
       if (error is CertificateApiException &&
           error.statusCode == 422 &&
           error.errorCode == 'identity_not_confirmed') {
@@ -59,7 +112,7 @@ class _CertificateIssueCardState extends State<CertificateIssueCard> {
         _failure(error);
       }
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted && epoch == _lookupEpoch) setState(() => _busy = false);
     }
   }
 
@@ -167,14 +220,39 @@ class _CertificateIssueCardState extends State<CertificateIssueCard> {
         children: [
           Text(
             context.tr(
-              _certificate == null
+              _lookupLoading || _lookupFailed
+                  ? 'certificates'
+                  : _certificate == null
                   ? 'certificateIssueTitle'
                   : 'certificateIssuedTitle',
             ),
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: 12),
-          if (_certificate != null) ...[
+          if (_lookupLoading)
+            const LinearProgressIndicator()
+          else if (_lookupFailed) ...[
+            Text(_error ?? context.tr('certificateTryAgain')),
+            const SizedBox(height: 12),
+            if (_signInRequired)
+              OutlinedButton(
+                onPressed: () => NavigationService.requireSignIn(
+                  '/v1/attempts/${Uri.encodeComponent(widget.attemptId)}/results',
+                ),
+                child: Text(context.tr('logIn')),
+              )
+            else
+              OutlinedButton.icon(
+                onPressed: _loadExisting,
+                icon: const Icon(Icons.refresh),
+                label: Text(context.tr('retry')),
+              ),
+          ] else if (_certificate != null) ...[
+            if (_certificate!.status == 'revoked') ...[
+              Text(context.tr('certificateRevoked')),
+              if (_certificate!.revocationReason.isNotEmpty)
+                Text(_certificate!.revocationReason),
+            ],
             Text(
               _certificate!.holderName,
               style: Theme.of(context).textTheme.titleMedium,
