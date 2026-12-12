@@ -460,7 +460,6 @@ class AppLocalizations {
           'We could not record your request. Please try again later.',
       'submit': 'Submit',
       'incomingStudyChoose': 'Choose how to continue',
-      'incomingStudyEdit': 'Edit questions (shows answers)',
       'incomingStudyTitle': 'Open the incoming study?',
       'incomingStudyBody':
           'Your current work stays open. You can return to it with Back.',
@@ -1240,7 +1239,6 @@ class AppLocalizations {
           'Não foi possível registrar sua solicitação. Tente novamente mais tarde.',
       'submit': 'Enviar',
       'incomingStudyChoose': 'Escolha como continuar',
-      'incomingStudyEdit': 'Editar questões (mostra respostas)',
       'incomingStudyTitle': 'Abrir o estudo recebido?',
       'incomingStudyBody':
           'Seu trabalho atual continua aberto. Use Voltar para retornar.',
@@ -2016,7 +2014,6 @@ class AppLocalizations {
       'waitlistFailure': 'ไม่สามารถบันทึกคำขอได้ โปรดลองอีกครั้งภายหลัง',
       'submit': 'ส่ง',
       'incomingStudyChoose': 'เลือกวิธีดำเนินการต่อ',
-      'incomingStudyEdit': 'แก้ไขคำถาม (แสดงคำตอบ)',
       'incomingStudyTitle': 'เปิดการศึกษาที่ได้รับหรือไม่',
       'incomingStudyBody':
           'งานปัจจุบันยังคงเปิดอยู่ คุณสามารถใช้ย้อนกลับเพื่อกลับมาทำต่อได้',
