@@ -33,6 +33,35 @@ class QuestionAuthoringService {
     return items.map(_questionFromObject).toList(growable: false);
   }
 
+  Future<List<AuthoringQuestionPreview>> listPreview(String studyId) async {
+    final payload = _decode(await _client.listStudyQuestionPreviews(studyId));
+    final items = payload['items'];
+    if (items is! List) {
+      throw const FormatException('Expected question previews');
+    }
+    return items
+        .map((item) {
+          if (item is! Map<String, dynamic>) {
+            throw const FormatException('Invalid question preview');
+          }
+          return AuthoringQuestionPreview.fromJson(item);
+        })
+        .toList(growable: false);
+  }
+
+  Future<AuthoringQuestion> getForEdit(
+    String studyId,
+    String questionId,
+  ) async {
+    final question = AuthoringQuestion.fromJson(
+      _decode(await _client.getStudyQuestionForEdit(studyId, questionId)),
+    );
+    if (question.id != questionId) {
+      throw const FormatException('Question identity changed');
+    }
+    return question;
+  }
+
   Future<AuthoringQuestion> create({
     required String studyId,
     required String language,
@@ -121,7 +150,7 @@ class QuestionAuthoringService {
 
   Future<PreparedQuestionVisualJob> prepareVisualJob({
     required String studyId,
-    required AuthoringQuestion question,
+    required QuestionRevision question,
     required String templateId,
     required int templateVersion,
     required Map<String, List<String>> mapping,
@@ -156,7 +185,7 @@ class QuestionAuthoringService {
 
   Future<QuestionVisual> uploadVisual({
     required String studyId,
-    required AuthoringQuestion question,
+    required QuestionRevision question,
     required PreparedQuestionVisualJob job,
     required List<int> pngBytes,
   }) async {
