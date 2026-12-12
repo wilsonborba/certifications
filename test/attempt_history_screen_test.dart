@@ -1,3 +1,4 @@
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/domain/models/attempt_review.dart';
 import 'package:certifications/domain/services/attempt_review_api_service.dart';
@@ -43,6 +44,7 @@ Widget _app(Widget child, {Locale locale = const Locale('en')}) => MaterialApp(
 );
 
 void main() {
+  setUpAll(() => initializeDateFormatting());
   testWidgets(
     'completed history filter comes from typed route state and can clear',
     (tester) async {
@@ -58,7 +60,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(api.queries.single.status, AttemptHistoryStatus.completed);
-      final completedFilter = find.byType(FilterChip);
+      final completedFilter = find.widgetWithText(
+        FilterChip,
+        'Completed attempts',
+      );
       expect(tester.widget<FilterChip>(completedFilter).selected, isTrue);
       await tester.tap(completedFilter);
       await tester.pumpAndSettle();
@@ -199,7 +204,7 @@ void main() {
         expect(find.text(testCase.firstSequence), findsOneWidget);
         final firstAttemptRow = find.ancestor(
           of: find.text('First attempt'),
-          matching: find.byType(ListTile),
+          matching: find.byType(Card),
         );
         expect(
           find.descendant(
@@ -218,7 +223,7 @@ void main() {
         expect(find.text('Metadata unavailable'), findsOneWidget);
         final missingMetadataRow = find.ancestor(
           of: find.text('Metadata unavailable'),
-          matching: find.byType(ListTile),
+          matching: find.byType(Card),
         );
         for (final label in [
           testCase.sequenceLabel,
@@ -246,15 +251,20 @@ void main() {
 
     expect(api.queries.single.status, isNull);
     expect(find.text('Unix timestamp'), findsNothing);
+    await tester.tap(find.text('More filters'));
+    await tester.pumpAndSettle();
     expect(find.text('Choose date'), findsNWidgets(2));
+    await tester.ensureVisible(find.text('Choose date').first);
     await tester.tap(find.text('Choose date').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Choose date'));
     await tester.tap(find.text('Choose date'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Apply filters'));
     await tester.tap(find.text('Apply filters'));
     await tester.pumpAndSettle();
 
@@ -276,14 +286,11 @@ void main() {
     final api = _HistoryApi()..failFirst = true;
     await tester.pumpWidget(_app(AttemptHistoryScreen(api: api)));
     await tester.pumpAndSettle();
-    expect(
-      find.text('Something went wrong. Please try again.'),
-      findsOneWidget,
-    );
+    expect(find.text('This section is unavailable'), findsOneWidget);
     expect(find.text('Retry'), findsOneWidget);
     await tester.tap(find.text('Retry'));
     await tester.pumpAndSettle();
     expect(api.calls, 2);
-    expect(find.text('No attempts match these filters.'), findsOneWidget);
+    expect(find.text('No quiz attempts yet'), findsOneWidget);
   });
 }

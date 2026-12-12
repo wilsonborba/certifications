@@ -2,38 +2,31 @@
 // Minimal redirect widget that uses the safe helper in my_route_parser.dart.
 
 import 'package:certifications/core/utils/my_logs.dart';
-import 'package:certifications/core/settings.dart';
 import 'package:certifications/dal/local/local_source_adapter.dart';
 import 'package:flutter/material.dart';
 import 'package:certifications/domain/services/api_asodya_manager.dart';
-import 'package:certifications/presentation/components/auth/login_redirect.dart';
 import 'package:certifications/core/utils/my_router_parser.dart';
+import 'package:certifications/domain/services/session_service.dart';
 
 /// Clears cookies + local storage. Call this for Logout.
 Future<void> clearSessionArtifacts() async {
+  SessionService.instance.clear();
   try {
-    await ApiAsodyaManager().logOut();
+    await ApiAsodyaManager().logOut().timeout(const Duration(seconds: 8));
   } catch (e) {
     debug('backend logOut failed: $e');
+  } finally {
+    try {
+      await clearSessionCredentials();
+    } finally {
+      SessionService.instance.clear();
+    }
   }
-  // cookies
-  await clearSessionCredentials();
 }
 
 Future<void> defaultLogout() async {
   await clearSessionArtifacts();
-  // send to auth login screen with encrypted applicationInfo context
-  try {
-    final loginUrl = await urlRedirectionToAuth();
-    redirectToUrl(loginUrl, replace: true, removeSlash: true);
-  } catch (e) {
-    debug('default logout redirect fallback to base auth: $e');
-    redirectToUrl(
-      app_settings.ASODYA_AUTH_LOGIN_URL,
-      replace: true,
-      removeSlash: true,
-    );
-  }
+  NavigationService.reset('/');
 }
 
 void redirectToUrl(
@@ -70,6 +63,33 @@ class MyRedirectingWidget extends StatelessWidget {
 class NavigationService {
   static final GlobalKey<NavigatorState> navigatorKey =
       GlobalKey<NavigatorState>();
+
+  static void reset(String path) {
+    navigatorKey.currentState?.pushNamedAndRemoveUntil(path, (_) => false);
+  }
+
+  static void requireSignIn(String path) {
+    SessionService.instance.clear();
+    go(path, replace: true);
+  }
+
+  static Future<dynamic>? go(String path, {bool replace = false}) {
+    final uri = Uri.tryParse(path);
+    if (uri == null ||
+        uri.hasScheme ||
+        uri.hasAuthority ||
+        !path.startsWith('/') ||
+        path.startsWith('//')) {
+      throw ArgumentError.value(
+        path,
+        'path',
+        'Expected a local application route',
+      );
+    }
+    return replace
+        ? navigatorKey.currentState?.pushReplacementNamed(path)
+        : navigatorKey.currentState?.pushNamed(path);
+  }
 
   static Future<dynamic>? push(Widget page) {
     return navigatorKey.currentState?.push(
