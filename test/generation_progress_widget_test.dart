@@ -122,9 +122,31 @@ class _FixtureGenerationApi implements GenerationApiService {
 }
 
 class _FixtureStudyApi extends StudyApiService {
+  _FixtureStudyApi({this.lifecycle = 'active'});
+  String lifecycle;
+  int finalizations = 0;
+  @override
+  Future<Study> finalizeQuiz(
+    String id, {
+    required String expectedQuizVersionId,
+  }) async {
+    expect(expectedQuizVersionId, 'v1');
+    finalizations++;
+    lifecycle = 'active';
+    return get(id);
+  }
+
   @override
   Future<Study> get(String id) async => Study.fromJson({
-    'study': {'id': id, 'title': 'Cell biology'},
+    'study': {
+      'id': id,
+      'title': 'Cell biology',
+      'quiz_id': 'quiz-1',
+      'quiz_version_id': 'v1',
+      'quiz_lifecycle': lifecycle,
+      'can_edit': lifecycle == 'draft',
+      'can_finalize': lifecycle == 'draft',
+    },
     'sources': <dynamic>[],
   });
 }
@@ -178,14 +200,14 @@ Future<void> _pumpScreen(
         '/v1/generations/job-2': (_) => GenerationProgressScreen(
           jobId: 'job-2',
           api: resolvedApi,
-          studyApi: studyApi,
+          studyApi: studyApi ?? _FixtureStudyApi(),
           questionAuthoringService: questionAuthoringService,
         ),
       },
       home: GenerationProgressScreen(
         jobId: 'job-1',
         api: resolvedApi,
-        studyApi: studyApi,
+        studyApi: studyApi ?? _FixtureStudyApi(),
         questionAuthoringService: questionAuthoringService,
       ),
     ),
@@ -195,6 +217,39 @@ Future<void> _pumpScreen(
 }
 
 void main() {
+  testWidgets(
+    'assessment draft finalizes only after confirmation then opens Start consent',
+    (tester) async {
+      final studies = _FixtureStudyApi(lifecycle: 'draft');
+      await _pumpScreen(
+        tester,
+        status: 'completed',
+        size: const Size(1280, 900),
+        api: _FixtureGenerationApi('completed', launchIntent: 'assessment'),
+        studyApi: studies,
+      );
+      await tester.ensureVisible(find.byKey(const Key('generation-take-quiz')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('generation-take-quiz')));
+      // The loading indicator behind the awaited modal intentionally animates.
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Finish this quiz?'), findsOneWidget);
+      expect(studies.finalizations, 0);
+      expect(find.text('Author workspace fixture'), findsNothing);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(studies.finalizations, 0);
+      await tester.tap(find.byKey(const Key('generation-take-quiz')));
+      // The loading indicator behind the awaited modal intentionally animates.
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.text('Finish and take'));
+      await tester.pumpAndSettle();
+      expect(studies.finalizations, 1);
+      expect(find.text('Explicit start consent fixture'), findsOneWidget);
+      expect(find.text('Author workspace fixture'), findsNothing);
+    },
+  );
+
   testWidgets(
     'assessment completion never offers or fetches author answers and waits for consent',
     (tester) async {
@@ -208,7 +263,7 @@ void main() {
         size: const Size(1280, 800),
         api: api,
       );
-      expect(find.text('Review your questions'), findsNothing);
+      expect(find.text('Continue draft'), findsNothing);
       expect(find.byKey(const Key('generation-take-quiz')), findsOneWidget);
       expect(find.text('Explicit start consent fixture'), findsNothing);
       await tester.ensureVisible(find.byKey(const Key('generation-take-quiz')));
@@ -229,7 +284,7 @@ void main() {
         api: _FixtureGenerationApi('completed', launchIntent: 'authoring'),
       );
       expect(find.byKey(const Key('generation-take-quiz')), findsNothing);
-      expect(find.text('Review your questions'), findsOneWidget);
+      expect(find.text('Continue draft'), findsOneWidget);
       await tester.pumpWidget(const SizedBox.shrink());
       await _pumpScreen(
         tester,
@@ -238,7 +293,7 @@ void main() {
         api: _FixtureGenerationApi('completed'),
       );
       expect(find.byKey(const Key('generation-take-quiz')), findsOneWidget);
-      expect(find.text('Review your questions'), findsOneWidget);
+      expect(find.text('Continue draft'), findsOneWidget);
       expect(find.text('Author workspace fixture'), findsNothing);
     },
   );
@@ -551,8 +606,8 @@ void main() {
       questionAuthoringService: _FixtureAuthoringApi(),
     );
 
-    expect(find.text('Review your questions'), findsOneWidget);
-    await tester.tap(find.text('Review your questions'));
+    expect(find.text('Continue draft'), findsOneWidget);
+    await tester.tap(find.text('Continue draft'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump();
