@@ -46,6 +46,9 @@ class _CertificateApi extends CertificateVerificationApiService {
   bool retryOnce = false;
 
   @override
+  Future<IssuedCertificate?> findForAttempt(String attemptId) async => null;
+
+  @override
   Future<CertificateHolderIdentity> getMyIdentity() async {
     identityCalls++;
     return CertificateHolderIdentity(
