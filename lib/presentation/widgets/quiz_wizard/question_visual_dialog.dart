@@ -6,6 +6,8 @@ import 'package:certifications/domain/models/reports_discovery.dart';
 import 'package:certifications/domain/models/report_visual_selection.dart';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
+import 'package:certifications/domain/models/reports_preview.dart';
 import 'package:flutter/rendering.dart';
 import 'package:reports_view/reports_view.dart' as reports;
 import 'package:certifications/core/utils/app_localizations.dart';
@@ -21,12 +23,14 @@ class QuestionVisualDialog extends StatefulWidget {
     required this.question,
     required this.authoring,
     required this.studies,
+    this.openReports,
   });
 
   final String studyId;
   final QuestionRevision question;
   final QuestionAuthoringService authoring;
   final StudyApiService studies;
+  final Future<bool> Function(Uri)? openReports;
 
   @override
   State<QuestionVisualDialog> createState() => QuestionVisualDialogState();
@@ -37,6 +41,10 @@ class QuestionVisualDialogState extends State<QuestionVisualDialog> {
   final _search = TextEditingController();
   Timer? _debounce;
   int _epoch = 0;
+  int _previewEpoch = 0;
+  Uri? _validatedCompactUri;
+  bool _openingReports = false;
+  Completer<void>? _previewCancel;
   List<ReportProject> _projects = const [];
   int _projectPage = 1;
   bool _moreProjects = false;
@@ -360,6 +368,112 @@ class QuestionVisualDialogState extends State<QuestionVisualDialog> {
             !ReportsTableSnapshot.fits(context, page, _binding!));
   }
 
+  Future<void> _openReports({bool compact = false}) async {
+    final dataset = _dataset, report = _report;
+    if (dataset == null ||
+        report == null ||
+        !dataset.canView ||
+        _page == null ||
+        _loading ||
+        _filtersDirty ||
+        _saving ||
+        _openingReports) {
+      return;
+    }
+    final epoch = ++_previewEpoch;
+    _previewCancel = Completer<void>();
+    setState(() => _openingReports = true);
+    try {
+      final theme = Theme.of(context).brightness.name;
+      final uri = compact
+          ? _validatedCompactUri ??
+                await widget.studies.publicReportEmbedPreview(
+                  report: report,
+                  dataset: dataset,
+                  language: _language,
+                  theme: theme,
+                  filters: Map.of(_filters),
+                  cancel: _previewCancel!.future,
+                )
+          : reportsSourcePreviewUri(
+              dataset,
+              language: _language,
+              theme: theme,
+              filters: Map.of(_filters),
+            );
+      if (!mounted ||
+          epoch != _previewEpoch ||
+          _dataset?.externalRef != dataset.externalRef) {
+        return;
+      }
+      if (compact && _validatedCompactUri == null) {
+        setState(() => _validatedCompactUri = uri);
+        return;
+      }
+      final opened =
+          await (widget.openReports?.call(uri) ??
+              launchUrl(
+                uri,
+                mode: LaunchMode.externalApplication,
+                webOnlyWindowName: '_blank',
+              ));
+      if (!opened) {
+        throw StateError('Reports preview did not open');
+      }
+    } catch (_) {
+      if (mounted && epoch == _previewEpoch) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(context.tr('reportsVisualOpenFailed'))),
+        );
+      }
+    } finally {
+      if (mounted && epoch == _previewEpoch) {
+        setState(() => _openingReports = false);
+      }
+    }
+  }
+
+  Widget _officialPreviewActions() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Wrap(
+        spacing: 12,
+        runSpacing: 8,
+        children: [
+          TextButton.icon(
+            onPressed: _openingReports || _saving ? null : () => _openReports(),
+            icon: const Icon(Icons.open_in_new),
+            label: Text(context.tr('reportsVisualOpenSource')),
+          ),
+          if (_report?.isRestricted == false &&
+              _dataset?.visibility == 'public')
+            TextButton.icon(
+              onPressed: _openingReports || _saving
+                  ? null
+                  : () => _openReports(compact: true),
+              icon: const Icon(Icons.preview_outlined),
+              label: Text(
+                context.tr(
+                  _validatedCompactUri == null
+                      ? 'reportsVisualCheckCompact'
+                      : 'reportsVisualOpenCompact',
+                ),
+              ),
+            ),
+          if (_openingReports)
+            const SizedBox.square(
+              dimension: 18,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+        ],
+      ),
+      Text(
+        context.tr('reportsVisualLivePreviewNotice'),
+        style: Theme.of(context).textTheme.bodySmall,
+      ),
+    ],
+  );
+
   void _retry() {
     if (_pendingVisualJob != null && _pendingVisualPng != null) {
       _save();
@@ -384,6 +498,13 @@ class QuestionVisualDialogState extends State<QuestionVisualDialog> {
   }
 
   void _discardPendingVisualUpload() {
+    _previewEpoch++;
+    _validatedCompactUri = null;
+    if (_previewCancel?.isCompleted == false) {
+      _previewCancel!.complete();
+    }
+    _openingReports = false;
+
     final job = _pendingVisualJob;
     if (job != null) {
       unawaited(
@@ -925,6 +1046,12 @@ class QuestionVisualDialogState extends State<QuestionVisualDialog> {
                     if (value != null) _selectDataset(value);
                   },
           ),
+          if (!_loading &&
+              !_filtersDirty &&
+              _dataset != null &&
+              _page != null &&
+              _dataset!.canView)
+            _officialPreviewActions(),
           if (!_loading && _datasets.isEmpty)
             Padding(
               padding: const EdgeInsets.only(top: 16),
