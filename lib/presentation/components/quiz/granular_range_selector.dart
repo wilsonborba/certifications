@@ -1,13 +1,10 @@
 import 'dart:convert';
-import 'dart:js_interop';
-import 'dart:typed_data';
-import 'dart:ui_web' as ui_web;
 
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/domain/models/quiz_wizard_data.dart';
 import 'package:certifications/domain/models/study_selection.dart';
 import 'package:flutter/material.dart';
-import 'package:web/web.dart' as web;
+import 'source_pdf_preview.dart';
 
 /// Icon and accent color used to visually badge a file by its extension.
 /// Shared between [GranularRangeSelector] and the quiz wizard's file chips.
@@ -61,40 +58,12 @@ class GranularRangeSelector extends StatefulWidget {
 }
 
 class _GranularRangeSelectorState extends State<GranularRangeSelector> {
-  static int _nextPdfViewId = 0;
-
   late final TextEditingController _spec = TextEditingController(
     text: widget.file.selectionSpec,
   );
   final ValueNotifier<TextSelection?> _pendingPassageSelection = ValueNotifier(
     null,
   );
-  String? _pdfViewType;
-  String? _pdfObjectUrl;
-
-  @override
-  void initState() {
-    super.initState();
-    if (widget.file.kind.toLowerCase() == 'pdf') {
-      final viewId = ++_nextPdfViewId;
-      _pdfViewType = 'study-source-pdf-$viewId';
-      final blob = web.Blob(
-        [Uint8List.fromList(widget.file.bytes).toJS].toJS,
-        web.BlobPropertyBag(type: 'application/pdf'),
-      );
-      _pdfObjectUrl = web.URL.createObjectURL(blob);
-      ui_web.platformViewRegistry.registerViewFactory(_pdfViewType!, (int _) {
-        final frame = web.HTMLIFrameElement()
-          ..src = _pdfObjectUrl!
-          ..title = 'PDF source preview';
-        frame.style
-          ..border = '0'
-          ..width = '100%'
-          ..height = '100%';
-        return frame;
-      });
-    }
-  }
 
   String? get _canonical {
     final kind = widget.file.kind.toLowerCase();
@@ -201,7 +170,6 @@ class _GranularRangeSelectorState extends State<GranularRangeSelector> {
   void dispose() {
     _spec.dispose();
     _pendingPassageSelection.dispose();
-    if (_pdfObjectUrl case final url?) web.URL.revokeObjectURL(url);
     super.dispose();
   }
 
@@ -306,7 +274,7 @@ class _GranularRangeSelectorState extends State<GranularRangeSelector> {
               height: widget.isDesktop ? 480 : 360,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: HtmlElementView(viewType: _pdfViewType!),
+                child: SourcePdfPreview(bytes: file.bytes),
               ),
             ),
           ] else if (isText) ...[
