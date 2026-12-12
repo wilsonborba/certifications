@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:certifications/domain/services/linux_app_updater.dart';
+import 'linux_update_dialog.dart';
 import 'package:flutter/foundation.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/core/utils/my_nagivation.dart';
@@ -167,20 +169,56 @@ class WorkspaceAccountMenu extends StatefulWidget {
     this.iconOnly = false,
     this.includePreferences = true,
     this.onLogout,
+    this.showDashboard = false,
+    this.onDashboard,
   });
-  final bool iconOnly, includePreferences;
-  final VoidCallback? onLogout;
+  final bool iconOnly, includePreferences, showDashboard;
+  final VoidCallback? onLogout, onDashboard;
   @override
   State<WorkspaceAccountMenu> createState() => _WorkspaceAccountMenuState();
 }
 
 class _WorkspaceAccountMenuState extends State<WorkspaceAccountMenu> {
   final _controller = MenuController();
+  final _edgeOverlay = OverlayPortalController();
   final _focus = FocusNode(debugLabel: 'account-anchor');
   final _first = FocusNode(debugLabel: 'account-first-action');
   bool _open = false, _disposing = false;
+  LocalHistoryEntry? _backEntry;
+
+  void _removeBackEntry() {
+    final entry = _backEntry;
+    _backEntry = null;
+    if (entry == null) return;
+    // LocalHistoryRoute itself defers ancestor notifications during disposal.
+    entry.remove();
+  }
+
   void _changed(bool open) {
     if (!mounted || _disposing) return;
+    if (open && _backEntry == null) {
+      final route = ModalRoute.of(context);
+      if (route != null) {
+        late final LocalHistoryEntry entry;
+        entry = LocalHistoryEntry(
+          impliesAppBarDismissal: false,
+          onRemove: () {
+            if (!identical(_backEntry, entry)) return;
+            _backEntry = null;
+            if (!_disposing && _controller.isOpen) _controller.close();
+          },
+        );
+        _backEntry = entry;
+        route.addLocalHistoryEntry(entry);
+      }
+    } else if (!open) {
+      _removeBackEntry();
+    }
+    if (open) {
+      _edgeOverlay.show();
+    } else {
+      _edgeOverlay.hide();
+    }
     setState(() => _open = open);
     if (open &&
         FocusManager.instance.highlightMode == FocusHighlightMode.traditional) {
@@ -193,6 +231,7 @@ class _WorkspaceAccountMenuState extends State<WorkspaceAccountMenu> {
   @override
   void dispose() {
     _disposing = true;
+    _removeBackEntry();
     _focus.dispose();
     _first.dispose();
     super.dispose();
@@ -209,10 +248,36 @@ class _WorkspaceAccountMenuState extends State<WorkspaceAccountMenu> {
             ? const Icon(Icons.account_circle_outlined)
             : Text(email.trim().characters.first.toUpperCase()),
       );
-      return PopScope(
-        canPop: !_open,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop && _open) _controller.close();
+      return OverlayPortal(
+        controller: _edgeOverlay,
+        overlayChildBuilder: (context) {
+          if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+            return const SizedBox.shrink();
+          }
+          final insets = MediaQuery.systemGestureInsetsOf(context);
+          // Android may deliver edge pointer-down before its Back invocation.
+          // Treat only the OS-reserved edges as part of the open flyout so that
+          // pointer dismissal cannot consume one layer before Back consumes two.
+          return Positioned.fill(
+            child: Stack(
+              children: [
+                for (final side in [true, false])
+                  if ((side ? insets.left : insets.right) > 0)
+                    Positioned(
+                      left: side ? 0 : null,
+                      right: side ? null : 0,
+                      top: 0,
+                      bottom: 0,
+                      width: side ? insets.left : insets.right,
+                      child: TapRegion(
+                        groupId: _controller,
+                        behavior: HitTestBehavior.translucent,
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
+              ],
+            ),
+          );
         },
         child: MenuAnchor(
           key: const ValueKey('account-menu-anchor'),
@@ -242,8 +307,16 @@ class _WorkspaceAccountMenuState extends State<WorkspaceAccountMenu> {
                 key: const ValueKey('account-email'),
               ),
             ),
+            if (widget.showDashboard)
+              MenuItemButton(
+                focusNode: _first,
+                onPressed:
+                    widget.onDashboard ??
+                    () => NavigationService.go('/v1/dashboard'),
+                child: Text(context.tr('workspaceDashboardNav')),
+              ),
             MenuItemButton(
-              focusNode: _first,
+              focusNode: widget.showDashboard ? null : _first,
               onPressed: () {
                 if (kIsWeb) {
                   NavigationService.go('/plans');
@@ -267,6 +340,11 @@ class _WorkspaceAccountMenuState extends State<WorkspaceAccountMenu> {
               ),
               const LegalLinks(),
             ],
+            if (LinuxAppUpdater.instance.supported)
+              MenuItemButton(
+                onPressed: () => showLinuxUpdateDialog(context),
+                child: Text(linuxUpdateText(context, 'title')),
+              ),
             const Divider(),
             MenuItemButton(
               onPressed: widget.onLogout ?? defaultLogout,
@@ -339,6 +417,7 @@ class WorkspaceAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     return AppBar(
+      centerTitle: false,
       automaticallyImplyLeading: false,
       leading: backPath == null
           ? null
@@ -354,6 +433,7 @@ class WorkspaceAppBar extends StatelessWidget implements PreferredSizeWidget {
               },
             ),
       title: InkWell(
+        key: const ValueKey('workspace-brand'),
         onTap: () => NavigationService.go('/v1/dashboard'),
         child: Row(
           mainAxisSize: MainAxisSize.min,
