@@ -74,6 +74,17 @@ set_target_properties(${BINARY_NAME}
 # them to the application.
 include(flutter/generated_plugins.cmake)
 
+# Flutter copies plugin shared libraries into the bundle with install(FILES),
+# which does not rewrite their build RUNPATH. Emit the relocatable path at link
+# time so each plugin resolves the engine and PDFium beside itself on any host.
+foreach(plugin IN LISTS FLUTTER_PLUGIN_LIST)
+  set_target_properties(${plugin}_plugin PROPERTIES
+    BUILD_WITH_INSTALL_RPATH TRUE
+    INSTALL_RPATH "$ORIGIN"
+    INSTALL_RPATH_USE_LINK_PATH FALSE
+  )
+endforeach()
+
 
 # === Installation ===
 # By default, "installing" just makes a relocatable bundle in the build
