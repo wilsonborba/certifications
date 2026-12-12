@@ -14,18 +14,21 @@ class QuizCreationEntry extends StatelessWidget {
         'quizCreateAiDescription',
         Icons.auto_awesome,
         'assessment',
+        'quizCreateAiAction',
       ),
       (
         'quizCreateManual',
         'quizCreateManualDescription',
         Icons.edit_note,
         'authoring',
+        'quizCreateManualAction',
       ),
       (
         'quizCreateHybrid',
         'quizCreateHybridDescription',
         Icons.layers_outlined,
         'hybrid',
+        'quizCreateHybridAction',
       ),
     ];
     final body = Align(
@@ -75,7 +78,7 @@ class QuizCreationEntry extends StatelessWidget {
                                     context,
                                     '/v1/studies/new?intent=${choice.$4}',
                                   ),
-                                  child: Text(context.tr('continueStudy')),
+                                  child: Text(context.tr(choice.$5)),
                                 ),
                               ],
                             ),

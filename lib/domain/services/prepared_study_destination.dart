@@ -20,10 +20,17 @@ class PreparedStudyDestination {
     this.studyId,
     this.quizId,
     this.launchIntent = 'assessment',
+    this.canContinueDraft = false,
+    this.canAdoptDraft = false,
+    this.canFinalizeQuiz = false,
+    this.canTake = true,
+    this.quizVersionId,
   });
   final PreparedStudyDestinationKind kind;
   final String? path, studyId, quizId;
   final String launchIntent;
+  final bool canContinueDraft, canAdoptDraft, canFinalizeQuiz, canTake;
+  final String? quizVersionId;
 }
 
 /// Opening a saved resource performs GETs only. Starting, editing, resuming a
@@ -90,7 +97,21 @@ class PreparedStudyDestinationResolver {
         );
       }
       final takePath = '/v1/quizzes/${Uri.encodeComponent(quizId)}?take=true';
-      if (intent == 'assessment') {
+      if (study.isQuizDraft || study.canAdoptDraft) {
+        return PreparedStudyDestination(
+          PreparedStudyDestinationKind.choice,
+          path: takePath,
+          studyId: study.id,
+          quizId: quizId,
+          quizVersionId: study.quizVersionId,
+          launchIntent: intent == 'authoring' ? 'authoring' : 'assessment',
+          canContinueDraft: study.canEditQuiz || study.canAdoptDraft,
+          canAdoptDraft: study.canAdoptDraft,
+          canFinalizeQuiz: study.canFinalizeQuiz,
+          canTake: false,
+        );
+      }
+      if (study.isQuizActive || intent == 'assessment') {
         return PreparedStudyDestination(
           PreparedStudyDestinationKind.assessment,
           path: takePath,
@@ -99,7 +120,7 @@ class PreparedStudyDestinationResolver {
       }
       // Study.status is retention state, not affirmative quiz edit permission.
       // Historical/authoring intent cannot make a finalized quiz editable.
-      // Until the API supplies a draft capability, this choice remains read-only.
+      // Missing capabilities remain read-only; old intent cannot grant editing.
       return PreparedStudyDestination(
         PreparedStudyDestinationKind.choice,
         path: takePath,

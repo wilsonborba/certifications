@@ -138,21 +138,20 @@ class _OnStudyDashboardScreenState extends State<OnStudyDashboardScreen> {
   }
 
   void _open(Study study, {bool author = false}) {
-    final id = Uri.encodeComponent(study.id),
-        generation = study.latestGeneration;
+    final id = Uri.encodeComponent(study.id);
+    final generation = study.latestGeneration;
     final pending = _pendingByQuiz[study.quizId];
     if (!author && generation != null && generation.status != 'completed') {
       _navigate('/v1/generations/${Uri.encodeComponent(generation.id)}');
-    } else if (!author &&
-        study.launchIntent != 'authoring' &&
-        study.quizId.isNotEmpty) {
+    } else if (study.canAdoptDraft ||
+        (study.canEditQuiz && (author || study.isQuizDraft))) {
+      _navigate('/v1/studies/$id/questions');
+    } else if (!author && study.quizId.isNotEmpty) {
       _navigate(
         pending == null
             ? '/v1/quizzes/${Uri.encodeComponent(study.quizId)}?take=true'
             : '/v1/attempts/${Uri.encodeComponent(pending.id)}',
       );
-    } else if (author || study.quizId.isNotEmpty) {
-      _navigate('/v1/studies/$id/questions');
     } else {
       _navigate('/v1/studies/$id');
     }
@@ -163,14 +162,15 @@ class _OnStudyDashboardScreenState extends State<OnStudyDashboardScreen> {
         study.latestGeneration!.status != 'completed') {
       return 'generationProgressTitle';
     }
-    if (study.launchIntent != 'authoring' && study.quizId.isNotEmpty) {
+    if ((study.isQuizDraft && study.canEditQuiz) || study.canAdoptDraft) {
+      return 'quizContinueDraft';
+    }
+    if (study.quizId.isNotEmpty) {
       return _pendingByQuiz.containsKey(study.quizId)
           ? 'workspaceResumeAttempt'
           : 'workspaceOpenAssessment';
     }
-    return study.quizId.isNotEmpty
-        ? 'workspaceReviewQuestions'
-        : 'workspaceContinueSetup';
+    return 'workspaceContinueSetup';
   }
 
   Future<void> _rename(Study study) async {
@@ -291,14 +291,9 @@ class _OnStudyDashboardScreenState extends State<OnStudyDashboardScreen> {
         subtitle: context.tr('workspaceStudiesIntro'),
         actions: [
           FilledButton.icon(
-            onPressed: () => _navigate('/v1/studies/new?intent=assessment'),
+            onPressed: () => _navigate('/v1/studies/new'),
             icon: const Icon(Icons.add),
-            label: Text(context.tr('workspaceCreateAssessment')),
-          ),
-          OutlinedButton.icon(
-            onPressed: () => _navigate('/v1/studies/new?intent=authoring'),
-            icon: const Icon(Icons.edit_note),
-            label: Text(context.tr('workspaceAuthorQuestions')),
+            label: Text(context.tr('quizCreate')),
           ),
         ],
       ),
@@ -694,10 +689,11 @@ class _OnStudyDashboardScreenState extends State<OnStudyDashboardScreen> {
                   }
                 },
                 itemBuilder: (_) => [
-                  PopupMenuItem(
-                    value: 'author',
-                    child: Text(context.tr('workspaceAuthorQuestions')),
-                  ),
+                  if (study.canEditQuiz || study.canAdoptDraft)
+                    PopupMenuItem(
+                      value: 'author',
+                      child: Text(context.tr('quizContinueDraft')),
+                    ),
                   if (study.quizId.isNotEmpty)
                     PopupMenuItem(
                       value: 'take',
