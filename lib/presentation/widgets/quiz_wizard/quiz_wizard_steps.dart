@@ -5,7 +5,6 @@ import 'package:certifications/domain/models/quiz.dart';
 import 'package:certifications/domain/models/quiz_wizard_data.dart';
 import 'package:certifications/domain/models/study.dart';
 import 'package:certifications/domain/services/study_api_service.dart';
-import 'package:certifications/presentation/components/premium_hover_card.dart';
 import 'package:certifications/presentation/components/quiz/granular_range_selector.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -151,7 +150,8 @@ class _Step2SourceViewState extends State<Step2SourceView> {
   String? _selectedReportKey;
   String? _selectedDatasetRef;
   String? _reportPickerError;
-  bool _loadingReports = true;
+  bool _loadingReports = false;
+  bool _reportsOpened = false;
   bool _loadingReportDatasets = false;
   bool _attachingReport = false;
 
@@ -163,7 +163,6 @@ class _Step2SourceViewState extends State<Step2SourceView> {
       try {
         _studyId = await widget.onPrepareSources();
         if (!mounted) return;
-        await _loadReports();
       } catch (_) {
         if (!mounted) return;
         ScaffoldMessenger.of(
@@ -566,7 +565,7 @@ class _Step2SourceViewState extends State<Step2SourceView> {
         // Primary Upload Box Card
         Container(
           width: double.infinity,
-          padding: EdgeInsets.all(widget.isDesktop ? 24 : 18),
+          padding: EdgeInsets.all(widget.isDesktop ? 16 : 14),
           decoration: BoxDecoration(
             color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
             borderRadius: BorderRadius.circular(20),
@@ -689,9 +688,20 @@ class _Step2SourceViewState extends State<Step2SourceView> {
           ),
         ),
 
-        const SizedBox(height: 20),
-        _reportPickerCard(context),
-        const SizedBox(height: 20),
+        const SizedBox(height: 8),
+        ExpansionTile(
+          key: const PageStorageKey('wizard-reports-picker'),
+          tilePadding: EdgeInsets.zero,
+          title: Text(context.tr('reportsSourceLabel')),
+          onExpansionChanged: (open) {
+            if (open && !_reportsOpened) {
+              _reportsOpened = true;
+              _loadReports();
+            }
+          },
+          children: [_reportPickerCard(context)],
+        ),
+        const SizedBox(height: 8),
 
         // Attached Files Section
         if (wizardData.existingSources.isNotEmpty) ...[
@@ -743,7 +753,7 @@ class _Step2SourceViewState extends State<Step2SourceView> {
               ),
             ),
           )
-        else ...[
+        else if (wizardData.attachedFiles.isNotEmpty) ...[
           Text(
             context.tr('tapFileToConfigureHint'),
             style: Theme.of(context).textTheme.labelMedium?.copyWith(
@@ -1110,6 +1120,7 @@ class Step4ReviewView extends StatelessWidget {
     required this.onGenerate,
     required this.onInspectSources,
     required this.isInspectingSources,
+    this.onCancelInspection,
     this.inspectionStatus,
     this.uploadProgress,
     this.generateError,
@@ -1119,6 +1130,7 @@ class Step4ReviewView extends StatelessWidget {
   final VoidCallback onGenerate;
   final VoidCallback onInspectSources;
   final bool isInspectingSources;
+  final VoidCallback? onCancelInspection;
   final String? inspectionStatus;
   final double? uploadProgress;
 
@@ -1159,9 +1171,14 @@ class Step4ReviewView extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final isPublic = wizardData.visibility == QuizVisibility.public;
+    final existingIds = wizardData.existingSources
+        .map((source) => source.id)
+        .toSet();
     final fileNames = [
       ...wizardData.existingSources.map((source) => source.filename),
-      ...wizardData.attachedFiles.map((file) => file.name),
+      ...wizardData.attachedFiles
+          .where((file) => !existingIds.contains(file.remoteSourceId))
+          .map((file) => file.name),
     ];
     final filesValue = fileNames.isEmpty
         ? context.tr('noFilesAddedYet')
@@ -1179,44 +1196,59 @@ class Step4ReviewView extends StatelessWidget {
             context,
           ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold),
         ),
-        const SizedBox(height: 20),
-        PremiumHoverCard(
+        const SizedBox(height: 12),
+        Padding(
+          padding: EdgeInsets.zero,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _ReceiptRow(
-                label: context.tr('reviewThemeLabel'),
-                value: wizardData.name,
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final columns =
+                      constraints.maxWidth >= 620 &&
+                          MediaQuery.textScalerOf(context).scale(1) <= 1.3
+                      ? 2
+                      : 1;
+                  final width =
+                      (constraints.maxWidth - (columns - 1) * 24) / columns;
+                  return Wrap(
+                    spacing: 24,
+                    runSpacing: 12,
+                    children: [
+                      SizedBox(
+                        width: width,
+                        child: _ReceiptRow(
+                          label: context.tr('reviewThemeLabel'),
+                          value: wizardData.name,
+                        ),
+                      ),
+                      SizedBox(
+                        width: width,
+                        child: _ReceiptRow(
+                          label: context.tr('reviewSourceLabel'),
+                          value: filesValue,
+                        ),
+                      ),
+                      SizedBox(
+                        width: width,
+                        child: _ReceiptRow(
+                          label: context.tr('reviewLevelLabel'),
+                          value:
+                              '${_difficultyLabel(context)} • ${_questionCountLine(context)}',
+                        ),
+                      ),
+                      SizedBox(
+                        width: width,
+                        child: _ReceiptRow(
+                          label: context.tr('generationLanguage'),
+                          value: _generationLanguageLabel(context),
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
-              Divider(
-                height: 32,
-                color: scheme.outlineVariant.withValues(alpha: 0.3),
-              ),
-              _ReceiptRow(
-                label: context.tr('reviewSourceLabel'),
-                value: filesValue,
-              ),
-              Divider(
-                height: 32,
-                color: scheme.outlineVariant.withValues(alpha: 0.3),
-              ),
-              _ReceiptRow(
-                label: context.tr('reviewLevelLabel'),
-                value:
-                    '${_difficultyLabel(context)} • ${_questionCountLine(context)}',
-              ),
-              Divider(
-                height: 32,
-                color: scheme.outlineVariant.withValues(alpha: 0.3),
-              ),
-              _ReceiptRow(
-                label: context.tr('generationLanguage'),
-                value: _generationLanguageLabel(context),
-              ),
-              Divider(
-                height: 32,
-                color: scheme.outlineVariant.withValues(alpha: 0.3),
-              ),
+              const SizedBox(height: 12),
               Text(
                 context.tr('reviewVisibilityLabel'),
                 style: Theme.of(context).textTheme.labelLarge?.copyWith(
@@ -1283,7 +1315,7 @@ class Step4ReviewView extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 32),
+        const SizedBox(height: 16),
         OutlinedButton.icon(
           onPressed: isInspectingSources ? null : onInspectSources,
           icon: isInspectingSources
@@ -1295,6 +1327,12 @@ class Step4ReviewView extends StatelessWidget {
               : const Icon(Icons.fact_check_outlined),
           label: Text(context.tr('inspectSources')),
         ),
+        if (isInspectingSources && onCancelInspection != null)
+          TextButton.icon(
+            onPressed: onCancelInspection,
+            icon: const Icon(Icons.stop_circle_outlined),
+            label: Text(context.tr('sourceInspectionCancel')),
+          ),
         const SizedBox(height: 8),
         Text(
           context.tr('sourceInspectionDescription'),
@@ -1344,9 +1382,7 @@ class Step4ReviewView extends StatelessWidget {
           width: double.infinity,
           height: 56,
           child: ElevatedButton.icon(
-            onPressed: wizardData.isStep4Valid && !isInspectingSources
-                ? onGenerate
-                : null,
+            onPressed: wizardData.isStep4Valid ? onGenerate : null,
             icon: const Icon(Icons.auto_awesome),
             label: Text(
               context.tr('generateQuizNow'),
@@ -1383,8 +1419,6 @@ class _ReceiptRow extends StatelessWidget {
         const SizedBox(height: 6),
         Text(
           value,
-          maxLines: 3,
-          overflow: TextOverflow.ellipsis,
           style: Theme.of(
             context,
           ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),

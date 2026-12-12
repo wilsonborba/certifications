@@ -199,11 +199,15 @@ class ApiAdapter {
     required Uri url,
     required void Function(String event, String data) onEvent,
     Future<void>? abortTrigger,
+    int? maxResponseBytes,
+    String? terminalEvent,
   }) => _eventStream(
     method: 'POST',
     url: url,
     onEvent: onEvent,
     abortTrigger: abortTrigger,
+    maxResponseBytes: maxResponseBytes,
+    terminalEvent: terminalEvent,
   );
 
   Future<http.Response> getEventStream({
@@ -216,6 +220,8 @@ class ApiAdapter {
     required Uri url,
     required void Function(String event, String data) onEvent,
     Future<void>? abortTrigger,
+    int? maxResponseBytes,
+    String? terminalEvent,
   }) async {
     final headers = {...defaultHeaders, 'Accept': 'text/event-stream'};
     final csrfToken = csrfTokenProvider();
@@ -229,6 +235,8 @@ class ApiAdapter {
     request.headers.addAll(headers);
     final streamed = await _client.send(request);
     final captured = StringBuffer();
+    var responseBytes = 0;
+    var terminalSeen = false;
     var eventName = 'message';
     final eventData = <String>[];
 
@@ -237,6 +245,9 @@ class ApiAdapter {
           streamed.statusCode >= 200 &&
           streamed.statusCode < 300) {
         onEvent(eventName, eventData.join('\n'));
+        if (terminalEvent != null && eventName == terminalEvent) {
+          terminalSeen = true;
+        }
       }
       eventName = 'message';
       eventData.clear();
@@ -244,11 +255,22 @@ class ApiAdapter {
 
     await for (final line
         in streamed.stream
+            .map((chunk) {
+              responseBytes += chunk.length;
+              if (maxResponseBytes != null &&
+                  responseBytes > maxResponseBytes) {
+                throw const FormatException(
+                  'Event stream exceeds response limit',
+                );
+              }
+              return chunk;
+            })
             .transform(utf8.decoder)
             .transform(const LineSplitter())) {
       captured.writeln(line);
       if (line.isEmpty) {
         dispatch();
+        if (terminalSeen) break;
       } else if (!line.startsWith(':')) {
         final separator = line.indexOf(':');
         final field = separator < 0 ? line : line.substring(0, separator);
@@ -259,11 +281,24 @@ class ApiAdapter {
         if (field == 'data') eventData.add(value);
       }
     }
-    dispatch();
-    return http.Response(
-      captured.toString(),
+    if (terminalEvent != null &&
+        streamed.statusCode >= 200 &&
+        streamed.statusCode < 300 &&
+        !terminalSeen) {
+      throw const FormatException(
+        'Event stream ended before its terminal event',
+      );
+    }
+    if (terminalEvent == null) dispatch();
+    return http.Response.bytes(
+      utf8.encode(captured.toString()),
       streamed.statusCode,
-      headers: streamed.headers,
+      headers: {
+        ...streamed.headers,
+        if (streamed.headers['content-type']?.startsWith('text/event-stream') ==
+            true)
+          'content-type': 'text/event-stream; charset=utf-8',
+      },
       request: request,
     );
   }
