@@ -1,4 +1,5 @@
 import 'package:certifications/domain/models/reports_discovery.dart';
+import 'package:certifications/domain/models/reports_preview.dart';
 import 'dart:convert';
 import 'package:certifications/core/settings.dart';
 import 'package:certifications/dal/remote/api_adapter.dart';
@@ -107,6 +108,44 @@ class StudyApiService {
       throw const FormatException('Reports search scope changed');
     }
     return result;
+  }
+
+  Future<Uri> publicReportEmbedPreview({
+    required ReportSearchItem report,
+    required ReportDatasetPickerItem dataset,
+    required String language,
+    required String theme,
+    Map<String, String> filters = const {},
+    Future<void>? cancel,
+  }) async {
+    if (!report.canView ||
+        report.isRestricted ||
+        !dataset.canView ||
+        dataset.visibility != 'public' ||
+        report.project != dataset.project ||
+        report.report != dataset.report) {
+      throw const StudyApiException(403);
+    }
+    final query = reportsPreviewQuery(
+      language: language,
+      theme: theme,
+      filters: filters,
+    );
+    final uri = Uri.parse(
+      '$_reportsBase/projects/${Uri.encodeComponent(dataset.project)}/showcase/${Uri.encodeComponent(dataset.report)}/cards/${Uri.encodeComponent(dataset.datasetId)}/embed',
+    ).replace(queryParameters: query);
+    final response = await _adapter.getBoundedBytes(
+      uri,
+      maxBytes: 1024 * 1024,
+      timeout: reportsReadTimeout,
+      headers: const {'Accept': 'application/json'},
+      cancel: cancel,
+    );
+    return validatedPublicReportsEmbedUri(
+      _data(response),
+      dataset,
+      query: query,
+    );
   }
 
   Future<List<reports.VisualTemplate>> projectVisualTemplates(
