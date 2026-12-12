@@ -9,6 +9,9 @@ class AppLocalizations {
   static const supportedLocales = [Locale('en'), Locale('pt'), Locale('th')];
   static const _copy = {
     'en': {
+      "workspaceDashboardNav": "Dashboard",
+      "workspaceStudiesNav": "Studies",
+
       "workspaceStudyWorkspace": "Study workspace",
 
       "certificateEligibilityNotice":
@@ -773,6 +776,9 @@ class AppLocalizations {
       'ticketReplyHint': 'Write a reply…',
     },
     'pt': {
+      "workspaceDashboardNav": "Painel",
+      "workspaceStudiesNav": "Estudos",
+
       "workspaceStudyWorkspace": "Espaço de estudo",
 
       "certificateEligibilityNotice":
@@ -1551,6 +1557,9 @@ class AppLocalizations {
       'ticketReplyHint': 'Escreva uma resposta…',
     },
     'th': {
+      "workspaceDashboardNav": "แดชบอร์ด",
+      "workspaceStudiesNav": "การเรียน",
+
       "workspaceStudyWorkspace": "พื้นที่การเรียน",
 
       "certificateEligibilityNotice":
