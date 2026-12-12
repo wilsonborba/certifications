@@ -1,3 +1,6 @@
+@TestOn('vm')
+library;
+
 // certifications#52: the design system. Nova colour tokens drive the Material
 // widgets, Ubuntu Sans is the type face with Thai and emoji fallbacks, surfaces
 // have no blur or glass, and the gallery shows the shared logo with the title.
