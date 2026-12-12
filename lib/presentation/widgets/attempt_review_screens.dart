@@ -537,6 +537,8 @@ class _HistoryRow extends StatelessWidget {
                     ? 'attemptCompleted'
                     : item.status == 'in_progress'
                     ? 'attemptInProgress'
+                    : item.status == 'abandoned'
+                    ? 'workspaceAttemptAbandoned'
                     : 'unavailable',
               ),
             ),
