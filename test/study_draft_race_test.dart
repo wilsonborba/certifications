@@ -65,6 +65,22 @@ class _GatedStudyApi extends StudyApiService {
   });
 }
 
+class _GatedUploadApi extends _GatedStudyApi {
+  final uploadResponse = Completer<StudySource>();
+  int uploadCalls = 0;
+  @override
+  Future<StudySource> upload({
+    required String studyId,
+    required String filename,
+    required List<int> bytes,
+    required String mimeType,
+    void Function(double progress)? onProgress,
+  }) {
+    uploadCalls++;
+    return uploadResponse.future;
+  }
+}
+
 class _GenerationFixture extends GenerationApiService {
   int startCalls = 0;
   final studyIds = <String>[];
@@ -239,4 +255,60 @@ void main() {
     expect(generationApi.startCalls, 0);
     expect(tester.takeException(), isNull);
   });
+  testWidgets(
+    'Generate cancels optional inspection and joins its pending upload',
+    (tester) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      final studyApi = _GatedUploadApi();
+      studyApi.createResponse.complete(_study('draft-race-study'));
+      final generationApi = _GenerationFixture();
+      final store = DraftProgressStore.instance;
+      await store.clear('draft-race-study');
+      addTearDown(() => store.clear('draft-race-study'));
+      await tester.pumpWidget(
+        _wizard(
+          studyApi: studyApi,
+          generationApi: generationApi,
+          progressStore: store,
+        ),
+      );
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 2; i++) {
+        await tester.ensureVisible(find.text('Next'));
+        await tester.tap(find.text('Next'));
+        await tester.pumpAndSettle();
+      }
+      await tester.ensureVisible(find.text('Inspect sources (optional)'));
+      await tester.tap(find.text('Inspect sources (optional)'));
+      await tester.pump();
+      expect(studyApi.uploadCalls, 1);
+      await tester.ensureVisible(find.text('Generate Quiz Now'));
+      await tester.tap(find.text('Generate Quiz Now'));
+      await tester.pump();
+      expect(
+        studyApi.uploadCalls,
+        1,
+        reason: 'Cancel/generate must share the pending upload',
+      );
+      studyApi.uploadResponse.complete(
+        StudySource.fromJson({
+          'id': 'source-uploaded',
+          'filename': 'notes.txt',
+          'mime_type': 'text/plain',
+          'size_bytes': 4,
+          'source_kind': 'upload',
+          'status': 'ready',
+          'selection_kind': 'all',
+        }),
+      );
+      await tester.pumpAndSettle();
+      expect(studyApi.uploadCalls, 1);
+      expect(generationApi.startCalls, 1);
+      expect(find.text('generation opened'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

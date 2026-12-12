@@ -10,10 +10,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 class _AnalysisStudyApi extends StudyApiService {
-  _AnalysisStudyApi({required this.waitForAbort, this.includeReport = false});
+  _AnalysisStudyApi({
+    required this.waitForAbort,
+    this.includeReport = false,
+    this.failedSource = false,
+    this.omitComplete = false,
+  });
 
   final bool waitForAbort;
   final bool includeReport;
+  final bool failedSource;
+  final bool omitComplete;
   final started = Completer<void>();
   bool lateEventSent = false;
 
@@ -135,6 +142,12 @@ class _AnalysisStudyApi extends StudyApiService {
         'duration_seconds': null,
       }),
     );
+    if (failedSource) {
+      onEvent(
+        const StudyAnalysisEvent('error', {'code': 'source_unavailable'}),
+      );
+    }
+    if (omitComplete) return;
     onEvent(
       StudyAnalysisEvent('complete', {
         'stage': 'ready',
@@ -145,30 +158,45 @@ class _AnalysisStudyApi extends StudyApiService {
   }
 }
 
+class _HungPreparationApi extends _AnalysisStudyApi {
+  _HungPreparationApi() : super(waitForAbort: false);
+  int createCalls = 0;
+  @override
+  Future<Study> create(String name) {
+    createCalls++;
+    return Completer<Study>().future;
+  }
+}
+
 QuizWizardData _draft() => QuizWizardData()
   ..name = 'Inspection fixture'
   ..currentStep = 3;
 
-Widget _app({required _AnalysisStudyApi api, required Locale locale}) =>
-    MaterialApp(
-      locale: locale,
-      localizationsDelegates: const [
-        AppLocalizationsDelegate(),
-        FallbackCupertinoLocalizationsDelegate(),
-        FallbackMaterialLocalizationsDelegate(),
-        DefaultWidgetsLocalizations.delegate,
-        DefaultMaterialLocalizations.delegate,
-      ],
-      supportedLocales: AppLocalizations.supportedLocales,
-      home: OnQuizWizardScreen(
-        studyId: 'inspection-study',
-        initialStep: 3,
-        draft: _draft(),
-        onGenerate: () {},
-        apiService: api,
-        progressStore: DraftProgressStore.instance,
-      ),
-    );
+Widget _app({
+  required _AnalysisStudyApi api,
+  required Locale locale,
+  Duration timeout = const Duration(seconds: 90),
+  String? studyId = 'inspection-study',
+}) => MaterialApp(
+  locale: locale,
+  localizationsDelegates: const [
+    AppLocalizationsDelegate(),
+    FallbackCupertinoLocalizationsDelegate(),
+    FallbackMaterialLocalizationsDelegate(),
+    DefaultWidgetsLocalizations.delegate,
+    DefaultMaterialLocalizations.delegate,
+  ],
+  supportedLocales: AppLocalizations.supportedLocales,
+  home: OnQuizWizardScreen(
+    studyId: studyId,
+    inspectionTimeout: timeout,
+    initialStep: 3,
+    draft: _draft(),
+    onGenerate: () {},
+    apiService: api,
+    progressStore: DraftProgressStore.instance,
+  ),
+);
 
 Future<void> _inspect(WidgetTester tester, Locale locale) async {
   final button = find.text(AppLocalizations(locale).text('inspectSources'));
@@ -245,6 +273,107 @@ void main() {
       );
     });
   }
+
+  testWidgets(
+    'per-source failure cannot become clean completion; retry remains available',
+    (tester) async {
+      await _clearInspectionProgress(tester);
+      final api = _AnalysisStudyApi(waitForAbort: false, failedSource: true);
+      await tester.pumpWidget(_app(api: api, locale: const Locale('en')));
+      await tester.pumpAndSettle();
+      await _inspect(tester, const Locale('en'));
+      expect(
+        find.textContaining('Some sources could not be checked.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Inspected 6 source(s).'), findsOneWidget);
+      await _inspect(tester, const Locale('en'));
+      expect(
+        find.textContaining('Some sources could not be checked.'),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets('truncated stream is a recoverable error, never success', (
+    tester,
+  ) async {
+    await _clearInspectionProgress(tester);
+    final api = _AnalysisStudyApi(waitForAbort: false, omitComplete: true);
+    await tester.pumpWidget(_app(api: api, locale: const Locale('en')));
+    await tester.pumpAndSettle();
+    await _inspect(tester, const Locale('en'));
+    expect(
+      find.text('Source inspection could not be completed.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining('Inspected 6'), findsNothing);
+  });
+
+  testWidgets(
+    'explicit cancel aborts and ignores late measurements; retry works',
+    (tester) async {
+      await _clearInspectionProgress(tester);
+      final api = _AnalysisStudyApi(waitForAbort: true);
+      await tester.pumpWidget(_app(api: api, locale: const Locale('en')));
+      await tester.pumpAndSettle();
+      final inspect = find.text('Inspect sources (optional)');
+      await tester.ensureVisible(inspect);
+      await tester.tap(inspect);
+      await tester.pump();
+      await tester.ensureVisible(find.text('Cancel check'));
+      await tester.tap(find.text('Cancel check'));
+      await tester.pumpAndSettle();
+      expect(api.lateEventSent, isTrue);
+      expect(find.textContaining('Check cancelled.'), findsOneWidget);
+      expect(find.textContaining('PDF pages:'), findsNothing);
+      expect(
+        tester
+            .widget<OutlinedButton>(
+              find
+                  .ancestor(of: inspect, matching: find.byType(OutlinedButton))
+                  .first,
+            )
+            .onPressed,
+        isNotNull,
+      );
+    },
+  );
+
+  testWidgets(
+    'hung preparation times out without discarding selections or duplicate create',
+    (tester) async {
+      await _clearInspectionProgress(tester);
+      final api = _HungPreparationApi();
+      await tester.pumpWidget(
+        _app(
+          api: api,
+          locale: const Locale('en'),
+          timeout: const Duration(seconds: 2),
+          studyId: null,
+        ),
+      );
+      await tester.pumpAndSettle();
+      final inspect = find.text('Inspect sources (optional)');
+      await tester.ensureVisible(inspect);
+      await tester.tap(inspect);
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('The check timed out.'), findsOneWidget);
+      expect(find.text('Cancel check'), findsNothing);
+      await tester.ensureVisible(inspect);
+      await tester.tap(inspect);
+      await tester.pump();
+      expect(
+        api.createCalls,
+        1,
+        reason: 'An unresolved create must not be duplicated on retry',
+      );
+      await tester.pump(const Duration(seconds: 3));
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   testWidgets('pushing a route aborts inspection and ignores late events', (
     tester,
