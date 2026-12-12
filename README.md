@@ -50,9 +50,9 @@ Android supports phones and tablets on Android 6.0 or newer. Linux packages targ
 Build the web release before native delivery. Android release signing requires these private environment settings: `CERTIFICATIONS_RELEASE_KEYSTORE_PATH`, `CERTIFICATIONS_RELEASE_KEYSTORE_PASSWORD`, `CERTIFICATIONS_RELEASE_KEY_ALIAS`, and `CERTIFICATIONS_RELEASE_KEY_PASSWORD`. Keep them in a private signing-catalog `.env` outside the checkout; do not put values in command arguments. The frontend’s tracked `.env` contains only the existing app-context configuration and must never receive signing credentials. Release builds have no debug signing fallback.
 
 ```bash
-flutter build linux --release
+scripts/build_native_app.sh linux
 scripts/package_linux_app.sh
-flutter build apk --release
+scripts/build_native_app.sh android
 scripts/package_android_app.sh
 ```
 
