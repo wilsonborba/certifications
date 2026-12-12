@@ -155,16 +155,17 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      expect(find.byTooltip('Dark theme'), findsOneWidget);
-      expect(find.text('EN'), findsOneWidget);
-      expect(find.text('PT'), findsOneWidget);
-      expect(find.text('TH'), findsOneWidget);
       expect(find.byTooltip('Appearance & language'), findsOneWidget);
       await tester.tap(find.byTooltip('Appearance & language'));
       await tester.pumpAndSettle();
 
+      expect(find.text('Dark theme'), findsOneWidget);
+      expect(find.text('English'), findsWidgets);
+      expect(find.text('Português'), findsWidgets);
+      expect(find.text('ไทย'), findsWidgets);
       expect(find.text('Terms of Service'), findsOneWidget);
       expect(find.text('Privacy Policy'), findsOneWidget);
+      await tester.ensureVisible(find.text('Terms of Service'));
       await tester.tap(find.text('Terms of Service'));
       await tester.pumpAndSettle();
       expect(launches, ['https://asodya.com/terms-of-service']);

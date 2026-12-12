@@ -23,7 +23,7 @@ class AttachmentAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
   @override
-  Widget build(BuildContext context) => const WorkspaceAppBar();
+  Widget build(BuildContext context) => WorkspaceAppBar(sectionTitle: title);
 }
 
 class AttachmentSideMenu extends StatelessWidget {
