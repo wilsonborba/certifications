@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [unreleased]
+## [2.0.0] - 2026-12-12
 
 ### 🚀 Features
 
@@ -96,6 +96,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - *(build)* Accept the Flutter executable in bounded build units ([`eb45953`](https://github.com/wilsonborba/certifications/commit/eb459539ccd67f7e193e5855a7f8b5fdd6b1f24e))
 - *(auth)* Serialize secure session changes across logout and sign in ([`8c31fe6`](https://github.com/wilsonborba/certifications/commit/8c31fe616a3ee817ca382927ec2a1582db60613f))
 - *(auth)* Integrate serialized native session cleanup ([`1b1f9de`](https://github.com/wilsonborba/certifications/commit/1b1f9de348824379228182bb9e3e903da4f207ad))
+- *(android)* Align the toolchain and require native plugin registration ([`7c51f0b`](https://github.com/wilsonborba/certifications/commit/7c51f0b3fc2f21e7f237b5b4506f02149650b3c6))
+- *(android)* Replace the obsolete native PDF viewer plugin ([`246e9b9`](https://github.com/wilsonborba/certifications/commit/246e9b900e0907c5a3720eb52bd6db070aad6009))
+- *(authoring)* Request authorized Reports sources and render server rows ([`0fc1c2a`](https://github.com/wilsonborba/certifications/commit/0fc1c2ae03e0f813f00922eec10b8273638c67c3))
+- *(authoring)* Render authoritative Reports field metadata ([`dcd2b39`](https://github.com/wilsonborba/certifications/commit/dcd2b395362ca54160e0b0b61690a9de0c8bc05d))
+- *(web)* Render the shared logo in a sized browser image ([`2c96699`](https://github.com/wilsonborba/certifications/commit/2c96699abf7f2f565dff0a8491fc96a570df6b7f))
 
 ### 💼 Other Changes
 
@@ -148,6 +153,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Add issue 53 runtime review evidence ([`5ec1aa6`](https://github.com/wilsonborba/certifications/commit/5ec1aa694f862750a3424204eb6b055e9a492840))
 - *(native)* Keep signing credentials outside the frontend checkout ([`7bfe73b`](https://github.com/wilsonborba/certifications/commit/7bfe73b0e9923ffd377c81adc0c9db8d05029955))
 - *(native)* Keep private signing configuration outside the frontend ([`329b1ae`](https://github.com/wilsonborba/certifications/commit/329b1ae0bb091060bb13a9b257401bf229051048))
+- *(native)* State the Flutter SDK Android minimum accurately ([`50fc9de`](https://github.com/wilsonborba/certifications/commit/50fc9de7d9815ba8645b20017cf7ffaa816a39db))
 
 ### 🎨 Styling
 
@@ -176,6 +182,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - *(changelog)* Include landing and native delivery updates ([`bb57af3`](https://github.com/wilsonborba/certifications/commit/bb57af32f5bd5d86515684fd33e69e44f32306d1))
 - *(native)* Retain versioned installed release build helper ([`35161ac`](https://github.com/wilsonborba/certifications/commit/35161acd659a5777a708248ae28c71969953eb97))
 - *(changelog)* Record preview deployment checks ([`a05d31f`](https://github.com/wilsonborba/certifications/commit/a05d31f87e4d86d4f7b83982897be060b4683a4a))
+- *(gitflow)* Integrate reviewed Certifications v2 web candidate (#60) ([`d228295`](https://github.com/wilsonborba/certifications/commit/d22829569a15e85b136de49f0b81cacdb448fb8e))
+- *(changelog)* Include session cleanup safeguards ([`eb3a320`](https://github.com/wilsonborba/certifications/commit/eb3a320926ea6dba251468a27d1feb97a8ad03a6))
+- *(gitflow)* Integrate verified native session correction (#60) ([`825b88f`](https://github.com/wilsonborba/certifications/commit/825b88f11ec16ce422483fb3ffa3a4757231f035))
+- *(gitflow)* Integrate reviewed v2 features into development ([`03be495`](https://github.com/wilsonborba/certifications/commit/03be4955584babff023152ff8c8d4bc5e9655f96))
+- *(gitflow)* Integrate reviewed Android toolchain and plugin checks (#65) ([`cff8bdf`](https://github.com/wilsonborba/certifications/commit/cff8bdfc0920113a474d398d27914ab0120dd339))
+- *(gitflow)* Integrate Android packaging safeguards into development ([`ce97bc8`](https://github.com/wilsonborba/certifications/commit/ce97bc86825e3d42d172a0aa1a1bbc1744044b6b))
+- *(gitflow)* Integrate verified Android PDF plugin compatibility (#65) ([`66467b7`](https://github.com/wilsonborba/certifications/commit/66467b753c59cb3fe96d9bd7ffaa6c7b36898f0d))
+- *(gitflow)* Integrate user-authorized chart content (#67) ([`c8bafb0`](https://github.com/wilsonborba/certifications/commit/c8bafb052a610fdae3914a36ca302fec04260be2))
+- *(gitflow)* Integrate source-based charts and native PDF compatibility ([`fdd023f`](https://github.com/wilsonborba/certifications/commit/fdd023f4685631044bb7d5d7b8d71b82cf6ac68f))
+- *(gitflow)* Integrate authoritative chart fields (#67) ([`5248845`](https://github.com/wilsonborba/certifications/commit/52488452f9d0fd8925eb1ed9d860b73ac926d2f0))
+- *(gitflow)* Integrate browser-verified brand logo (#66) ([`0d40f30`](https://github.com/wilsonborba/certifications/commit/0d40f307cf00010645a5cd6e51ba618cb710aff3))
+- *(gitflow)* Promote verified chart and browser fixes ([`46011c5`](https://github.com/wilsonborba/certifications/commit/46011c5cf67ff6492ec13185554e620297082fd0))
 ## [1.0.1] - 2026-12-09
 
 ### 🚀 Features
