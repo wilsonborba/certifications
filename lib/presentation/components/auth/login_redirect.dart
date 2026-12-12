@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
+import 'package:certifications/domain/services/native_auth_service.dart';
 import 'package:certifications/core/routes.dart';
 import 'package:certifications/core/utils/my_router_parser.dart';
 import 'package:certifications/domain/services/pending_intent_store.dart';
@@ -13,6 +15,7 @@ Future<String> urlRedirectionToAuth({
   bool isToLogin = true,
   String? returnTo,
 }) async {
+  if (!kIsWeb) return NativeAuthService.instance.loginUrl();
   // Preserve an Annotations handoff across the external authentication flow.
   final location = Uri.tryParse(getLocationHref());
   if (location != null) {

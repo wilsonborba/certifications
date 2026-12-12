@@ -1,5 +1,8 @@
 import 'package:certifications/presentation/components/app_error_view.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:certifications/domain/services/native_auth_service.dart';
+import 'package:certifications/presentation/widgets/auth/native_login_screen.dart';
 import 'package:certifications/app.dart';
 import 'package:certifications/core/settings.dart';
 import 'package:certifications/core/utils/my_theme.dart';
@@ -17,10 +20,17 @@ void main() async {
   registerDesignLicenses();
 
   await Settings().init();
+  if (!kIsWeb) await NativeAuthService.instance.initialize();
 
   ClientTelemetryService.instance.initialize();
 
   ErrorWidget.builder = (details) => AppErrorView.fromFlutterError(details);
 
-  runApp(const App());
+  runApp(
+    App(
+      initialRoute: !kIsWeb && NativeAuthService.instance.pending
+          ? NativeLoginScreen.route
+          : null,
+    ),
+  );
 }
