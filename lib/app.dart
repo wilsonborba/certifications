@@ -26,6 +26,7 @@ import 'package:flutter/foundation.dart';
 import 'package:certifications/presentation/widgets/auth/native_login_screen.dart';
 
 import 'package:flutter/services.dart';
+import 'package:certifications/core/utils/web_navigation_host.dart';
 import 'package:certifications/domain/services/session_service.dart';
 import 'package:certifications/presentation/components/workspace/authenticated_shell.dart';
 import 'package:certifications/presentation/components/boarding/app_bar.dart';
@@ -56,6 +57,18 @@ class _AppState extends State<App> {
   late final titleObserver = _VisibleTitleObserver(
     locale: () => preferences.locale,
   );
+  late final webRouteInformation = PlatformRouteInformationProvider(
+    initialRouteInformation: RouteInformation(uri: Uri.parse(initial)),
+  );
+  late final webNavigation = WebNavigationHost(
+    navigatorKey: NavigationService.navigatorKey,
+    routeFactory: _route,
+    observers: [
+      ScreenTrailObserver(ClientTelemetryService.instance.tracker),
+      titleObserver,
+    ],
+    initialPath: initial,
+  );
   SessionService get session =>
       widget.sessionService ?? SessionService.instance;
   @override
@@ -63,11 +76,14 @@ class _AppState extends State<App> {
     super.initState();
     preferences.load();
     preferences.addListener(titleObserver.refresh);
-    if (kIsWeb) SystemNavigator.selectMultiEntryHistory();
   }
 
   @override
   void dispose() {
+    if (kIsWeb) {
+      webNavigation.dispose();
+      webRouteInformation.dispose();
+    }
     preferences.removeListener(titleObserver.refresh);
     preferences.dispose();
     super.dispose();
@@ -86,35 +102,61 @@ class _AppState extends State<App> {
   @override
   Widget build(BuildContext context) => AnimatedBuilder(
     animation: preferences,
-    builder: (_, __) => MaterialApp(
-      title: 'Certifications',
-      debugShowCheckedModeBanner: false,
-      initialRoute: initial,
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
-      themeMode: preferences.themeMode,
-      locale: preferences.locale,
-      supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: const [
-        AppLocalizationsDelegate(),
-        FallbackCupertinoLocalizationsDelegate(),
-        FallbackMaterialLocalizationsDelegate(),
-        DefaultWidgetsLocalizations.delegate,
-        DefaultMaterialLocalizations.delegate,
-      ],
-      builder: (context, child) => AppPreferencesScope(
-        preferences: preferences,
-        child: child ?? const SizedBox.shrink(),
-      ),
-      navigatorKey: NavigationService.navigatorKey,
-      navigatorObservers: [
-        ScreenTrailObserver(ClientTelemetryService.instance.tracker),
-        titleObserver,
-      ],
-      // One concrete initial page: no hidden intermediate study screen beneath a QR/deep link.
-      onGenerateInitialRoutes: (name) => [_route(RouteSettings(name: name))],
-      onGenerateRoute: _route,
-    ),
+    builder: (_, __) => kIsWeb
+        ? MaterialApp.router(
+            title: 'Certifications',
+            debugShowCheckedModeBanner: false,
+            theme: AppTheme.light(),
+            darkTheme: AppTheme.dark(),
+            themeMode: preferences.themeMode,
+            locale: preferences.locale,
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const [
+              AppLocalizationsDelegate(),
+              FallbackCupertinoLocalizationsDelegate(),
+              FallbackMaterialLocalizationsDelegate(),
+              DefaultWidgetsLocalizations.delegate,
+              DefaultMaterialLocalizations.delegate,
+            ],
+            builder: (context, child) => AppPreferencesScope(
+              preferences: preferences,
+              child: child ?? const SizedBox.shrink(),
+            ),
+            routeInformationProvider: webRouteInformation,
+            routerDelegate: webNavigation,
+            routeInformationParser: const WebPathParser(),
+          )
+        : MaterialApp(
+            title: 'Certifications',
+            debugShowCheckedModeBanner: false,
+            initialRoute: initial,
+            theme: AppTheme.light(),
+            darkTheme: AppTheme.dark(),
+            themeMode: preferences.themeMode,
+            locale: preferences.locale,
+            supportedLocales: AppLocalizations.supportedLocales,
+            localizationsDelegates: const [
+              AppLocalizationsDelegate(),
+              FallbackCupertinoLocalizationsDelegate(),
+              FallbackMaterialLocalizationsDelegate(),
+              DefaultWidgetsLocalizations.delegate,
+              DefaultMaterialLocalizations.delegate,
+            ],
+            builder: (context, child) => AppPreferencesScope(
+              preferences: preferences,
+              child: child ?? const SizedBox.shrink(),
+            ),
+            navigatorKey: NavigationService.navigatorKey,
+            navigatorObservers: [
+              ScreenTrailObserver(ClientTelemetryService.instance.tracker),
+              titleObserver,
+            ],
+            // One concrete initial page: no hidden intermediate study screen beneath a QR/deep link.
+            onGenerateInitialRoutes: (name) => [
+              _route(RouteSettings(name: name)),
+            ],
+            onGenerateRoute: _route,
+          ),
   );
 
   Route<dynamic> _route(RouteSettings settings) {
