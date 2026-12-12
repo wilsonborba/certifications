@@ -56,7 +56,8 @@ class QuestionAuthoringService {
     final question = AuthoringQuestion.fromJson(
       _decode(await _client.getStudyQuestionForEdit(studyId, questionId)),
     );
-    if (question.id != questionId) {
+    if (question.id != questionId ||
+        !question.alternatives.any((a) => a.id == question.correctId)) {
       throw const FormatException('Question identity changed');
     }
     return question;

@@ -355,6 +355,8 @@ class AppLocalizations {
       'questionListEmpty':
           'No questions yet. Add a question or generate questions first.',
       'questionLoadError': 'Questions could not be loaded.',
+      'questionChangedSincePreview':
+          'This question changed. Reload it before editing.',
       'questionSaveError': 'Question could not be saved (HTTP {status}).',
       'questionPublishError': 'Quiz could not be published (HTTP {status}).',
       'questionResponseInvalid':
@@ -1143,6 +1145,8 @@ class AppLocalizations {
       'questionListEmpty':
           'Ainda não há perguntas. Adicione uma ou gere perguntas primeiro.',
       'questionLoadError': 'Não foi possível carregar as perguntas.',
+      'questionChangedSincePreview':
+          'Esta questão foi alterada. Recarregue antes de editar.',
       'questionSaveError':
           'Não foi possível salvar a pergunta (HTTP {status}).',
       'questionPublishError':
@@ -1919,6 +1923,8 @@ class AppLocalizations {
       'questionListTitle': 'คำถามในการศึกษานี้',
       'questionListEmpty': 'ยังไม่มีคำถาม เพิ่มคำถามหรือสร้างคำถามก่อน',
       'questionLoadError': 'โหลดคำถามไม่สำเร็จ',
+      'questionChangedSincePreview':
+          'คำถามนี้เปลี่ยนแปลงแล้ว โปรดโหลดใหม่ก่อนแก้ไข',
       'questionSaveError': 'บันทึกคำถามไม่สำเร็จ (HTTP {status})',
       'questionPublishError': 'เผยแพร่แบบทดสอบไม่สำเร็จ (HTTP {status})',
       'questionResponseInvalid':
