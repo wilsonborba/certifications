@@ -55,7 +55,29 @@ shutil.copyfile(source,output)
    'size_bytes':self.archive.stat().st_size,'filename':'certifications-linux-x64.tar.gz',
    'download_url':'/apps/certifications/v1/downloads/linux-x64/tar.gz'}
   m.update(changes);self.metadata.write_text(json.dumps(m))
- def run_installer(self):return subprocess.run(['bash',str(ROOT/'web/install.sh')],env=self.env,text=True,capture_output=True,timeout=30)
+ def run_installer(self,umask=-1):return subprocess.run(['bash',str(ROOT/'web/install.sh')],env=self.env,text=True,capture_output=True,timeout=30,umask=umask)
+ def test_user_owned_0775_directories_and_umask_0002_install_and_reinstall(self):
+  data=Path(self.env['XDG_DATA_HOME']);binary=Path(self.env['XDG_BIN_HOME'])
+  directories=[data,data/'certifications',data/'applications',binary]
+  for folder in directories:folder.mkdir(parents=True,exist_ok=True);folder.chmod(0o775)
+  for _ in range(2):
+   result=self.run_installer(umask=0o002);self.assertEqual(result.returncode,0,result.stderr)
+   self.assertNotIn('Traceback',result.stderr)
+   for folder in directories:self.assertEqual(folder.stat().st_mode&0o777,0o775)
+  self.assertTrue((binary/'certifications').is_symlink())
+ def test_unsafe_directory_is_rejected_with_concise_error(self):
+  data=Path(self.env['XDG_DATA_HOME']);base=data/'certifications';base.mkdir(parents=True);base.chmod(0o777)
+  result=self.run_installer();self.assertNotEqual(result.returncode,0)
+  self.assertIn('not writable by everyone',result.stderr);self.assertNotIn('Traceback',result.stderr)
+  self.assertEqual(base.stat().st_mode&0o777,0o777);self.assertFalse((base/'app').exists())
+ def test_symlink_destination_and_unsafe_path_are_not_changed(self):
+  target=self.root/'unrelated';target.mkdir();binary=Path(self.env['XDG_BIN_HOME']);binary.symlink_to(target,target_is_directory=True)
+  result=self.run_installer();self.assertNotEqual(result.returncode,0)
+  self.assertIn('symbolic link',result.stderr);self.assertNotIn('Traceback',result.stderr)
+  self.assertEqual(list(target.iterdir()),[]);binary.unlink()
+  self.env['XDG_BIN_HOME']=str(self.root/'invalid%path')
+  result=self.run_installer();self.assertNotEqual(result.returncode,0);self.assertNotIn('Traceback',result.stderr)
+  self.assertFalse(Path(self.env['XDG_BIN_HOME']).exists())
  def test_clean_and_repeat_install_preserve_user_data_and_remove_old_bundle(self):
   first=self.run_installer();self.assertEqual(first.returncode,0,first.stderr)
   app=Path(self.env['XDG_DATA_HOME'])/'certifications/app';self.assertTrue((app/'certifications').is_file())
