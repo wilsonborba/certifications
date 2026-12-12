@@ -40,6 +40,7 @@ import 'package:certifications/presentation/widgets/study_dashboard/on_study_das
 import 'package:certifications/presentation/widgets/certificates/on_certificates.dart';
 import 'package:certifications/presentation/widgets/quiz_wizard/on_quiz_wizard.dart';
 import 'package:certifications/presentation/widgets/quiz_wizard/manual_authoring_entry.dart';
+import 'package:certifications/presentation/widgets/quiz_wizard/quiz_creation_entry.dart';
 
 part 'core/utils/web_navigation_host.dart';
 
@@ -350,17 +351,19 @@ class _AppState extends State<App> {
         break;
       case CertificationsScreen.studyNew:
         back = '/v1/studies';
-        title = 'newStudy';
+        title = 'quizCreate';
         if (route.preparedStudyId != null) {
           title = 'workspaceContinueSetup';
           content = PreparedStudyEntry(studyId: route.preparedStudyId!);
         } else {
-          content = uri.queryParameters['intent'] == 'authoring'
-              ? const ManualAuthoringEntry()
-              : OnQuizWizardScreen(
-                  onGenerate: () {},
-                  launchIntent: 'assessment',
-                );
+          content = switch (uri.queryParameters['intent']) {
+            'authoring' || 'hybrid' => const ManualAuthoringEntry(),
+            'assessment' => OnQuizWizardScreen(
+              onGenerate: () {},
+              launchIntent: 'assessment',
+            ),
+            _ => const QuizCreationEntry(),
+          };
         }
         break;
       case CertificationsScreen.studyDetail:
@@ -370,7 +373,7 @@ class _AppState extends State<App> {
         break;
       case CertificationsScreen.studyQuestions:
         back = '/v1/studies/${Uri.encodeComponent(route.id!)}?intent=authoring';
-        title = 'workspaceReviewQuestions';
+        title = 'quizComposeTitle';
         content = StudyQuestionsEntry(studyId: route.id!);
         break;
       case CertificationsScreen.generation:
@@ -494,9 +497,9 @@ class _VisibleTitleObserver extends NavigatorObserver {
         CertificationsScreen.generation => 'workspaceGenerating',
         CertificationsScreen.attempt => 'attemptTitle',
         CertificationsScreen.attemptResults => 'workspaceReviewResults',
-        CertificationsScreen.studyNew => 'newStudy',
+        CertificationsScreen.studyNew => 'quizCreate',
         CertificationsScreen.studyDetail => 'workspaceStudyWorkspace',
-        CertificationsScreen.studyQuestions => 'workspaceReviewQuestions',
+        CertificationsScreen.studyQuestions => 'quizComposeTitle',
         CertificationsScreen.catalog => 'workspaceCatalog',
         CertificationsScreen.quizDetail => 'workspaceOpenQuiz',
         CertificationsScreen.ownedQuizStatistics ||

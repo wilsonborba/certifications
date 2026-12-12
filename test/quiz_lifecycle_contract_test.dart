@@ -94,4 +94,37 @@ void main() {
       );
     },
   );
+  test(
+    'publishing Active changes visibility without sending editable metadata',
+    () async {
+      final calls = <Object?>[];
+      final service = QuestionAuthoringService(
+        client: CertificationsApiClient(
+          request:
+              ({
+                required method,
+                required url,
+                headers,
+                body,
+                queryParams,
+              }) async {
+                calls.add(body);
+                return http.Response(
+                  jsonEncode({
+                    'id': 'quiz',
+                    'title': 'Frozen title',
+                    'question_count': 1,
+                  }),
+                  200,
+                );
+              },
+        ),
+      );
+      await service.publishFrozen(
+        studyId: 'study',
+        expectedQuizVersionId: 'stable-version',
+      );
+      expect(calls.single, {'expected_quiz_version_id': 'stable-version'});
+    },
+  );
 }

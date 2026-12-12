@@ -72,6 +72,46 @@ class WaitingStudy extends StudyApiService {
 }
 
 void main() {
+  test(
+    'server draft capabilities produce explicit choices without starting or revealing',
+    () async {
+      for (final sample in [
+        {
+          'quiz_lifecycle': 'draft',
+          'can_edit': true,
+          'can_finalize': true,
+          'can_adopt_draft': false,
+        },
+        {
+          'quiz_lifecycle': 'legacy_unclassified',
+          'can_edit': false,
+          'can_finalize': false,
+          'can_adopt_draft': true,
+        },
+      ]) {
+        final studies = Studies({
+          'id': 'study-1',
+          'quiz_id': 'quiz-1',
+          'quiz_version_id': 'v1',
+          'launch_intent': 'assessment',
+          ...sample,
+        });
+        final attempts = Attempts();
+        final destination = await PreparedStudyDestinationResolver(
+          studies: studies,
+          attempts: attempts,
+        ).resolve('study-1');
+        expect(destination.kind, PreparedStudyDestinationKind.choice);
+        expect(destination.canTake, isFalse);
+        expect(destination.canContinueDraft, isTrue);
+        expect(destination.canFinalizeQuiz, sample['can_finalize']);
+        expect(destination.canAdoptDraft, sample['can_adopt_draft']);
+        expect(destination.quizVersionId, 'v1');
+        expect(studies.reads, 1);
+      }
+    },
+  );
+
   late Studies studies;
   late Attempts attempts;
   late PreparedStudyDestinationResolver resolver;

@@ -9,6 +9,22 @@ class AppLocalizations {
   static const supportedLocales = [Locale('en'), Locale('pt'), Locale('th')];
   static const _copy = {
     'en': {
+      "certificateKnownAnswersPractice":
+          "This attempt is practice-only because answers were known before completion. It cannot issue a certificate.",
+      "quizCreateAiAction": "Start with AI",
+      "quizCreateManualAction": "Start writing",
+      "quizCreateHybridAction": "Combine methods",
+
+      "quizPracticeOnly": "Practice-only for you",
+      "quizActiveNotice":
+          "This quiz is finished. Its questions and answers cannot be edited. Take it, resume an attempt, or view saved results from your history.",
+      "quizManualNotice":
+          "Saving questions with answers makes this quiz permanently practice-only for your account. You can take it, but cannot earn a certificate from it.",
+      "quizManualTitle": "Write answers for practice?",
+
+      "quizFinishTake": "Finish and take",
+      "quizPublishFrozenNotice":
+          "Make this finished quiz public? Its saved title, tags and questions will stay unchanged.",
       "quizCreate": "Create quiz",
       "quizCreateDescription":
           "Choose how to start. Save your work as a draft, then finish when it is ready to take.",
@@ -149,8 +165,8 @@ class AppLocalizations {
       "authoringTools": "Add or import questions",
       "authoringGenerate": "Generate with AI",
       "authoringTakeQuiz": "Take this quiz",
-      "manualAuthoringTitle": "Create a quiz",
-      "manualAuthoringCreate": "Open question editor",
+      "manualAuthoringTitle": "Name your quiz",
+      "manualAuthoringCreate": "Create draft",
       "generationTakeQuiz": "Take the quiz",
       "generationNeutralIntent": "Choose how to use these saved questions.",
 
@@ -476,7 +492,7 @@ class AppLocalizations {
       'reportsVisualNoTemplates':
           'No published templates are available for this project.',
       'reportsVisualMapping': 'Choose the fields for the visual',
-      'reportsVisualSlotCount': 'Choose {min}–{max} fields',
+      'reportsVisualSlotCount': 'Choose {min} to {max} fields',
       'reportsVisualApplyFirst': 'Apply the changed filters before saving.',
       'reportsVisualNoRows': 'No data matches these filters.',
       'reportsVisualTableLimit':
@@ -880,6 +896,22 @@ class AppLocalizations {
       'ticketReplyHint': 'Write a reply…',
     },
     'pt': {
+      "certificateKnownAnswersPractice":
+          "Esta tentativa é apenas para prática porque as respostas eram conhecidas antes da conclusão. Ela não permite emitir um certificado.",
+      "quizCreateAiAction": "Começar com IA",
+      "quizCreateManualAction": "Começar a escrever",
+      "quizCreateHybridAction": "Combinar métodos",
+
+      "quizPracticeOnly": "Apenas para sua prática",
+      "quizActiveNotice":
+          "Este quiz está finalizado. As perguntas e respostas não podem ser editadas. Responda, retome uma tentativa ou veja os resultados salvos no histórico.",
+      "quizManualNotice":
+          "Salvar perguntas com respostas torna este quiz permanentemente apenas para prática na sua conta. Você poderá respondê-lo, mas não obter um certificado com ele.",
+      "quizManualTitle": "Escrever respostas para prática?",
+
+      "quizFinishTake": "Finalizar e responder",
+      "quizPublishFrozenNotice":
+          "Tornar este quiz finalizado público? O título, as tags e as perguntas salvos permanecerão iguais.",
       "quizCreate": "Criar quiz",
       "quizCreateDescription":
           "Escolha como começar. Salve como rascunho e finalize quando estiver pronto para responder.",
@@ -1022,8 +1054,8 @@ class AppLocalizations {
       "authoringTools": "Adicionar ou importar questões",
       "authoringGenerate": "Gerar com IA",
       "authoringTakeQuiz": "Responder este questionário",
-      "manualAuthoringTitle": "Criar questionário",
-      "manualAuthoringCreate": "Abrir editor de questões",
+      "manualAuthoringTitle": "Dê um nome ao quiz",
+      "manualAuthoringCreate": "Criar rascunho",
       "generationTakeQuiz": "Responder ao questionário",
       "generationNeutralIntent": "Escolha como usar estas questões salvas.",
 
@@ -1356,7 +1388,7 @@ class AppLocalizations {
       'reportsVisualNoTemplates':
           'Nenhum modelo publicado está disponível para este projeto.',
       'reportsVisualMapping': 'Escolha os campos do visual',
-      'reportsVisualSlotCount': 'Escolha {min}–{max} campos',
+      'reportsVisualSlotCount': 'Escolha de {min} a {max} campos',
       'reportsVisualApplyFirst':
           'Aplique os filtros alterados antes de salvar.',
       'reportsVisualNoRows': 'Nenhum dado corresponde a estes filtros.',
@@ -1767,6 +1799,22 @@ class AppLocalizations {
       'ticketReplyHint': 'Escreva uma resposta…',
     },
     'th': {
+      "certificateKnownAnswersPractice":
+          "ครั้งนี้ใช้ฝึกฝนเท่านั้น เนื่องจากทราบคำตอบก่อนทำเสร็จ จึงออกใบรับรองไม่ได้",
+      "quizCreateAiAction": "เริ่มด้วย AI",
+      "quizCreateManualAction": "เริ่มเขียนคำถาม",
+      "quizCreateHybridAction": "ผสมหลายวิธี",
+
+      "quizPracticeOnly": "สำหรับคุณใช้ฝึกฝนเท่านั้น",
+      "quizActiveNotice":
+          "แบบทดสอบนี้เสร็จสิ้นแล้ว แก้ไขคำถามและคำตอบไม่ได้ คุณสามารถทำแบบทดสอบ ทำต่อ หรือดูผลที่บันทึกไว้ในประวัติ",
+      "quizManualNotice":
+          "การบันทึกคำถามพร้อมคำตอบจะทำให้แบบทดสอบนี้ใช้ฝึกฝนสำหรับบัญชีของคุณเท่านั้นอย่างถาวร คุณยังทำแบบทดสอบได้ แต่รับใบรับรองจากแบบทดสอบนี้ไม่ได้",
+      "quizManualTitle": "เขียนคำตอบสำหรับฝึกฝนหรือไม่?",
+
+      "quizFinishTake": "เสร็จสิ้นแล้วทำแบบทดสอบ",
+      "quizPublishFrozenNotice":
+          "เผยแพร่แบบทดสอบที่เสร็จสิ้นนี้หรือไม่? ชื่อ แท็ก และคำถามที่บันทึกไว้จะไม่เปลี่ยนแปลง",
       "quizCreate": "สร้างแบบทดสอบ",
       "quizCreateDescription":
           "เลือกวิธีเริ่มต้น บันทึกเป็นฉบับร่าง แล้วเสร็จสิ้นเมื่อพร้อมทำแบบทดสอบ",
@@ -1900,8 +1948,8 @@ class AppLocalizations {
       "authoringTools": "เพิ่มหรือนำเข้าคำถาม",
       "authoringGenerate": "สร้างด้วย AI",
       "authoringTakeQuiz": "ทำแบบทดสอบนี้",
-      "manualAuthoringTitle": "สร้างแบบทดสอบ",
-      "manualAuthoringCreate": "เปิดตัวแก้ไขคำถาม",
+      "manualAuthoringTitle": "ตั้งชื่อแบบทดสอบ",
+      "manualAuthoringCreate": "สร้างฉบับร่าง",
       "generationTakeQuiz": "ทำแบบทดสอบ",
       "generationNeutralIntent": "เลือกวิธีใช้คำถามที่บันทึกไว้เหล่านี้",
 
@@ -2215,7 +2263,7 @@ class AppLocalizations {
       'reportsVisualTemplate': 'แผนภูมิ การ์ด หรือตาราง',
       'reportsVisualNoTemplates': 'โครงการนี้ยังไม่มีแม่แบบที่เผยแพร่',
       'reportsVisualMapping': 'เลือกฟิลด์สำหรับภาพ',
-      'reportsVisualSlotCount': 'เลือก {min}–{max} ฟิลด์',
+      'reportsVisualSlotCount': 'เลือก {min} ถึง {max} ฟิลด์',
       'reportsVisualApplyFirst': 'ใช้ตัวกรองที่เปลี่ยนก่อนบันทึก',
       'reportsVisualNoRows': 'ไม่มีข้อมูลที่ตรงกับตัวกรองเหล่านี้',
       'reportsVisualTableLimit':
