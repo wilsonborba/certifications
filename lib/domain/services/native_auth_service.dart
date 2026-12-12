@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:async';
 import 'package:certifications/dal/local/native_session_store.dart';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
@@ -15,9 +16,24 @@ class NativeAuthService {
   final NativeSessionStore _store;
   String matchCode = '';
   int _generation = 0;
+  Future<void> _storageTail = Future<void>.value();
+  Future<T> _storage<T>(Future<T> Function() operation) {
+    final result = Completer<T>();
+    _storageTail = _storageTail.then((_) async {
+      try {
+        result.complete(await operation());
+      } catch (error, stack) {
+        result.completeError(error, stack);
+      }
+    });
+    return result.future;
+  }
+
   Future<void> initialize() async {
     try {
-      final raw = await _store.read().timeout(const Duration(seconds: 3));
+      final raw = await _storage(
+        () => _store.read().timeout(const Duration(seconds: 3)),
+      );
       if (raw == null) return;
       final value = jsonDecode(raw) as Map;
       if (value['type'] == 'pending') {
@@ -59,7 +75,7 @@ class NativeAuthService {
   Future<void> clear() async {
     _generation++;
     _sid = _csrf = _id = _secret = null;
-    await _store.delete();
+    await _storage(_store.delete);
   }
 
   Map<String, String> headers(Uri uri) {
@@ -74,7 +90,7 @@ class NativeAuthService {
     final random = Random.secure();
     String encode(List<int> bytes) =>
         base64UrlEncode(bytes).replaceAll('=', '');
-    _generation++;
+    final generation = ++_generation;
     _id = encode(List.generate(32, (_) => random.nextInt(256)));
     final secret = List.generate(32, (_) => random.nextInt(256));
     _secret = encode(secret);
@@ -99,15 +115,18 @@ class NativeAuthService {
     };
     final encrypted = await MyEncryption().encryptPayload(jsonEncode(context));
     if (encrypted == null) throw StateError('Sign in is unavailable.');
-    await _store.write(
-      jsonEncode({
-        'type': 'pending',
-        'handoff_id': _id,
-        'secret': _secret,
-        'started_at': _started!.toUtc().toIso8601String(),
-        'match_code': matchCode,
-      }),
-    );
+    await _storage(() async {
+      if (generation != _generation) throw StateError('Sign in was cancelled.');
+      await _store.write(
+        jsonEncode({
+          'type': 'pending',
+          'handoff_id': _id,
+          'secret': _secret,
+          'started_at': _started!.toUtc().toIso8601String(),
+          'match_code': matchCode,
+        }),
+      );
+    });
     return Uri.parse(
       app_settings.ASODYA_AUTH_LOGIN_URL,
     ).replace(queryParameters: {'app_context': encrypted}).toString();
@@ -140,11 +159,16 @@ class NativeAuthService {
       if (sid is! String || csrf is! String || sid.isEmpty || csrf.isEmpty) {
         return false;
       }
-      await _store.write(jsonEncode({'session_id': sid, 'csrf_token': csrf}));
-      if (generation != _generation) {
-        await _store.delete();
-        return false;
-      }
+      final persisted = await _storage(() async {
+        if (generation != _generation) return false;
+        await _store.write(jsonEncode({'session_id': sid, 'csrf_token': csrf}));
+        if (generation != _generation) {
+          await _store.delete();
+          return false;
+        }
+        return true;
+      });
+      if (!persisted || generation != _generation) return false;
       _sid = sid;
       _csrf = csrf;
       _id = _secret = null;
