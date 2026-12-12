@@ -59,7 +59,7 @@ Deploy the matching API lifecycle capabilities and migrations before this fronte
 
 Ongoing/resumed attempts and permitted results render the neutral visual references from their saved question versions. Images are fetched only from the authenticated `/attempts/{attempt_id}/question_versions/{question_version_id}/visuals/{visual_id}` route. The frontend does not use author routes, arbitrary image URLs or the latest author version.
 
-PNG downloads reject redirects, stop above4MiB, enforce4096x4096 dimensions and cancel when their question leaves the screen. One reference loads at a time, with loading/error/retry and keyboard-accessible enlargement. Cached image providers are evicted when the reference changes or its view is disposed. Actual native/browser acceptance remains part of the release receipt.
+PNG downloads reject redirects, stop above 4 MiB, enforce 4096x4096 dimensions and cancel when their question leaves the screen. One reference loads at a time, with loading/error/retry and keyboard-accessible enlargement. Cached image providers are evicted when the reference changes or its view is disposed. Actual native/browser acceptance remains part of the release receipt.
 
 ## Installed applications
 
