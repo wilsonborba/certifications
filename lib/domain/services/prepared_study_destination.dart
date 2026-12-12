@@ -1,0 +1,126 @@
+import 'package:certifications/domain/services/attempt_review_api_service.dart';
+import 'package:certifications/domain/services/study_api_service.dart';
+
+enum PreparedStudyDestinationKind {
+  configuration,
+  generationProgress,
+  assessment,
+  resumeAttempt,
+  choice,
+  authenticationRequired,
+  notAccessible,
+  unavailable,
+}
+
+/// Only routing identifiers from owner-authorized reads. No question payloads.
+class PreparedStudyDestination {
+  const PreparedStudyDestination(
+    this.kind, {
+    this.path,
+    this.studyId,
+    this.quizId,
+    this.launchIntent = 'assessment',
+  });
+  final PreparedStudyDestinationKind kind;
+  final String? path, studyId, quizId;
+  final String launchIntent;
+}
+
+/// Opening a saved resource performs GETs only. Starting, editing, resuming a
+/// provider job, and creating another generation all remain explicit actions.
+class PreparedStudyDestinationResolver {
+  PreparedStudyDestinationResolver({
+    StudyApiService? studies,
+    AttemptReviewApiService? attempts,
+    this.readTimeout = const Duration(seconds: 15),
+  }) : _studies = studies ?? StudyApiService(),
+       _attempts = attempts ?? AttemptReviewApiService();
+  final Duration readTimeout;
+  final StudyApiService _studies;
+  final AttemptReviewApiService _attempts;
+
+  Future<PreparedStudyDestination> resolve(String studyId) async {
+    try {
+      final study = await _studies.get(studyId).timeout(readTimeout);
+      if (study.id != studyId) {
+        return const PreparedStudyDestination(
+          PreparedStudyDestinationKind.unavailable,
+        );
+      }
+      final job = study.latestGeneration;
+      if (job != null && job.status != 'completed') {
+        if (job.studyId != study.id || job.id.isEmpty) {
+          return const PreparedStudyDestination(
+            PreparedStudyDestinationKind.unavailable,
+          );
+        }
+        return PreparedStudyDestination(
+          PreparedStudyDestinationKind.generationProgress,
+          path: '/v1/generations/${Uri.encodeComponent(job.id)}',
+        );
+      }
+      final quizId = study.quizId;
+      final intent = job?.launchIntent ?? study.launchIntent;
+      if (quizId.isEmpty) {
+        return PreparedStudyDestination(
+          PreparedStudyDestinationKind.configuration,
+          studyId: study.id,
+          launchIntent: intent == 'authoring' ? 'authoring' : 'assessment',
+        );
+      }
+      final pending = await _attempts
+          .listAttempts(
+            AttemptHistoryQuery(
+              quizId: quizId,
+              status: AttemptHistoryStatus.inProgress,
+              limit: 1,
+            ),
+          )
+          .timeout(readTimeout);
+      if (pending.items.isNotEmpty) {
+        final attempt = pending.items.first;
+        if (attempt.quizId != quizId || attempt.status != 'in_progress') {
+          return const PreparedStudyDestination(
+            PreparedStudyDestinationKind.unavailable,
+          );
+        }
+        return PreparedStudyDestination(
+          PreparedStudyDestinationKind.resumeAttempt,
+          path: '/v1/attempts/${Uri.encodeComponent(attempt.id)}',
+        );
+      }
+      final takePath = '/v1/quizzes/${Uri.encodeComponent(quizId)}?take=true';
+      if (intent == 'assessment') {
+        return PreparedStudyDestination(
+          PreparedStudyDestinationKind.assessment,
+          path: takePath,
+          quizId: quizId,
+        );
+      }
+      // Historical unknown and authoring intent never auto-load an answer key.
+      // Taking is safe; editing requires a separate, deliberate choice.
+      return PreparedStudyDestination(
+        PreparedStudyDestinationKind.choice,
+        path: takePath,
+        studyId: study.id,
+        quizId: quizId,
+      );
+    } on StudyApiException catch (error) {
+      return _failure(error.statusCode);
+    } on AttemptReviewApiException catch (error) {
+      return _failure(error.statusCode);
+    } catch (_) {
+      return const PreparedStudyDestination(
+        PreparedStudyDestinationKind.unavailable,
+      );
+    }
+  }
+
+  PreparedStudyDestination _failure(int status) => PreparedStudyDestination(
+    status == 401
+        ? PreparedStudyDestinationKind.authenticationRequired
+        : status == 403 || status == 404
+        ? PreparedStudyDestinationKind.notAccessible
+        : PreparedStudyDestinationKind.unavailable,
+  );
+}

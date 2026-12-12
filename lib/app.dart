@@ -1,3 +1,9 @@
+import 'dart:async';
+import 'package:certifications/presentation/widgets/quiz_wizard/prepared_study_entry.dart';
+import 'package:certifications/domain/models/prepared_study_link.dart';
+import 'package:certifications/domain/services/native_study_links.dart';
+import 'package:certifications/domain/services/pending_intent_store.dart';
+import 'package:certifications/domain/services/native_auth_service.dart';
 import 'package:certifications/core/routes.dart';
 import 'package:certifications/core/tracking_manifest.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
@@ -43,9 +49,11 @@ class App extends StatefulWidget {
     this.certificateService,
     this.sessionService,
     this.preferences,
+    this.nativeStudyLinks,
     super.key,
   });
   final String? initialRoute;
+  final NativeStudyLinks? nativeStudyLinks;
   final CertificateVerificationApiService? certificateService;
   final SessionService? sessionService;
   final AppPreferences? preferences;
@@ -54,6 +62,74 @@ class App extends StatefulWidget {
 }
 
 class _AppState extends State<App> {
+  late final NativeStudyLinks studyLinks =
+      widget.nativeStudyLinks ?? NativeStudyLinks();
+  StreamSubscription<PreparedStudyLink>? studySubscription;
+  PreparedStudyLink? queuedStudy;
+  bool handlingStudy = false;
+
+  Future<void> _receiveStudy(PreparedStudyLink link) async {
+    queuedStudy = link;
+    if (handlingStudy) return;
+    handlingStudy = true;
+    try {
+      while (mounted && queuedStudy != null) {
+        final next = queuedStudy!;
+        queuedStudy = null;
+        final current = titleObserver.path;
+        if (current == next.path) continue;
+        final navigator = NavigationService.navigatorKey.currentState;
+        if (navigator == null || !navigator.mounted) {
+          // Locale/platform initialization may defer Navigator's first frame.
+          // Keep the cold locator until it exists rather than dropping it.
+          queuedStudy = next;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (mounted && queuedStudy != null) _receiveStudy(queuedStudy!);
+          });
+          WidgetsBinding.instance.scheduleFrame();
+          break;
+        }
+        // Preserve the current route and draft. A new locator never replaces it.
+        final hasWork =
+            current.startsWith('/v1/studies/') ||
+            current.startsWith('/v1/generations/') ||
+            (current.startsWith('/v1/attempts/') &&
+                !current.endsWith('/results'));
+        if (hasWork) {
+          final accepted = await showDialog<bool>(
+            context: navigator.context,
+            builder: (context) => AlertDialog(
+              title: Text(context.tr('incomingStudyTitle')),
+              content: Text(context.tr('incomingStudyBody')),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: Text(context.tr('cancel')),
+                ),
+                FilledButton(
+                  onPressed: () => Navigator.pop(context, true),
+                  child: Text(context.tr('incomingStudyOpen')),
+                ),
+              ],
+            ),
+          );
+          if (accepted != true || !mounted) continue;
+        }
+        if (NativeAuthService.instance.pending) {
+          await PendingIntentStore.instance.saveReturnPath(next.path);
+          // Continue the existing ordinary sign-in rather than starting another.
+          if (current != NativeLoginScreen.route) {
+            NavigationService.go(NativeLoginScreen.route);
+          }
+        } else {
+          NavigationService.go(next.path);
+        }
+      }
+    } finally {
+      handlingStudy = false;
+    }
+  }
+
   late final preferences = widget.preferences ?? AppPreferences();
   late final titleObserver = _VisibleTitleObserver(
     locale: () => preferences.locale,
@@ -77,6 +153,14 @@ class _AppState extends State<App> {
     super.initState();
     preferences.load();
     preferences.addListener(titleObserver.refresh);
+    if (!kIsWeb) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted) return;
+        studySubscription = studyLinks.events.listen(_receiveStudy);
+        final initialStudy = await studyLinks.start();
+        if (mounted && initialStudy != null) await _receiveStudy(initialStudy);
+      });
+    }
   }
 
   @override
@@ -85,6 +169,8 @@ class _AppState extends State<App> {
       webNavigation.dispose();
       webRouteInformation.dispose();
     }
+    studySubscription?.cancel();
+    unawaited(studyLinks.dispose());
     preferences.removeListener(titleObserver.refresh);
     preferences.dispose();
     super.dispose();
@@ -280,13 +366,7 @@ class _AppState extends State<App> {
       case CertificationsScreen.studyDetail:
         back = '/v1/studies';
         title = 'workspaceContinueSetup';
-        content = OnQuizWizardScreen(
-          studyId: route.id!,
-          onGenerate: () {},
-          launchIntent: uri.queryParameters['intent'] == 'authoring'
-              ? 'authoring'
-              : 'assessment',
-        );
+        content = PreparedStudyEntry(studyId: route.id!);
         break;
       case CertificationsScreen.studyQuestions:
         back = '/v1/studies/${Uri.encodeComponent(route.id!)}?intent=authoring';
