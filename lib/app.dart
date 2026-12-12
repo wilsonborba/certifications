@@ -379,6 +379,7 @@ class _PublicWorkspaceState extends State<_PublicWorkspace> {
         appBar: const BoardingAppBar(
           logoAsset: 'lib/presentation/assets/img/temp_logo.png',
         ),
+        endDrawer: const MobileSideMenu(),
         body: SafeArea(child: WorkspaceShellScope(child: widget.child)),
       );
     },
