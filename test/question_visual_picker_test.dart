@@ -249,6 +249,7 @@ Widget host(
   Authoring authoring, {
   Locale locale = const Locale('en'),
   double scale = 1,
+  Future<bool> Function(Uri)? openReports,
 }) => MaterialApp(
   theme: AppTheme.light(),
   locale: locale,
@@ -273,6 +274,7 @@ Widget host(
             question: Revision(),
             authoring: authoring,
             studies: studies,
+            openReports: openReports,
           ),
         ),
         child: const Text('Open'),
