@@ -46,7 +46,6 @@ dependencies:
   http: ^1.4.0
   web: ^1.1.1
   http_parser: ^4.0.2
-  syncfusion_flutter_pdfviewer: ^26.1.42
   syncfusion_flutter_pdf: ^26.1.42
   qr_flutter: ^4.1.0
   share_plus: ^10.0.2
