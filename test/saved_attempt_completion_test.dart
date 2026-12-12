@@ -255,7 +255,7 @@ void main() {
     await tester.tap(find.text('Open verification and downloads'));
     await tester.pumpAndSettle();
     expect(certificateApi.verificationCalls, 1);
-    expect(find.text('Certificate verification'), findsNWidgets(2));
+    expect(find.text('Certificate verification'), findsOneWidget);
     expect(find.text('Ada Example'), findsOneWidget);
   });
 
