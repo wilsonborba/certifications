@@ -5,33 +5,60 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [unreleased]
+## [2.1.0] - 2026-12-12
 
 ### 🚀 Features
 
-- *(shell)* Establish authenticated workspace and trusted session identity (#51) ([`caf28c6`](https://github.com/wilsonborba/certifications/commit/caf28c68d21d6b3bbe985e501d080e06d3353b64))
-- *(studies)* Expose durable latest generation and launch intent (#58) ([`804361b`](https://github.com/wilsonborba/certifications/commit/804361bb936178213b4336e37dc31e2525c930d4))
+- *(shell)* Establish authenticated workspace and trusted session identity (#51) ([`c7f2b21`](https://github.com/wilsonborba/certifications/commit/c7f2b215b6fd25608d253862bb43e9fd0d5fedfe))
+- *(studies)* Expose durable latest generation and launch intent (#58) ([`757b952`](https://github.com/wilsonborba/certifications/commit/757b952e47e89009bddfa3dbb55c035b18387f71))
+- *(install)* Verify active Linux releases and add platform guidance (#65) ([`4721a47`](https://github.com/wilsonborba/certifications/commit/4721a47f0e93f46b36b363d0011029b9bcb0487f))
 
 ### 🐛 Bug Fixes
 
 - *(header)* Prevent tablet navigation overflow (#68) ([`cfa5e3a`](https://github.com/wilsonborba/certifications/commit/cfa5e3aae6f77923cb10dd9834f3a190a53d8490))
-- *(auth)* Fence session identity and preserve canonical login destinations (#51) ([`46febf0`](https://github.com/wilsonborba/certifications/commit/46febf04b180bc6959b8b1ef10bef0075c3607f8))
-- *(workflow)* Separate assessment completion from author review (#55) ([`81518fa`](https://github.com/wilsonborba/certifications/commit/81518fa6bb1fb1cc497d863517c585dde968868b))
+- *(auth)* Fence session identity and preserve canonical login destinations (#51) ([`85dbe3f`](https://github.com/wilsonborba/certifications/commit/85dbe3faa46a162637f5701789194c957d0815a0))
+- *(workflow)* Separate assessment completion from author review (#55) ([`2ac59cd`](https://github.com/wilsonborba/certifications/commit/2ac59cd9b94fb2d363f4c3cdb1643e1343cf92cc))
+- *(routes)* Unify workspace and visitor entrypoints (#51) ([`9e1fefc`](https://github.com/wilsonborba/certifications/commit/9e1fefc6fd4b984c76b8d80d89482515a80cb8cd))
+- *(i18n)* Complete corrective workspace action labels (#58) ([`ec6d645`](https://github.com/wilsonborba/certifications/commit/ec6d6456f3642eb790aaf287c924868daf394f43))
+- *(workspaces)* Separate studies, activity and issued certificates (#58) ([`50f5903`](https://github.com/wilsonborba/certifications/commit/50f5903bbb3dd3cedc4e250436740c407bc374fc))
+- *(workspaces)* Defer result and statistics drawers to route shell (#58) ([`e12c108`](https://github.com/wilsonborba/certifications/commit/e12c108304e15c1161b3fb4f8c0605916d8b0797))
+- *(i18n)* Clarify certificate requests and workspace introduction (#59) ([`9f1bd10`](https://github.com/wilsonborba/certifications/commit/9f1bd10b4bf0f9d791d287084bec78afdef1af01))
+- *(history)* Preserve filters and recover failed workspace reads (#58) ([`dc9fdd2`](https://github.com/wilsonborba/certifications/commit/dc9fdd23fd16eb80cefb129f0f4959eaa8f8dae0))
+- *(certificates)* Check eligibility before holder confirmation (#59) ([`aa6e5d9`](https://github.com/wilsonborba/certifications/commit/aa6e5d9c43dd5087571a3729e5a5571949cc26e8))
+- *(shell)* Preserve identity, retries and visible route titles (#51) ([`20a09ea`](https://github.com/wilsonborba/certifications/commit/20a09eae00d90de32fc1845194bc5e86577031a8))
+- *(landing)* Put the study workflow and supported actions in the first viewport (#53) ([`5804381`](https://github.com/wilsonborba/certifications/commit/5804381f35eb03b0203bb9f3eb1948914817071f))
+- *(workspaces)* Preserve continuation states and leaderboard retry (#58) ([`17ada1f`](https://github.com/wilsonborba/certifications/commit/17ada1f33707d4bad8d340d9dac7d2adacbcce14))
+- *(nav)* Retain active sections and localized canonical page titles (#51) ([`6f413c3`](https://github.com/wilsonborba/certifications/commit/6f413c3c6bbc7b4fa0fea05c321dd8a77e0232fd))
+
+### 📚 Documentation
+
+- *(changelog)* Record corrective assessment workflow ([`e3fcfa6`](https://github.com/wilsonborba/certifications/commit/e3fcfa6fd2ca0e6bb6a72b4fb3cae4582689d4e5))
+
+### 🎨 Styling
+
+- *(routes)* Format canonical entry adapters (#51) ([`db5dbfe`](https://github.com/wilsonborba/certifications/commit/db5dbfe500a7ae10a1b0c1101e3fd6c59a4d0c68))
+- *(auth)* Brace pending return-path guard (#51) ([`0a26259`](https://github.com/wilsonborba/certifications/commit/0a2625922f66eebae954305b46dbdfab03be91d5))
 
 ### 🧪 Testing
 
-- *(workflow)* Cover durable assessment, manual entry and author continuation (#24) ([`3ae6808`](https://github.com/wilsonborba/certifications/commit/3ae680824651b62504db70d911411d2c5969b151))
+- *(workflow)* Cover durable assessment, manual entry and author continuation (#24) ([`0f6d896`](https://github.com/wilsonborba/certifications/commit/0f6d8964e9a077262bcac8bafa77f138231a3a67))
+- *(certificates)* Expect one shared verification heading (#59) ([`5686eff`](https://github.com/wilsonborba/certifications/commit/5686eff5a44ad8cf6c90b468021acbdfaa8cc2e1))
 
 ### ⚙️ Miscellaneous Tasks
 
+- *(gitflow)* Synchronize Certifications v2.0.0 into development ([`576aad4`](https://github.com/wilsonborba/certifications/commit/576aad4426ba52bb758dcdd06363afe39f56ba69))
 - *(gitflow)* Synchronize Certifications v2.0.0 into feature/main ([`9a31f59`](https://github.com/wilsonborba/certifications/commit/9a31f596d683e39d85a9e62aeb16f4a923add7f8))
 - *(release)* Prepare 2.0.1 header patch notes ([`eb89488`](https://github.com/wilsonborba/certifications/commit/eb89488281c4d3aa38659566bea2b2aaa48a2244))
 - *(gitflow)* Integrate responsive tablet headers (#68) ([`ba4636d`](https://github.com/wilsonborba/certifications/commit/ba4636d2dc3ce94e675224b63a3bc95cd1614445))
-## [2.0.1] - 2026-12-12
-
-### 🐛 Bug Fixes
-
-- *(header)* Prevent tablet navigation overflow (#68) ([`cfa5e3a`](https://github.com/wilsonborba/certifications/commit/cfa5e3aae6f77923cb10dd9834f3a190a53d8490))
+- *(gitflow)* Promote the responsive header fix to development ([`467b62a`](https://github.com/wilsonborba/certifications/commit/467b62ae8d224137f78aaf87c72d5f3032ac5be2))
+- *(review)* Assemble authenticated shell and workflow candidate ([`163f4c2`](https://github.com/wilsonborba/certifications/commit/163f4c2e162b89e76c1ef532ff816f48536a1088))
+- *(release)* Set Certifications v2.1.0 build 5 ([`9813810`](https://github.com/wilsonborba/certifications/commit/98138105a7a6fa07a0f9247d7782343bfeeb7bab))
+- *(gitflow)* Integrate reviewed v2 workspace and native delivery corrections ([`a360165`](https://github.com/wilsonborba/certifications/commit/a360165454c07259f8de56483704f284e1071399))
+- *(gitflow)* Promote Certifications corrective delivery to development ([`5f225d3`](https://github.com/wilsonborba/certifications/commit/5f225d30bb83d39a8c198bc2d52bcbb1e9c41491))
+- *(release)* Prepare Certifications v2.1.0 ([`b7b00fe`](https://github.com/wilsonborba/certifications/commit/b7b00febb5168b0ee60492058fa92fce8f773ea0))
+- *(gitflow)* Integrate reviewed routing and final regression corrections ([`58c2f38`](https://github.com/wilsonborba/certifications/commit/58c2f38723edc946b50406e69ff9d87ad254a1c8))
+- *(gitflow)* Promote final routing and verification corrections ([`f88239b`](https://github.com/wilsonborba/certifications/commit/f88239b2fa551807c40d930cbf4e66cb33005a03))
+- *(release)* Synchronize final reviewed v2.1.0 candidate ([`4de1d1e`](https://github.com/wilsonborba/certifications/commit/4de1d1e505c57aa791a3e5e25cad6acca0af88a7))
 ## [2.0.0] - 2026-12-12
 
 ### 🚀 Features
@@ -221,6 +248,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - *(gitflow)* Integrate authoritative chart fields (#67) ([`5248845`](https://github.com/wilsonborba/certifications/commit/52488452f9d0fd8925eb1ed9d860b73ac926d2f0))
 - *(gitflow)* Integrate browser-verified brand logo (#66) ([`0d40f30`](https://github.com/wilsonborba/certifications/commit/0d40f307cf00010645a5cd6e51ba618cb710aff3))
 - *(gitflow)* Promote verified chart and browser fixes ([`46011c5`](https://github.com/wilsonborba/certifications/commit/46011c5cf67ff6492ec13185554e620297082fd0))
+- *(release)* Prepare Certifications v2.0.0 ([`2ea345f`](https://github.com/wilsonborba/certifications/commit/2ea345f62d384c61ef4a944e3d897d774221942a))
+- *(release)* Promote Certifications v2.0.0 to main ([`beb931d`](https://github.com/wilsonborba/certifications/commit/beb931d5eb58742cdae72b4d386e8ee5cac08664))
 ## [1.0.1] - 2026-12-09
 
 ### 🚀 Features
