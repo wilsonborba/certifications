@@ -1,3 +1,5 @@
+import 'package:certifications/domain/models/generation.dart';
+
 /// Source record returned by Certifications API `/studies/{id}`.
 class StudySource {
   StudySource.fromJson(Map<String, dynamic> json)
@@ -193,6 +195,13 @@ class Study {
   String get status => _study['status'] as String? ?? 'unknown';
   String get sourceOrigin => _study['source_origin'] as String? ?? '';
   String get quizId => _study['quiz_id'] as String? ?? '';
+  String? get launchIntent => _study['launch_intent'] as String?;
+  GenerationJob? get latestGeneration {
+    final value = _study['latest_generation'];
+    return value is Map
+        ? GenerationJob.fromJson(value.cast<String, dynamic>())
+        : null;
+  }
 
   /// Detail-only source totals. List summaries omit source bytes, so zero is
   /// only a display total when [hasSourceByteTotals] is true.
