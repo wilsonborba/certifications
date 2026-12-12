@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Isolated normal-user install, repeat, integrity and archive-safety checks."""
+import hashlib
+import io
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tarfile
+import tempfile
+import unittest
+
+ROOT=Path(__file__).resolve().parents[1]
+META='https://api.asodya.com/apps/certifications/v1/downloads/linux-x64'
+BYTES=META+'/tar.gz'
+
+@unittest.skipIf(os.geteuid()==0,'Run the installer tests as an ordinary user.')
+class InstallerTest(unittest.TestCase):
+ def setUp(self):
+  cache=ROOT/'.cache';cache.mkdir(exist_ok=True)
+  self.temp=tempfile.TemporaryDirectory(prefix='installer-qa-',dir=cache)
+  self.root=Path(self.temp.name);self.shims=self.root/'bin';self.shims.mkdir()
+  self.env={**os.environ,'XDG_DATA_HOME':str(self.root/'data with spaces'),
+   'XDG_BIN_HOME':str(self.root/'user bin'),'XDG_CACHE_HOME':str(self.root/'cache'),
+   'PATH':str(self.shims)+os.pathsep+os.environ['PATH'],'CERT_INSTALL_FIXTURE':str(self.root)}
+  self.archive=self.root/'release.tar.gz';self.metadata=self.root/'metadata.json'
+  shim=self.shims/'curl';shim.write_text('''#!/usr/bin/env python3
+import os,pathlib,shutil,sys
+args=sys.argv[1:];root=pathlib.Path(os.environ['CERT_INSTALL_FIXTURE'])
+assert args[args.index('--proto')+1]=='=https'
+assert args[args.index('--proto-redir')+1]=='=https'
+url=args[-1];output=args[args.index('--output')+1]
+with (root/'requests.log').open('a') as log:log.write(url+'\\n')
+if url=='''+repr(META)+''':source=root/'metadata.json'
+elif url=='''+repr(BYTES)+''':source=root/'release.tar.gz'
+else:raise SystemExit('Unexpected download URL')
+shutil.copyfile(source,output)
+''');shim.chmod(0o755)
+  self.make_archive();self.set_metadata()
+ def tearDown(self):self.temp.cleanup()
+ def make_archive(self,extra=None):
+  with tarfile.open(self.archive,'w:gz') as tar:
+   files={'certifications/certifications':b'#!/bin/sh\nexit 0\n',
+    'certifications/icon.png':b'private fixture icon',
+    'certifications/install.sh':(ROOT/'scripts/install_linux.sh').read_bytes()}
+   for name,data in files.items():
+    entry=tarfile.TarInfo(name);entry.size=len(data);entry.mode=0o755 if not name.endswith('.png') else 0o644;tar.addfile(entry,io.BytesIO(data))
+   if extra:
+    entry=tarfile.TarInfo(extra)
+    if extra.endswith('link'):entry.type=tarfile.SYMTYPE;entry.linkname='/etc/passwd';tar.addfile(entry)
+    else:entry.size=1;tar.addfile(entry,io.BytesIO(b'x'))
+ def set_metadata(self,**changes):
+  m={'version':'2.1.0','build_number':5,'sha256':hashlib.sha256(self.archive.read_bytes()).hexdigest(),
+   'size_bytes':self.archive.stat().st_size,'filename':'certifications-linux-x64.tar.gz',
+   'download_url':'/apps/certifications/v1/downloads/linux-x64/tar.gz'}
+  m.update(changes);self.metadata.write_text(json.dumps(m))
+ def run_installer(self):return subprocess.run(['bash',str(ROOT/'web/install.sh')],env=self.env,text=True,capture_output=True,timeout=30)
+ def test_clean_and_repeat_install_preserve_user_data_and_remove_old_bundle(self):
+  first=self.run_installer();self.assertEqual(first.returncode,0,first.stderr)
+  app=Path(self.env['XDG_DATA_HOME'])/'certifications/app';self.assertTrue((app/'certifications').is_file())
+  launcher=Path(self.env['XDG_BIN_HOME'])/'certifications';self.assertTrue(launcher.is_symlink())
+  user_data=app.parent/'saved-study.json';user_data.write_text('private fixture saved study')
+  (app/'obsolete-library').write_text('stale release file')
+  second=self.run_installer();self.assertEqual(second.returncode,0,second.stderr)
+  self.assertFalse((app/'obsolete-library').exists());self.assertEqual(user_data.read_text(),'private fixture saved study')
+  desktop=Path(self.env['XDG_DATA_HOME'])/'applications/com.asodya.certifications.desktop'
+  self.assertIn('Name=Certifications',desktop.read_text())
+  if shutil.which('desktop-file-validate'):
+   check=subprocess.run(['desktop-file-validate',str(desktop)],capture_output=True,text=True)
+   self.assertEqual(check.returncode,0,check.stderr+check.stdout)
+  self.assertEqual((self.root/'requests.log').read_text().splitlines(),[META,BYTES,META,BYTES])
+ def test_size_and_checksum_mismatch_install_nothing(self):
+  for changes in [{'size_bytes':self.archive.stat().st_size+1},{'sha256':'0'*64}]:
+   self.set_metadata(**changes);result=self.run_installer();self.assertNotEqual(result.returncode,0)
+   self.assertFalse((Path(self.env['XDG_DATA_HOME'])/'certifications/app').exists())
+ def test_untrusted_metadata_cannot_choose_a_download_or_execute(self):
+  for changes in [{'download_url':'https://untrusted.invalid/package'}, {'size_bytes':True}, {'version':'2.1.0; echo unsafe'}]:
+   self.set_metadata(**changes);result=self.run_installer();self.assertNotEqual(result.returncode,0)
+   self.assertFalse((Path(self.env['XDG_DATA_HOME'])/'certifications/app').exists())
+ def test_traversal_links_and_duplicate_paths_rejected_before_installer(self):
+  for name in ['certifications/../../escape','certifications/escape-link','certifications/certifications']:
+   self.make_archive(name);self.set_metadata();result=self.run_installer();self.assertNotEqual(result.returncode,0)
+   self.assertFalse((Path(self.env['XDG_DATA_HOME'])/'certifications/app').exists())
+   self.assertFalse((self.root/'escape').exists())
+ def test_existing_unrelated_launcher_is_not_overwritten(self):
+  target=Path(self.env['XDG_BIN_HOME']);target.mkdir();launcher=target/'certifications';launcher.write_text('unrelated file')
+  result=self.run_installer();self.assertNotEqual(result.returncode,0);self.assertEqual(launcher.read_text(),'unrelated file')
+if __name__=='__main__':unittest.main(verbosity=2)
