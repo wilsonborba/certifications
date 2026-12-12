@@ -1,8 +1,23 @@
+import 'package:certifications/core/routes.dart';
 import 'package:certifications/dal/local/local_source_adapter.dart';
 import 'package:certifications/domain/services/pending_intent_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('redeemed gateway target resumes the owner-authorized study route', () {
+    final route = CertificationsRoute.parse(
+      Uri.parse('https://certifications.example/studies/prepared-study-123'),
+    );
+    expect(route.screen, CertificationsScreen.studyDetail);
+    expect(route.id, 'prepared-study-123');
+    expect(route.requiresAuth, isTrue);
+    expect(route.routeTemplate, '/v1/studies/:study_id');
+    expect(
+      CertificationsRoute.parse(Uri.parse('/studies/invalid%2Fstudy')).screen,
+      CertificationsScreen.landing,
+    );
+  });
+
   final storage = LocalSourceAdapter(
     namespace: 'certifications.pending_intent',
   );

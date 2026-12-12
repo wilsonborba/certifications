@@ -68,6 +68,19 @@ class CertificationsRoute {
       );
     }
 
+    // The gateway's redeemed Annotations handoff targets this public path.
+    // It carries only an identifier; the study API still checks ownership.
+    if (segs.length == 2 &&
+        segs[0] == 'studies' &&
+        RegExp(r'^[A-Za-z0-9_-]{1,128}$').hasMatch(segs[1])) {
+      return CertificationsRoute(
+        screen: CertificationsScreen.studyDetail,
+        routeTemplate: '/v1/studies/:study_id',
+        id: segs[1],
+        queryParameters: qp,
+      );
+    }
+
     if (segs.length == 1 && segs[0] == 'sync') {
       return CertificationsRoute(
         screen: CertificationsScreen.syncAuth,
