@@ -1,3 +1,5 @@
+import 'package:certifications/domain/models/attempt_visual.dart';
+
 /// Owner-scoped attempt data returned by the Certifications taking API.
 /// This projection deliberately has no answer key, explanation, or citation.
 class AttemptView {
@@ -44,6 +46,7 @@ class AttemptQuestion {
     required this.prompt,
     required this.alternatives,
     this.selectedOptionId,
+    this.visuals = const [],
   });
 
   final String questionId;
@@ -53,6 +56,7 @@ class AttemptQuestion {
   final String prompt;
   final List<dynamic> alternatives;
   final String? selectedOptionId;
+  final List<AttemptVisualReference> visuals;
 
   factory AttemptQuestion.fromJson(Map<String, dynamic> json) =>
       AttemptQuestion(
@@ -63,6 +67,7 @@ class AttemptQuestion {
         prompt: json['prompt'] as String,
         alternatives: json['alternatives'] as List<dynamic>,
         selectedOptionId: json['selected_option_id'] as String?,
+        visuals: AttemptVisualReference.parse(json['visuals']),
       );
 }
 
