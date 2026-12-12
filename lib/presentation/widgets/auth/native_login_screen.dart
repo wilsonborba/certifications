@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/domain/services/native_auth_service.dart';
 import 'package:certifications/core/utils/my_nagivation.dart';
 import 'package:certifications/presentation/widgets/auth/desktop_sync_auth.dart';
@@ -24,15 +25,11 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
       if (ready) {
         NavigationService.pushReplacement(const DesktopSyncAuth());
       } else {
-        setState(
-          () => _notice = 'Finish signing in in your browser, then try again.',
-        );
+        setState(() => _notice = 'nativeNotFinished');
       }
     } catch (_) {
       if (mounted) {
-        setState(
-          () => _notice = 'Could not finish sign in. Start again or try again.',
-        );
+        setState(() => _notice = 'nativeFailed');
       }
     } finally {
       if (mounted) setState(() => _busy = false);
@@ -41,7 +38,7 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Sign in')),
+    appBar: AppBar(title: Text(context.tr('nativeTitle'))),
     body: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 440),
@@ -53,38 +50,45 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
               const Icon(Icons.open_in_browser, size: 48),
               const SizedBox(height: 20),
               Text(
-                'Finish signing in in your browser',
+                context.tr('nativeHeading'),
                 style: Theme.of(context).textTheme.headlineSmall,
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 12),
-              const Text(
-                'Compare the match code shown here with your browser. Return after you approve the sign in.',
+              Text(
+                context.tr('nativeInstructions'),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
-              Text('Match code: ${NativeAuthService.instance.matchCode}'),
+              Text(
+                context.trParams('nativeMatchCode', {
+                  'code': NativeAuthService.instance.matchCode,
+                }),
+              ),
               const SizedBox(height: 12),
               FilledButton(
                 onPressed: _busy ? null : _finish,
-                child: Text(_busy ? 'Checking…' : 'Finish sign in'),
+                child: Text(
+                  context.tr(_busy ? 'nativeChecking' : 'nativeFinish'),
+                ),
               ),
               TextButton(
                 onPressed: _busy
                     ? null
                     : () async {
                         await NativeAuthService.instance.clear();
-                        if (mounted)
+                        if (mounted) {
                           NavigationService.pushReplacement(
                             const DesktopSyncAuth(),
                           );
+                        }
                       },
-                child: const Text('Start again'),
+                child: Text(context.tr('nativeRestart')),
               ),
               if (_notice != null)
                 Padding(
                   padding: const EdgeInsets.only(top: 16),
-                  child: Text(_notice!),
+                  child: Text(context.tr(_notice!)),
                 ),
             ],
           ),
