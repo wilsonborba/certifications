@@ -77,7 +77,10 @@ class LinuxAppUpdater extends ChangeNotifier {
   }
 
   Future<void> install() async {
-    if (!supported || busy || error != null || (!available && !restartRequired)) {
+    if (!supported ||
+        busy ||
+        error != null ||
+        (!available && !restartRequired)) {
       return;
     }
     busy = true;
