@@ -13,16 +13,23 @@ class SessionService extends ChangeNotifier {
   SessionStatus status = SessionStatus.loading;
   String? email;
   Future<SessionStatus>? _pending;
+  int _epoch = 0;
 
-  Future<SessionStatus> refresh() => _pending ??= _read().whenComplete(() {
-    _pending = null;
-  });
+  Future<SessionStatus> refresh() {
+    if (_pending != null) return _pending!;
+    late final Future<SessionStatus> request;
+    request = _read(_epoch).whenComplete(() {
+      if (identical(_pending, request)) _pending = null;
+    });
+    return _pending = request;
+  }
 
-  Future<SessionStatus> _read() async {
+  Future<SessionStatus> _read(int epoch) async {
     try {
       final response = await _adapter.get(
         Uri.parse('${app_settings.ASODYA_API_URL}/user/info/v1/'),
       );
+      if (epoch != _epoch) return status;
       if (response.statusCode == 401 || response.statusCode == 403) {
         clear();
         return status;
@@ -37,6 +44,7 @@ class SessionService extends ChangeNotifier {
       email = address;
       status = SessionStatus.authenticated;
     } catch (_) {
+      if (epoch != _epoch) return status;
       email = null;
       status = SessionStatus.unavailable;
     }
@@ -45,6 +53,8 @@ class SessionService extends ChangeNotifier {
   }
 
   void clear() {
+    _epoch++;
+    _pending = null;
     email = null;
     status = SessionStatus.anonymous;
     notifyListeners();
