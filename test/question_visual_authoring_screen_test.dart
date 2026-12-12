@@ -40,6 +40,24 @@ AuthoringQuestion _question({List<QuestionVisual> visuals = const []}) =>
       ],
     });
 
+AuthoringQuestionPreview _previewOf(AuthoringQuestion q) =>
+    AuthoringQuestionPreview.fromJson({
+      'id': q.id,
+      'version_id': q.versionId,
+      'version_num': q.versionNumber,
+      'language': q.language,
+      'origin': q.origin,
+      'source_scope': q.sourceScope,
+      'prompt': q.prompt,
+      'alternatives': [
+        for (final a in q.alternatives) {'id': a.id, 'text': a.text},
+      ],
+      'visuals': [
+        for (final v in q.visuals)
+          {'id': v.id, 'mime_type': v.mimeType, 'created_at': v.createdAt},
+      ],
+    });
+
 class _FakeAuthoring extends QuestionAuthoringService {
   _FakeAuthoring()
     : super(
@@ -65,13 +83,30 @@ class _FakeAuthoring extends QuestionAuthoringService {
   final List<String> uploadedJobIds = [];
   final List<List<int>> uploadedPngAttempts = [];
 
+  int editReads = 0;
+  int previewReads = 0;
+  @override
+  Future<List<AuthoringQuestionPreview>> listPreview(String studyId) async {
+    previewReads++;
+    return questions.map(_previewOf).toList(growable: false);
+  }
+
+  @override
+  Future<AuthoringQuestion> getForEdit(
+    String studyId,
+    String questionId,
+  ) async {
+    editReads++;
+    return questions.firstWhere((q) => q.id == questionId);
+  }
+
   @override
   Future<List<AuthoringQuestion>> list(String studyId) async => questions;
 
   @override
   Future<PreparedQuestionVisualJob> prepareVisualJob({
     required String studyId,
-    required AuthoringQuestion question,
+    required QuestionRevision question,
     required String templateId,
     required int templateVersion,
     required Map<String, List<String>> mapping,
@@ -131,7 +166,7 @@ class _FakeAuthoring extends QuestionAuthoringService {
   @override
   Future<QuestionVisual> uploadVisual({
     required String studyId,
-    required AuthoringQuestion question,
+    required QuestionRevision question,
     required PreparedQuestionVisualJob job,
     required List<int> pngBytes,
   }) async {
@@ -363,6 +398,7 @@ void main() {
     await tester.pump();
     await tester.pumpAndSettle();
 
+    expect(authoring.editReads, 0);
     expect(authoring.prepareCalls, 1);
     expect(authoring.uploadCalls, 1);
     expect(authoring.preparedArguments, {
@@ -503,6 +539,7 @@ void main() {
       find.text('Could not save this visual. Nothing was confirmed as saved.'),
       findsOneWidget,
     );
+    expect(authoring.editReads, 0);
     expect(authoring.prepareCalls, 1);
     expect(authoring.uploadCalls, 1);
     expect(authoring.questions.single.visuals, hasLength(1));
@@ -511,6 +548,7 @@ void main() {
     await tester.pump();
     await tester.pumpAndSettle();
 
+    expect(authoring.editReads, 0);
     expect(authoring.prepareCalls, 1);
     expect(authoring.uploadCalls, 2);
     expect(authoring.uploadedJobIds, ['render-job-9', 'render-job-9']);
