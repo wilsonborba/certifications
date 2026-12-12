@@ -14,6 +14,7 @@ import 'package:certifications/presentation/widgets/auth/on_sync_auth.dart';
 import 'package:certifications/presentation/widgets/certificates/certificate_verification_screen.dart';
 import 'package:certifications/presentation/widgets/plans/on_plans.dart';
 import 'package:certifications/presentation/widgets/quiz/on_shared_quiz.dart';
+import 'package:certifications/presentation/widgets/quiz_wizard/study_questions_entry.dart';
 import 'package:certifications/presentation/widgets/generation_progress_screen.dart';
 import 'package:certifications/presentation/widgets/quiz/attempt_screen.dart';
 import 'package:certifications/presentation/widgets/quiz/attempt_start_screen.dart';
@@ -146,6 +147,15 @@ class _AppState extends State<App> {
               builder: (_) => SessionGate(preparedStudyId: preparedStudyId),
             );
           }
+        }
+        if (route.screen == CertificationsScreen.studyQuestions &&
+            route.id != null) {
+          return MaterialPageRoute(
+            settings: RouteSettings(name: route.routeTemplate),
+            builder: (_) => SessionGate(
+              authenticatedChild: StudyQuestionsEntry(studyId: route.id!),
+            ),
+          );
         }
         if (route.screen == CertificationsScreen.studyDetail &&
             route.id != null) {
