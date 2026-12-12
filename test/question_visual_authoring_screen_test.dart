@@ -76,7 +76,7 @@ class _FakeAuthoring extends QuestionAuthoringService {
     required int templateVersion,
     required Map<String, List<String>> mapping,
     required Map<String, dynamic> config,
-    required List<Map<String, dynamic>> rows,
+    required ReportRenderSource source,
   }) async {
     prepareCalls++;
     preparedArguments = {
@@ -87,7 +87,7 @@ class _FakeAuthoring extends QuestionAuthoringService {
       'templateVersion': templateVersion,
       'mapping': mapping,
       'config': config,
-      'rows': rows,
+      'source': source.toJson(),
     };
     return const PreparedQuestionVisualJob(
       questionId: 'question-1',
@@ -99,6 +99,15 @@ class _FakeAuthoring extends QuestionAuthoringService {
       height: 480,
       scale: 2,
       expiresAt: 1760000900,
+      rows: [
+        {'month': 'Jan', 'count': 20},
+        {'month': 'Feb', 'count': 50},
+      ],
+      mapping: {
+        'x': ['month'],
+        'y': ['count'],
+      },
+      config: {'title': 'Server monthly counts'},
     );
   }
 
@@ -316,7 +325,19 @@ void main() {
     expect(find.text('Save visual to question'), findsOneWidget);
     await tester.tap(find.text('Save visual to question'));
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    final serverChart = tester.widget<reports.VerticalBarChart>(
+      find.byType(reports.VerticalBarChart),
+    );
+    expect(serverChart.page.rows, [
+      {'month': 'Jan', 'count': 20},
+      {'month': 'Feb', 'count': 50},
+    ]);
     await tester.pump(const Duration(seconds: 2));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 500)),
+    );
+    await tester.pump();
     await tester.pumpAndSettle();
 
     expect(authoring.prepareCalls, 1);
@@ -332,10 +353,12 @@ void main() {
         'y': ['count'],
       },
       'config': {'title': 'Monthly counts'},
-      'rows': [
-        {'month': 'Jan', 'count': 2},
-        {'month': 'Feb', 'count': 5},
-      ],
+      'source': {
+        'project': 'project-a',
+        'report': 'report-a',
+        'dataset': 'counts',
+        'lang': 'en',
+      },
     });
     expect(authoring.uploadedPng, isNotNull);
     expect(authoring.uploadedPng!.take(8), [137, 80, 78, 71, 13, 10, 26, 10]);
@@ -448,6 +471,10 @@ void main() {
     await tester.tap(find.text('Save visual to question'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 2));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 500)),
+    );
+    await tester.pump();
     await tester.pumpAndSettle();
     expect(
       find.text('Could not save this visual. Nothing was confirmed as saved.'),

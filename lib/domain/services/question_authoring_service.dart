@@ -126,7 +126,7 @@ class QuestionAuthoringService {
     required int templateVersion,
     required Map<String, List<String>> mapping,
     required Map<String, dynamic> config,
-    required List<Map<String, dynamic>> rows,
+    required ReportRenderSource source,
   }) async {
     final prepared = PreparedQuestionVisualJob.fromJson(
       _decode(
@@ -135,7 +135,7 @@ class QuestionAuthoringService {
           'template_version': templateVersion,
           'mapping': mapping,
           'config': config,
-          'rows': rows,
+          'source': source.toJson(),
           'width': 800,
           'height': 480,
           'scale': 2,
