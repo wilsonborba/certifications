@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [unreleased]
+
+### 🚀 Features
+
+- *(handoff)* Receive owned native study links safely (#24) ([`dd40c75`](https://github.com/wilsonborba/certifications/commit/dd40c7595e6b3e8cb22e37dc5ab9255ca4cfde45))
+
 ## [2.1.4] - 2026-12-12
 
 ### Navigation
