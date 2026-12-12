@@ -8,7 +8,7 @@ String getLocationHref() => 'https://certifications.asodya.com/';
 void redirectLocation(String url) {
   if (NativeAuthService.instance.pending &&
       Uri.parse(url).host == 'auth.asodya.com') {
-    NavigationService.push(const NativeLoginScreen());
+    NavigationService.go(NativeLoginScreen.route);
   }
   unawaited(launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication));
 }
