@@ -5,6 +5,8 @@ import 'package:certifications/domain/services/attempt_review_api_service.dart';
 import 'package:certifications/domain/services/certificate_verification_api_service.dart';
 import 'package:certifications/presentation/widgets/attempt_review_screens.dart';
 import 'package:flutter/material.dart';
+import 'package:certifications/core/utils/my_nagivation.dart';
+import 'package:certifications/presentation/widgets/certificates/certificate_verification_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
@@ -124,7 +126,11 @@ class _CertificateApi extends CertificateVerificationApiService {
   }
 }
 
-Widget _app(Widget child) => MaterialApp(
+Widget _app(
+  Widget child, {
+  CertificateVerificationApiService? certificateApi,
+}) => MaterialApp(
+  navigatorKey: NavigationService.navigatorKey,
   builder: (context, child) => MediaQuery(
     data: const MediaQueryData(size: Size(390, 844)),
     child: child!,
@@ -137,6 +143,11 @@ Widget _app(Widget child) => MaterialApp(
     DefaultMaterialLocalizations.delegate,
   ],
   supportedLocales: AppLocalizations.supportedLocales,
+  onGenerateRoute: (settings) => MaterialPageRoute(
+    settings: settings,
+    builder: (_) =>
+        CertificateVerificationScreen(code: 'CODE-1', service: certificateApi),
+  ),
   home: child,
 );
 
@@ -162,10 +173,10 @@ void main() {
       expect(resultsApi.requestedIds, ['attempt-actual']);
       expect(find.text('33.3%'), findsOneWidget);
       expect(
-        find.widgetWithText(FilledButton, 'Issue completion certificate'),
+        find.widgetWithText(FilledButton, 'Request certificate'),
         findsOneWidget,
       );
-      expect(certificateApi.identityCalls, 1);
+      expect(certificateApi.identityCalls, 0);
     },
   );
 
@@ -215,7 +226,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Issue completion certificate'), findsNothing);
+    expect(find.text('Request certificate'), findsNothing);
     expect(certificateApi.identityCalls, 0);
   });
 
@@ -231,12 +242,11 @@ void main() {
           api: resultsApi,
           certificateService: certificateApi,
         ),
+        certificateApi: certificateApi,
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.widgetWithText(FilledButton, 'Issue completion certificate'),
-    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Request certificate'));
     await tester.pumpAndSettle();
 
     expect(certificateApi.issueCalls, 1);
@@ -263,12 +273,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.widgetWithText(FilledButton, 'Issue completion certificate'),
-    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Request certificate'));
     await tester.pumpAndSettle();
     expect(
-      find.text('This attempt does not meet the certificate requirements.'),
+      find.text('Certificates are not available for private quizzes.'),
       findsOneWidget,
     );
     expect(find.text('Retry certificate issue'), findsNothing);
@@ -289,9 +297,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(
-      find.widgetWithText(FilledButton, 'Issue completion certificate'),
-    );
+    await tester.tap(find.widgetWithText(FilledButton, 'Request certificate'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Retry certificate issue'));
     await tester.pumpAndSettle();
