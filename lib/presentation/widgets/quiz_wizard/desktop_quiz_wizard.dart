@@ -14,6 +14,7 @@ class DesktopQuizWizard extends StatelessWidget {
     required this.onGenerate,
     required this.onInspectSources,
     required this.isInspectingSources,
+    this.onCancelInspection,
     this.inspectionStatus,
     this.uploadProgress,
     this.generateError,
@@ -25,6 +26,7 @@ class DesktopQuizWizard extends StatelessWidget {
   final VoidCallback onGenerate;
   final VoidCallback onInspectSources;
   final bool isInspectingSources;
+  final VoidCallback? onCancelInspection;
   final String? inspectionStatus;
   final double? uploadProgress;
 
@@ -35,9 +37,10 @@ class DesktopQuizWizard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
 
-    return Center(
+    return Align(
+      alignment: Alignment.topCenter,
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 960),
+        constraints: const BoxConstraints(maxWidth: 1100),
         child: AnimatedBuilder(
           animation: wizardData,
           builder: (context, _) {
@@ -47,9 +50,9 @@ class DesktopQuizWizard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   QuizTimelineStepper(wizardData: wizardData, isDesktop: true),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 16),
                   Container(
-                    padding: const EdgeInsets.all(32),
+                    padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: scheme.surface.withValues(alpha: 0.9),
                       borderRadius: BorderRadius.circular(24),
@@ -66,7 +69,7 @@ class DesktopQuizWizard extends StatelessWidget {
                     ),
                     child: _buildCurrentStepView(context),
                   ),
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 12),
                   _buildNavigationFooter(context),
                 ],
               ),
@@ -96,6 +99,7 @@ class DesktopQuizWizard extends StatelessWidget {
           onGenerate: onGenerate,
           onInspectSources: onInspectSources,
           isInspectingSources: isInspectingSources,
+          onCancelInspection: onCancelInspection,
           inspectionStatus: inspectionStatus,
           uploadProgress: uploadProgress,
           generateError: generateError,
