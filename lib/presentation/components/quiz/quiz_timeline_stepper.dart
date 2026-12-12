@@ -31,12 +31,12 @@ class QuizTimelineStepper extends StatelessWidget {
         vertical: 14,
       ),
       decoration: BoxDecoration(
-        color: scheme.surface.withOpacity(0.8),
+        color: scheme.surface.withValues(alpha: 0.8),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: scheme.outlineVariant.withOpacity(0.3)),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.3)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -63,7 +63,7 @@ class QuizTimelineStepper extends StatelessWidget {
                       decoration: BoxDecoration(
                         color: isPassed
                             ? scheme.primary
-                            : scheme.outlineVariant.withOpacity(0.4),
+                            : scheme.outlineVariant.withValues(alpha: 0.4),
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -98,17 +98,17 @@ class QuizTimelineStepper extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: isActive
-                          ? scheme.primary.withOpacity(0.15)
+                          ? scheme.primary.withValues(alpha: 0.15)
                           : isCompleted
-                              ? scheme.primary.withOpacity(0.08)
+                              ? scheme.primary.withValues(alpha: 0.08)
                               : Colors.transparent,
                       borderRadius: BorderRadius.circular(16),
                       border: Border.all(
                         color: isActive
                             ? scheme.primary
                             : isCompleted
-                                ? scheme.primary.withOpacity(0.4)
-                                : scheme.outlineVariant.withOpacity(0.3),
+                                ? scheme.primary.withValues(alpha: 0.4)
+                                : scheme.outlineVariant.withValues(alpha: 0.3),
                       ),
                     ),
                     child: Row(
@@ -124,8 +124,8 @@ class QuizTimelineStepper extends StatelessWidget {
                             color: isActive
                                 ? scheme.primary
                                 : isCompleted
-                                    ? scheme.primary.withOpacity(0.2)
-                                    : scheme.surfaceVariant,
+                                    ? scheme.primary.withValues(alpha: 0.2)
+                                    : scheme.surfaceContainerHighest,
                           ),
                           child: Center(
                             child: isCompleted
@@ -157,7 +157,7 @@ class QuizTimelineStepper extends StatelessWidget {
                                 fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
                                 color: isActive
                                     ? scheme.primary
-                                    : scheme.onSurface.withOpacity(0.8),
+                                    : scheme.onSurface.withValues(alpha: 0.8),
                               ),
                             ),
                           ),

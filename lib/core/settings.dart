@@ -13,11 +13,26 @@ class Settings {
 
   /// Non-secret frontend behavior belongs in settings, not in an environment
   /// file or compiler flag. Switch this only when preparing a production build.
-  static const bool _envDev = bool.fromEnvironment('DEVELOPMENT_MODE', defaultValue: false);
+  static const bool _envDev = bool.fromEnvironment(
+    'DEVELOPMENT_MODE',
+    defaultValue: false,
+  );
   final bool developmentMode = _envDev;
 
   /// Build / deployment timestamp displayed in footers and info views
-  static const String buildVersion = String.fromEnvironment('BUILD_TIMESTAMP', defaultValue: '2026-09-08 13:36 +07');
+  static const String buildVersion = String.fromEnvironment(
+    'BUILD_TIMESTAMP',
+    defaultValue: 'development',
+  );
+
+  /// Build name, such as `1.0.0`, set by the build script.
+  static const String buildName = String.fromEnvironment(
+    'BUILD_NAME',
+    defaultValue: '2.0.0',
+  );
+
+  /// The build label of the footer, as Annotations shows it.
+  static String get buildLabel => '$buildName ($buildVersion)';
 
   // ASODYA URLS
 
@@ -36,15 +51,24 @@ class Settings {
 
   final String imgsPath = "lib/presentation/assets/img/";
 
+  String get currentAppUrl {
+    if (!developmentMode) {
+      return "https://certifications.$ASODYA_MAIN_DOMAIN";
+    }
+    final base = Uri.base;
+    if (base.hasScheme && base.hasAuthority) {
+      return base.replace(path: '', query: '', fragment: '').toString();
+    }
+    return "http://192.168.1.103:8102";
+  }
+
   Map<String, dynamic> get applicationInfo => ApplicationInfo(
     name: "Certifications",
     description:
         "Certifications is a secure and user-friendly platform for getting certifications.",
     logoImageUrl:
         "https://res.cloudinary.com/dhncdmb2t/image/upload/v1761907623/temp_logo_tw3grt.png",
-    urlApp: developmentMode
-        ? "http://192.168.1.103:8102"
-        : "https://certifications.asodya.com",
+    urlApp: currentAppUrl,
     twoFaAuth: false,
     primaryColor: "#3498db",
     secondaryColor: "#2ecc71",
@@ -52,8 +76,6 @@ class Settings {
     quartaryColor: null,
     createdAt: DateTime.now().toIso8601String(),
   ).toJson();
-
-  final int userTotalStorageBytes = 500 * 1024 * 1024; // 500 MB
 
   static final Settings _instance = Settings._internal();
 

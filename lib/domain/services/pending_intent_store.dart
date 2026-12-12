@@ -26,11 +26,14 @@ class PendingQuizIntent {
     if (json == null) return null;
     final shareToken = json['share_token'] as String?;
     final quizId = json['quiz_id'] as String?;
-    if ((shareToken == null || shareToken.isEmpty) && (quizId == null || quizId.isEmpty)) {
+    if ((shareToken == null || shareToken.isEmpty) &&
+        (quizId == null || quizId.isEmpty)) {
       return null;
     }
     return PendingQuizIntent(
-      shareToken: (shareToken != null && shareToken.isNotEmpty) ? shareToken : null,
+      shareToken: (shareToken != null && shareToken.isNotEmpty)
+          ? shareToken
+          : null,
       quizId: (quizId != null && quizId.isNotEmpty) ? quizId : null,
       quizTitle: json['quiz_title'] as String?,
     );
@@ -45,9 +48,36 @@ class PendingIntentStore {
   PendingIntentStore._();
   static final PendingIntentStore instance = PendingIntentStore._();
 
-  final LocalSourceAdapter _storage =
-      LocalSourceAdapter(namespace: 'certifications.pending_intent');
+  final LocalSourceAdapter _storage = LocalSourceAdapter(
+    namespace: 'certifications.pending_intent',
+  );
   static const _key = 'quiz_intent';
+  static const _preparedKey = 'prepared_study';
+  static const _preparedTtl = Duration(minutes: 30);
+
+  /// Stores only the study identifier. The API rechecks access after login.
+  Future<void> savePreparedStudyIntent(String studyId) async {
+    if (!RegExp(r'^[A-Za-z0-9_-]{1,128}$').hasMatch(studyId)) return;
+    await _storage.upsert(_preparedKey, {
+      'id': studyId,
+      'expires_at': DateTime.now().add(_preparedTtl).millisecondsSinceEpoch,
+    });
+  }
+
+  Future<String?> consumePreparedStudyIntent() async {
+    final raw = await _storage.read<Map<String, dynamic>>(_preparedKey);
+    if (raw == null) return null;
+    await _storage.delete(_preparedKey);
+    final id = raw['id'];
+    final expiresAt = raw['expires_at'];
+    if (id is! String ||
+        !RegExp(r'^[A-Za-z0-9_-]{1,128}$').hasMatch(id) ||
+        expiresAt is! int ||
+        expiresAt <= DateTime.now().millisecondsSinceEpoch) {
+      return null;
+    }
+    return id;
+  }
 
   Future<void> saveQuizIntent(PendingQuizIntent intent) async {
     await _storage.upsert(_key, intent.toJson());
