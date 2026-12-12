@@ -304,8 +304,9 @@ class _QuestionSessionState extends State<QuestionSession> {
               ],
             );
           }
-          if (snapshot.hasError || (snapshot.data?.isEmpty ?? true))
+          if (snapshot.hasError || (snapshot.data?.isEmpty ?? true)) {
             return Center(child: Text(context.tr('errorGeneric')));
+          }
           final questions = snapshot.data!;
           final question = questions[index];
           final selected = _answers[question.id];
