@@ -408,6 +408,54 @@ class AppLocalizations {
       'publicQuestionNoResults': 'No public questions found.',
       'publicQuestionPrivacyNotice':
           'Public previews do not include answers, explanations, citations, or source content.',
+      'reportsVisualDenied':
+          'You cannot access these Reports with this session.',
+      'reportsVisualSearchProjects': 'Search projects',
+      'reportsVisualSearchReports': 'Search reports',
+      'reportsVisualClear': 'Clear search',
+      'reportsVisualTier': 'Data',
+      'reportsVisualAllTiers': 'All data',
+      'reportsVisualTier_sample': 'Sample data',
+      'reportsVisualTier_hybrid': 'Mixed data',
+      'reportsVisualTier_real': 'Real data',
+      'reportsVisualReportCount': '{count} reports',
+      'reportsVisualNoProjects': 'No matching projects.',
+      'reportsVisualMoreProjects': 'Load more projects',
+      'reportsVisualRestricted':
+          'Restricted data; access and publication are checked.',
+      'reportsVisualReadable': 'Available to view',
+      'reportsVisualNoMatches':
+          'No matching reports. Change the search or data filter.',
+      'reportsVisualPrevious': 'Previous page',
+      'reportsVisualNext': 'Next page',
+      'reportsVisualPage': 'Page {page} · {total} reports',
+      'reportsVisualFilters': 'Filter the selected data',
+      'reportsVisualAllValues': 'All values',
+      'reportsVisual_from': 'From',
+      'reportsVisual_to': 'To',
+      'reportsVisualApplyFilters': 'Apply filters',
+      'reportsVisualChooseReport':
+          'Choose a project and report to preview its data.',
+      'reportsVisualRows': '{shown} of {total} rows loaded',
+      'reportsVisualTemplate': 'Chart, card or table',
+      'reportsVisualNoTemplates':
+          'No published templates are available for this project.',
+      'reportsVisualMapping': 'Choose the fields for the visual',
+      'reportsVisualSlotCount': 'Choose {min}–{max} fields',
+      'reportsVisualApplyFirst': 'Apply the changed filters before saving.',
+      'reportsVisualNoRows': 'No data matches these filters.',
+      'reportsVisualTableLimit':
+          'The complete table must fit the image (up to 8 rows and 4 columns). Narrow its filters or selected fields, or choose a chart.',
+      'reportsVisualCompleteMapping':
+          'Choose a supported template and complete its required field selections.',
+      'reportsVisualImageLimit':
+          'This visual does not fit the fixed image. Narrow its filters or choose another layout.',
+      'reportsVisualPreview': 'Preview of the selected Reports visual',
+      'reportsVisualSnapshotNotice':
+          'Save attaches this dataset as a study source and stores a fixed image. Later report changes do not change an active assessment.',
+      'reportsVisualChangeReport': 'Change report',
+      'reportsVisualSourceChanged':
+          'The source changed. Refresh its preview before saving again.',
       'questionVisualTitle': 'Question visual',
       'questionVisualUnavailable':
           'This dataset has no readable rows and matching published visual template.',
@@ -1205,6 +1253,55 @@ class AppLocalizations {
       'publicQuestionNoResults': 'Nenhuma pergunta pública encontrada.',
       'publicQuestionPrivacyNotice':
           'As prévias públicas não incluem respostas, explicações, citações ou conteúdo das fontes.',
+      'reportsVisualDenied':
+          'Você não tem acesso a estes relatórios nesta sessão.',
+      'reportsVisualSearchProjects': 'Buscar projetos',
+      'reportsVisualSearchReports': 'Buscar relatórios',
+      'reportsVisualClear': 'Limpar busca',
+      'reportsVisualTier': 'Dados',
+      'reportsVisualAllTiers': 'Todos os dados',
+      'reportsVisualTier_sample': 'Dados de exemplo',
+      'reportsVisualTier_hybrid': 'Dados mistos',
+      'reportsVisualTier_real': 'Dados reais',
+      'reportsVisualReportCount': '{count} relatórios',
+      'reportsVisualNoProjects': 'Nenhum projeto encontrado.',
+      'reportsVisualMoreProjects': 'Carregar mais projetos',
+      'reportsVisualRestricted':
+          'Dados restritos; acesso e publicação são verificados.',
+      'reportsVisualReadable': 'Disponível para visualizar',
+      'reportsVisualNoMatches':
+          'Nenhum relatório encontrado. Altere a busca ou o filtro de dados.',
+      'reportsVisualPrevious': 'Página anterior',
+      'reportsVisualNext': 'Próxima página',
+      'reportsVisualPage': 'Página {page} · {total} relatórios',
+      'reportsVisualFilters': 'Filtrar os dados selecionados',
+      'reportsVisualAllValues': 'Todos os valores',
+      'reportsVisual_from': 'De',
+      'reportsVisual_to': 'Até',
+      'reportsVisualApplyFilters': 'Aplicar filtros',
+      'reportsVisualChooseReport':
+          'Escolha um projeto e um relatório para visualizar os dados.',
+      'reportsVisualRows': '{shown} de {total} linhas carregadas',
+      'reportsVisualTemplate': 'Gráfico, cartão ou tabela',
+      'reportsVisualNoTemplates':
+          'Nenhum modelo publicado está disponível para este projeto.',
+      'reportsVisualMapping': 'Escolha os campos do visual',
+      'reportsVisualSlotCount': 'Escolha {min}–{max} campos',
+      'reportsVisualApplyFirst':
+          'Aplique os filtros alterados antes de salvar.',
+      'reportsVisualNoRows': 'Nenhum dado corresponde a estes filtros.',
+      'reportsVisualTableLimit':
+          'A tabela completa deve caber na imagem (até 8 linhas e 4 colunas). Restrinja os filtros ou campos, ou escolha um gráfico.',
+      'reportsVisualCompleteMapping':
+          'Escolha um modelo compatível e selecione os campos obrigatórios.',
+      'reportsVisualImageLimit':
+          'Este visual não cabe na imagem fixa. Restrinja os filtros ou escolha outro formato.',
+      'reportsVisualPreview': 'Prévia do visual selecionado do Reports',
+      'reportsVisualSnapshotNotice':
+          'Salvar anexa este conjunto como fonte do estudo e armazena uma imagem fixa. Alterações posteriores no relatório não mudam uma avaliação ativa.',
+      'reportsVisualChangeReport': 'Trocar relatório',
+      'reportsVisualSourceChanged':
+          'A fonte mudou. Atualize a prévia antes de salvar novamente.',
       'questionVisualTitle': 'Visual da pergunta',
       'questionVisualUnavailable':
           'Este conjunto não tem linhas legíveis e um modelo visual publicado compatível.',
@@ -1985,6 +2082,51 @@ class AppLocalizations {
       'publicQuestionNoResults': 'ไม่พบคำถามสาธารณะ',
       'publicQuestionPrivacyNotice':
           'ตัวอย่างสาธารณะไม่รวมคำตอบ คำอธิบาย การอ้างอิง หรือเนื้อหาแหล่งข้อมูล',
+      'reportsVisualDenied': 'เซสชันนี้ไม่มีสิทธิ์เข้าถึงรายงานเหล่านี้',
+      'reportsVisualSearchProjects': 'ค้นหาโครงการ',
+      'reportsVisualSearchReports': 'ค้นหารายงาน',
+      'reportsVisualClear': 'ล้างการค้นหา',
+      'reportsVisualTier': 'ข้อมูล',
+      'reportsVisualAllTiers': 'ข้อมูลทั้งหมด',
+      'reportsVisualTier_sample': 'ข้อมูลตัวอย่าง',
+      'reportsVisualTier_hybrid': 'ข้อมูลแบบผสม',
+      'reportsVisualTier_real': 'ข้อมูลจริง',
+      'reportsVisualReportCount': '{count} รายงาน',
+      'reportsVisualNoProjects': 'ไม่พบโครงการที่ตรงกัน',
+      'reportsVisualMoreProjects': 'โหลดโครงการเพิ่มเติม',
+      'reportsVisualRestricted':
+          'ข้อมูลจำกัดสิทธิ์ ระบบจะตรวจสอบการเข้าถึงและการเผยแพร่',
+      'reportsVisualReadable': 'สามารถดูได้',
+      'reportsVisualNoMatches':
+          'ไม่พบรายงานที่ตรงกัน ลองเปลี่ยนคำค้นหรือตัวกรองข้อมูล',
+      'reportsVisualPrevious': 'หน้าก่อนหน้า',
+      'reportsVisualNext': 'หน้าถัดไป',
+      'reportsVisualPage': 'หน้า {page} · {total} รายงาน',
+      'reportsVisualFilters': 'กรองข้อมูลที่เลือก',
+      'reportsVisualAllValues': 'ค่าทั้งหมด',
+      'reportsVisual_from': 'ตั้งแต่',
+      'reportsVisual_to': 'ถึง',
+      'reportsVisualApplyFilters': 'ใช้ตัวกรอง',
+      'reportsVisualChooseReport': 'เลือกโครงการและรายงานเพื่อดูตัวอย่างข้อมูล',
+      'reportsVisualRows': 'โหลดแล้ว {shown} จาก {total} แถว',
+      'reportsVisualTemplate': 'แผนภูมิ การ์ด หรือตาราง',
+      'reportsVisualNoTemplates': 'โครงการนี้ยังไม่มีแม่แบบที่เผยแพร่',
+      'reportsVisualMapping': 'เลือกฟิลด์สำหรับภาพ',
+      'reportsVisualSlotCount': 'เลือก {min}–{max} ฟิลด์',
+      'reportsVisualApplyFirst': 'ใช้ตัวกรองที่เปลี่ยนก่อนบันทึก',
+      'reportsVisualNoRows': 'ไม่มีข้อมูลที่ตรงกับตัวกรองเหล่านี้',
+      'reportsVisualTableLimit':
+          'ตารางทั้งหมดต้องพอดีกับภาพ (ไม่เกิน 8 แถวและ 4 คอลัมน์) กรุณากรองข้อมูล ลดฟิลด์ที่เลือก หรือเลือกแผนภูมิ',
+      'reportsVisualCompleteMapping':
+          'เลือกแม่แบบที่รองรับและเลือกฟิลด์ที่จำเป็นให้ครบ',
+      'reportsVisualImageLimit':
+          'ภาพนี้ไม่พอดีกับขนาดภาพคงที่ กรุณากรองข้อมูลเพิ่มเติมหรือเลือกแบบอื่น',
+      'reportsVisualPreview': 'ตัวอย่างภาพ Reports ที่เลือก',
+      'reportsVisualSnapshotNotice':
+          'การบันทึกจะแนบชุดข้อมูลเป็นแหล่งศึกษาพร้อมภาพคงที่ การเปลี่ยนรายงานภายหลังจะไม่เปลี่ยนแบบประเมินที่ใช้งานอยู่',
+      'reportsVisualChangeReport': 'เปลี่ยนรายงาน',
+      'reportsVisualSourceChanged':
+          'แหล่งข้อมูลเปลี่ยนไป กรุณาโหลดตัวอย่างใหม่ก่อนบันทึกอีกครั้ง',
       'questionVisualTitle': 'ภาพประกอบคำถาม',
       'questionVisualUnavailable':
           'ชุดข้อมูลนี้ไม่มีแถวที่อ่านได้และแม่แบบภาพที่เผยแพร่ซึ่งตรงกัน',
