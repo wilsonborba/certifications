@@ -104,7 +104,7 @@ class _QuizShareModalState extends State<QuizShareModal> {
           Text(
             context.trParams('shareModalSubtitle', {'title': widget.quizTitle}),
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: scheme.onSurface.withOpacity(0.7),
+              color: scheme.onSurface.withValues(alpha: 0.7),
             ),
           ),
           const SizedBox(height: 20),
@@ -156,9 +156,9 @@ class _QuizShareModalState extends State<QuizShareModal> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: scheme.surfaceVariant.withOpacity(0.3),
+                color: scheme.surfaceContainerHighest.withValues(alpha: 0.3),
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: scheme.outlineVariant.withOpacity(0.4)),
+                border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.4)),
               ),
               child: Row(
                 children: [
