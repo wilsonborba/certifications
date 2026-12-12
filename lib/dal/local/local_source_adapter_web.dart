@@ -48,6 +48,10 @@ void deleteCookies(Iterable<String> names) {
   }
 }
 
+Future<void> clearSessionCredentials() async {
+  deleteCookies(const ['csrf', 'sid']);
+}
+
 String? readCookie(String name) {
   final cookies = web.document.cookie; // e.g. "foo=bar; baz=qux"
   if (cookies.isEmpty) return null;
