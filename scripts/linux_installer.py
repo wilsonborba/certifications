@@ -472,9 +472,10 @@ def install_source(paths, source, work, emit, relaunch=False, expected=None):
             "[Desktop Entry]\nType=Application\nName=Certifications\n"
             "Comment=Create and take study quizzes\nExec="
             + quoted_exec(paths.launcher)
-            + "\nIcon="
+            + " %u\nIcon="
             + icon_value(paths.app / "icon.png")
             + "\nTerminal=false\nCategories=Education;\n"
+            "MimeType=x-scheme-handler/asodya-certifications;\n"
         )
         new_desktop = temporary_file(paths.desktop_dir, entry)
         write_transaction(
@@ -507,6 +508,21 @@ def install_source(paths, source, work, emit, relaunch=False, expected=None):
         (paths.base / ".transaction.json").unlink()
         sync_directory(paths.base)
         transaction_started = False
+        # Refresh only the ordinary user's desktop MIME cache. This advertises
+        # our own URI scheme without changing their browser or other defaults.
+        desktop_database = shutil.which("update-desktop-database")
+        if desktop_database is not None:
+            try:
+                subprocess.run(
+                    [desktop_database, str(paths.desktop_dir)],
+                    stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=10,
+                    check=False,
+                )
+            except (OSError, subprocess.TimeoutExpired):
+                pass
         return child
     finally:
         if transaction_started:
