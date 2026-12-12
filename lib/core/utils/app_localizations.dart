@@ -278,6 +278,12 @@ class AppLocalizations {
       'generationEstimateUnavailable': 'No measured estimate is available yet',
       'generationEstimateAvailable':
           '{duration} processing time, based on {samples} completed jobs',
+      'generationUnusableOutput':
+          'Generation finished but returned unusable question data. Your study, sources and settings are still available.',
+      'generationNoQuizCreated': 'No quiz was created from this result.',
+      'generationProviderFailed':
+          'The provider could not complete generation. Your study, sources and settings are still available.',
+      'generationReturnStudy': 'Return to study',
       'generationUnknownOutcome':
           'The provider result is unknown. This job cannot be resumed safely.',
       'generationAlreadyActive':
@@ -1050,6 +1056,13 @@ class AppLocalizations {
       'generationEstimateUnavailable': 'Ainda não há uma estimativa medida',
       'generationEstimateAvailable':
           '{duration} de processamento, com base em {samples} tarefas concluídas',
+      'generationUnusableOutput':
+          'A geração terminou, mas retornou dados de questões que não podem ser usados. Seu estudo, fontes e configurações continuam disponíveis.',
+      'generationNoQuizCreated':
+          'Nenhum questionário foi criado a partir deste resultado.',
+      'generationProviderFailed':
+          'O provedor não conseguiu concluir a geração. Seu estudo, fontes e configurações continuam disponíveis.',
+      'generationReturnStudy': 'Voltar ao estudo',
       'generationUnknownOutcome':
           'O resultado do provedor é desconhecido. Esta tarefa não pode ser retomada com segurança.',
       'generationAlreadyActive':
@@ -1819,6 +1832,12 @@ class AppLocalizations {
       'generationEstimateUnavailable': 'ยังไม่มีค่าประมาณจากงานที่วัดได้',
       'generationEstimateAvailable':
           'เวลาประมวลผล {duration} อ้างอิงจากงานที่เสร็จแล้ว {samples} รายการ',
+      'generationUnusableOutput':
+          'การสร้างเสร็จสิ้น แต่ข้อมูลคำถามที่ส่งกลับมาใช้งานไม่ได้ ยังมีการศึกษา แหล่งข้อมูล และการตั้งค่าของคุณอยู่',
+      'generationNoQuizCreated': 'ไม่ได้สร้างแบบทดสอบจากผลลัพธ์นี้',
+      'generationProviderFailed':
+          'ผู้ให้บริการไม่สามารถสร้างให้เสร็จได้ ยังมีการศึกษา แหล่งข้อมูล และการตั้งค่าของคุณอยู่',
+      'generationReturnStudy': 'กลับไปที่การศึกษา',
       'generationUnknownOutcome':
           'ไม่ทราบผลจากผู้ให้บริการ จึงไม่สามารถเริ่มงานนี้ต่อได้อย่างปลอดภัย',
       'generationAlreadyActive': 'มีงานสร้างสำหรับการศึกษานี้อยู่แล้ว',
