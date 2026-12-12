@@ -41,6 +41,9 @@ class RelocatedBundleTest(unittest.TestCase):
             ['cc', str(app), '-L' + str(library), '-lurl_launcher_linux_plugin', '-Wl,-rpath,$ORIGIN/lib', '-Wl,-rpath-link,' + str(library), '-o', str(bundle / 'certifications')],
         ]:
             subprocess.run(command, check=True, capture_output=True)
+        assets = bundle / 'data/flutter_assets'
+        assets.mkdir(parents=True)
+        (assets / 'version.json').write_text(json.dumps({'version': '2.1.0', 'build_number': '5'}))
         self.bundle = self.root / 'relocated release'
         shutil.move(bundle, self.bundle)
         shutil.rmtree(self.producer)
