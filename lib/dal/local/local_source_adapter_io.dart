@@ -12,6 +12,8 @@ void deleteCookies(Iterable<String> names) {
   NativeAuthService.instance.clear();
 }
 
+Future<void> clearSessionCredentials() => NativeAuthService.instance.clear();
+
 String? readCookie(String name) => NativeAuthService.instance.cookie(name);
 
 /// Device-local draft storage. Never stores authentication credentials.

@@ -2,6 +2,7 @@
 library;
 
 import 'dart:convert';
+import 'dart:async';
 import 'package:certifications/core/utils/my_encryption.dart';
 import 'package:certifications/dal/local/native_session_store.dart';
 import 'package:certifications/domain/services/native_auth_service.dart';
@@ -23,6 +24,19 @@ class MemorySecureStore implements NativeSessionStore {
   @override
   Future<void> delete() async {
     value = null;
+  }
+}
+
+class BlockingSessionStore extends MemorySecureStore {
+  final started = Completer<void>();
+  final resume = Completer<void>();
+  @override
+  Future<void> write(String next) async {
+    if ((jsonDecode(next) as Map).containsKey('session_id')) {
+      started.complete();
+      await resume.future;
+    }
+    await super.write(next);
   }
 }
 
@@ -134,4 +148,30 @@ void main() {
     expect(result, false);
     expect(auth.signedIn, false);
   });
+  test(
+    'logout and replacement handoff cannot be erased by a late secure write',
+    () async {
+      final store = BlockingSessionStore();
+      final auth = NativeAuthService(store: store);
+      await auth.loginUrl();
+      final finishing = auth.finish(
+        client: MockClient(
+          (_) async => http.Response(
+            '{"data":{"session_id":"old","csrf_token":"old-csrf"}}',
+            200,
+          ),
+        ),
+      );
+      await store.started.future;
+      final clearing = auth.clear();
+      final replacement = auth.loginUrl();
+      store.resume.complete();
+      expect(await finishing, false);
+      await clearing;
+      await replacement;
+      expect(auth.signedIn, false);
+      expect(auth.pending, true);
+      expect((jsonDecode(store.value!) as Map)['type'], 'pending');
+    },
+  );
 }
