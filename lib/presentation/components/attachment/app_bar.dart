@@ -58,7 +58,7 @@ class AttachmentSideMenu extends StatelessWidget {
               ],
             ),
           ),
-          WorkspacePreferences(),
+          const WorkspaceAccountMenu(),
         ],
       ),
     ),
