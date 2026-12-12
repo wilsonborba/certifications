@@ -260,7 +260,9 @@ class _AttemptHistoryScreenState extends State<AttemptHistoryScreen> {
             return WorkspaceFailure(
               currentPath: '/v1/history',
               error: snapshot.error,
-              onRetry: () => setState(() => _future = _load()),
+              onRetry: () => setState(() {
+                _future = _load();
+              }),
             );
           }
           final page = snapshot.data!;
@@ -621,7 +623,9 @@ class _AttemptResultsScreenState extends State<AttemptResultsScreen> {
               children: [
                 Text(context.tr('errorGeneric')),
                 TextButton(
-                  onPressed: () => setState(() => _future = _load()),
+                  onPressed: () => setState(() {
+                    _future = _load();
+                  }),
                   child: Text(context.tr('retry')),
                 ),
               ],
