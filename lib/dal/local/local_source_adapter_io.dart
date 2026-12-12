@@ -16,11 +16,20 @@ String? readCookie(String name) => NativeAuthService.instance.cookie(name);
 
 /// Device-local draft storage. Never stores authentication credentials.
 class LocalSourceAdapter {
-  LocalSourceAdapter({required this.namespace});
+  LocalSourceAdapter({required this.namespace, this.directory});
+  final Directory? directory;
+  static final Map<String, Future<void>> _writes = {};
+  Future<void> _mutate(Future<void> Function() action) {
+    final key = '${directory?.path ?? "default"}:$namespace';
+    final result = (_writes[key] ?? Future<void>.value()).then((_) => action());
+    _writes[key] = result.catchError((Object _) {});
+    return result;
+  }
+
   final String namespace;
 
   Future<File> get _file async {
-    final root = await getApplicationSupportDirectory();
+    final root = directory ?? await getApplicationSupportDirectory();
     return File('${root.path}/${Uri.encodeComponent(namespace)}.json');
   }
 
@@ -37,45 +46,46 @@ class LocalSourceAdapter {
     await file.parent.create(recursive: true);
     final staged = File('${file.path}.pending');
     await staged.writeAsString(jsonEncode(data), flush: true);
-    if (!Platform.isWindows) await Process.run('chmod', ['600', staged.path]);
+    if (Platform.isLinux) await Process.run('chmod', ['600', staged.path]);
     await staged.rename(file.path);
   }
 
-  Future<void> create(String key, dynamic value) async {
+  Future<void> create(String key, dynamic value) => _mutate(() async {
     final data = await _load();
     if (data.containsKey(key)) throw StateError('Key already exists: $key');
     data[key] = value;
     await _save(data);
-  }
+  });
 
-  Future<void> upsert(String key, dynamic value) async {
+  Future<void> upsert(String key, dynamic value) => _mutate(() async {
     final data = await _load();
     data[key] = value;
     await _save(data);
-  }
+  });
 
   Future<T?> read<T>(String key) async => (await _load())[key] as T?;
-  Future<void> update<T>(String key, T Function(T current) transform) async {
-    final data = await _load();
-    if (!data.containsKey(key)) throw StateError('Key not found: $key');
-    data[key] = transform(data[key] as T);
-    await _save(data);
-  }
+  Future<void> update<T>(String key, T Function(T current) transform) =>
+      _mutate(() async {
+        final data = await _load();
+        if (!data.containsKey(key)) throw StateError('Key not found: $key');
+        data[key] = transform(data[key] as T);
+        await _save(data);
+      });
 
-  Future<void> delete(String key) async {
+  Future<void> delete(String key) => _mutate(() async {
     final data = await _load();
     data.remove(key);
     await _save(data);
-  }
+  });
 
   Future<List<String>> keys() async => (await _load()).keys.toList();
   Future<Map<String, dynamic>> readAll() => _load();
-  Future<void> upsertAll(Map<String, dynamic> entries) async {
+  Future<void> upsertAll(Map<String, dynamic> entries) => _mutate(() async {
     final data = await _load();
     data.addAll(entries);
     await _save(data);
-  }
+  });
 
-  Future<void> clearNamespace() async => _save({});
+  Future<void> clearNamespace() => _mutate(() async => _save({}));
   Future<bool> exists(String key) async => (await _load()).containsKey(key);
 }

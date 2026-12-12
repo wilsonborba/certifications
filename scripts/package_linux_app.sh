@@ -9,6 +9,7 @@ stage="$(mktemp -d "$DIST_DIR/.linux.XXXXXX")"
 trap 'rm -rf -- "$stage"' EXIT
 mkdir "$stage/certifications"
 cp -a "$BUNDLE/." "$stage/certifications/"
+cp "$ROOT_DIR/web/icons/Icon-512.png" "$stage/certifications/icon.png"
 cp "$ROOT_DIR/scripts/install_linux.sh" "$stage/certifications/install.sh"
 chmod 0755 "$stage/certifications/install.sh"
 tar -C "$stage" -czf "$stage/certifications-linux-x64.tar.gz" certifications
