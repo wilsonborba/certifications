@@ -30,6 +30,7 @@ class OnQuizWizardScreen extends StatefulWidget {
     this.generationApi,
     this.progressStore,
     this.draft,
+    this.inspectionTimeout = const Duration(seconds: 90),
   });
 
   /// Called after a generation job is durably created or resumed so the
@@ -55,6 +56,9 @@ class OnQuizWizardScreen extends StatefulWidget {
   final GenerationApiService? generationApi;
   final DraftProgressStore? progressStore;
   final QuizWizardData? draft;
+
+  /// Total bound includes preparing selected uploads and the request-scoped check.
+  final Duration inspectionTimeout;
 
   @override
   State<OnQuizWizardScreen> createState() => _OnQuizWizardScreenState();
@@ -106,6 +110,10 @@ class _OnQuizWizardScreenState extends State<OnQuizWizardScreen> {
   bool _generating = false;
   bool _analyzingSources = false;
   bool _analysisComplete = false;
+  bool _analysisHadErrors = false;
+  Timer? _inspectionDeadline;
+  String? _inspectionSelection;
+  final Map<AttachedFile, Future<StudySource>> _pendingUploads = {};
   String? _analysisStatus;
   final _InspectionMetricAggregate _pdfPageCounts =
       _InspectionMetricAggregate();
@@ -186,15 +194,16 @@ class _OnQuizWizardScreenState extends State<OnQuizWizardScreen> {
     if (status == AnimationStatus.forward) _cancelSourceInspection();
   }
 
-  void _cancelSourceInspection() {
+  void _cancelSourceInspection({String? status}) {
     final abort = _analysisAbort;
     if (abort == null || abort.isCompleted) return;
     _analysisRunId++;
+    _inspectionDeadline?.cancel();
     abort.complete();
     if (mounted && _analyzingSources) {
       setState(() {
         _analyzingSources = false;
-        _analysisStatus = null;
+        _analysisStatus = status;
       });
     }
   }
@@ -317,7 +326,30 @@ class _OnQuizWizardScreenState extends State<OnQuizWizardScreen> {
     }
   }
 
+  String get _selectedMaterial => jsonEncode([
+    for (final source in wizardData.existingSources)
+      [source.id, source.selectionKind, source.selectionSpec],
+    for (final file in wizardData.attachedFiles)
+      [
+        file.name,
+        file.sizeBytes,
+        file.isWholeDocument,
+        file.selectionKind,
+        file.selectionSpec,
+      ],
+  ]);
+
   void _persistDraftState() {
+    if (_inspectionSelection != null &&
+        _inspectionSelection != _selectedMaterial) {
+      _inspectionSelection = null;
+      _analysisComplete = false;
+      _cancelSourceInspection(status: context.tr('sourceInspectionCancelled'));
+      _analysisStatus = null;
+    }
+    if (_analyzingSources && wizardData.currentStep != 3) {
+      _cancelSourceInspection(status: context.tr('sourceInspectionCancelled'));
+    }
     final studyId = _activeStudyId;
     if (studyId != null) {
       _progressStore.saveStep(studyId, wizardData.currentStep);
@@ -450,6 +482,7 @@ class _OnQuizWizardScreenState extends State<OnQuizWizardScreen> {
 
   @override
   void dispose() {
+    _inspectionDeadline?.cancel();
     _routeAnimation?.removeStatusListener(_handleRouteAnimation);
     _routeCoverAnimation?.removeStatusListener(_handleCoverAnimation);
     final abort = _analysisAbort;
@@ -513,19 +546,26 @@ class _OnQuizWizardScreenState extends State<OnQuizWizardScreen> {
         throw const FormatException('Invalid source selection');
       }
       var source = file.remoteSourceId == null
-          ? await _api.upload(
-              studyId: studyId,
-              filename: file.name,
-              bytes: file.bytes,
-              mimeType: _mimeType(file.kind),
-              onProgress: (progress) {
-                if (!canContinue()) return;
-                setState(() => _uploadProgress = progress);
-              },
+          ? await _pendingUploads.putIfAbsent(
+              file,
+              () => _api
+                  .upload(
+                    studyId: studyId,
+                    filename: file.name,
+                    bytes: file.bytes,
+                    mimeType: _mimeType(file.kind),
+                    onProgress: (progress) {
+                      if (!canContinue()) return;
+                      setState(() => _uploadProgress = progress);
+                    },
+                  )
+                  .whenComplete(() {
+                    _pendingUploads.remove(file);
+                  }),
             )
           : await _api.getSource(studyId, file.remoteSourceId!);
-      if (!canContinue()) return;
       file.remoteSourceId = source.id;
+      if (!canContinue()) return;
       if (source.selectionKind != selectionKind ||
           source.selectionSpec != selectionSpec) {
         source = await _api.select(
@@ -576,9 +616,17 @@ class _OnQuizWizardScreenState extends State<OnQuizWizardScreen> {
     final runId = ++_analysisRunId;
     final abort = Completer<void>();
     _analysisAbort = abort;
+    _inspectionDeadline?.cancel();
+    _inspectionDeadline = Timer(widget.inspectionTimeout, () {
+      if (_canContinueInspection(runId, abort)) {
+        _cancelSourceInspection(status: context.tr('sourceInspectionTimeout'));
+      }
+    });
     setState(() {
       _analyzingSources = true;
       _analysisComplete = false;
+      _analysisHadErrors = false;
+      _inspectionSelection = null;
       _analysisStatus = context.tr('sourceInspectionStarting');
       _pdfPageCounts.clear();
       _textCharacterCounts.clear();
@@ -591,11 +639,15 @@ class _OnQuizWizardScreenState extends State<OnQuizWizardScreen> {
       if (studyId == null) {
         throw const FormatException('Study draft unavailable');
       }
+      if (wizardData.attachedFiles.any((file) => file.remoteSourceId == null)) {
+        setState(() => _analysisStatus = context.tr('loadingUploadingFiles'));
+      }
       await _uploadAttachedFiles(
         studyId,
         shouldContinue: () => _canContinueInspection(runId, abort),
       );
       if (!_canContinueInspection(runId, abort)) return;
+      _inspectionSelection = _selectedMaterial;
       await _api.streamAnalysis(
         studyId,
         abortTrigger: abort.future,
@@ -614,6 +666,7 @@ class _OnQuizWizardScreenState extends State<OnQuizWizardScreen> {
               });
               break;
             case 'error':
+              _analysisHadErrors = true;
               setState(
                 () => _analysisStatus = context.tr('sourceInspectionError'),
               );
@@ -652,7 +705,11 @@ class _OnQuizWizardScreenState extends State<OnQuizWizardScreen> {
                       isDuration: true,
                     ),
                 ];
-                _analysisStatus = lines.join('\n');
+                _analysisStatus = [
+                  if (_analysisHadErrors)
+                    context.tr('sourceInspectionPartialFailure'),
+                  ...lines,
+                ].join('\n');
               });
               break;
           }
@@ -673,7 +730,10 @@ class _OnQuizWizardScreenState extends State<OnQuizWizardScreen> {
       if (!_canContinueInspection(runId, abort)) return;
       setState(() => _analysisStatus = context.tr('sourceInspectionError'));
     } finally {
-      if (identical(_analysisAbort, abort)) _analysisAbort = null;
+      if (identical(_analysisAbort, abort)) {
+        _inspectionDeadline?.cancel();
+        _analysisAbort = null;
+      }
       if (mounted && runId == _analysisRunId) {
         setState(() => _analyzingSources = false);
       }
@@ -681,7 +741,7 @@ class _OnQuizWizardScreenState extends State<OnQuizWizardScreen> {
   }
 
   Future<void> _generate() async {
-    if (_analyzingSources) return;
+    _cancelSourceInspection();
     final locale = Localizations.localeOf(context).languageCode;
     setState(() {
       _generating = true;
@@ -846,41 +906,43 @@ class _OnQuizWizardScreenState extends State<OnQuizWizardScreen> {
       );
     }
 
+    final body = Padding(
+      padding: const EdgeInsets.all(16.0),
+      child: isDesktop
+          ? DesktopQuizWizard(
+              wizardData: wizardData,
+              onPrepareSources: _ensureStudyDraft,
+              studyApi: _api,
+              onInspectSources: _inspectSources,
+              isInspectingSources: _analyzingSources,
+              onCancelInspection: () => _cancelSourceInspection(
+                status: context.tr('sourceInspectionCancelled'),
+              ),
+              inspectionStatus: _analysisStatus,
+              uploadProgress: _analyzingSources ? _uploadProgress : null,
+              onGenerate: _generate,
+              generateError: _generateError,
+            )
+          : MobileQuizWizard(
+              wizardData: wizardData,
+              onPrepareSources: _ensureStudyDraft,
+              studyApi: _api,
+              onInspectSources: _inspectSources,
+              isInspectingSources: _analyzingSources,
+              onCancelInspection: () => _cancelSourceInspection(
+                status: context.tr('sourceInspectionCancelled'),
+              ),
+              inspectionStatus: _analysisStatus,
+              uploadProgress: _analyzingSources ? _uploadProgress : null,
+              onGenerate: _generate,
+              generateError: _generateError,
+            ),
+    );
+    if (WorkspaceShellScope.contains(context)) return body;
     return Scaffold(
-      appBar: WorkspaceShellScope.contains(context)
-          ? null
-          : AttachmentAppBar(title: context.tr('wizardTitle')),
-      endDrawer: WorkspaceShellScope.contains(context)
-          ? null
-          : const AttachmentSideMenu(),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(16.0),
-          child: isDesktop
-              ? DesktopQuizWizard(
-                  wizardData: wizardData,
-                  onPrepareSources: _ensureStudyDraft,
-                  studyApi: _api,
-                  onInspectSources: _inspectSources,
-                  isInspectingSources: _analyzingSources,
-                  inspectionStatus: _analysisStatus,
-                  uploadProgress: _analyzingSources ? _uploadProgress : null,
-                  onGenerate: _generate,
-                  generateError: _generateError,
-                )
-              : MobileQuizWizard(
-                  wizardData: wizardData,
-                  onPrepareSources: _ensureStudyDraft,
-                  studyApi: _api,
-                  onInspectSources: _inspectSources,
-                  isInspectingSources: _analyzingSources,
-                  inspectionStatus: _analysisStatus,
-                  uploadProgress: _analyzingSources ? _uploadProgress : null,
-                  onGenerate: _generate,
-                  generateError: _generateError,
-                ),
-        ),
-      ),
+      appBar: AttachmentAppBar(title: context.tr('wizardTitle')),
+      endDrawer: const AttachmentSideMenu(),
+      body: SafeArea(child: body),
     );
   }
 }

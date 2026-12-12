@@ -1,6 +1,9 @@
 #include "my_application.h"
 
 #include <flutter_linux/flutter_linux.h>
+#include <unistd.h>
+#include <sys/stat.h>
+#include <cstdlib>
 #ifdef GDK_WINDOWING_X11
 #include <gdk/gdkx.h>
 #endif
@@ -13,6 +16,19 @@ struct _MyApplication {
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
+
+// The updater commits replacement only after a real rendered Flutter frame.
+// This descriptor is inherited solely from our private installation worker.
+static void update_first_frame(FlView*, gpointer data) {
+  int* descriptor = static_cast<int*>(data);
+  if (*descriptor >= 0) {
+    const char ready = 'R';
+    ssize_t ignored = write(*descriptor, &ready, 1);
+    (void)ignored;
+    close(*descriptor);
+    *descriptor = -1;
+  }
+}
 
 // Implements GApplication::activate.
 static void my_application_activate(GApplication* application) {
@@ -54,6 +70,24 @@ static void my_application_activate(GApplication* application) {
   fl_dart_project_set_dart_entrypoint_arguments(project, self->dart_entrypoint_arguments);
 
   FlView* view = fl_view_new(project);
+  const char* ready_env = g_getenv("CERTIFICATIONS_UPDATE_READY_FD");
+  if (ready_env != nullptr) {
+    char* end = nullptr;
+    long value = strtol(ready_env, &end, 10);
+    struct stat info;
+    if (end != ready_env && *end == '\0' && value >= 3 && value <= G_MAXINT &&
+        fstat(static_cast<int>(value), &info) == 0 && S_ISFIFO(info.st_mode)) {
+      int* descriptor = g_new(int, 1);
+      *descriptor = static_cast<int>(value);
+      g_signal_connect_data(view, "first-frame", G_CALLBACK(update_first_frame),
+                            descriptor, [](gpointer data, GClosure*) {
+                              int* fd = static_cast<int*>(data);
+                              if (*fd >= 0) close(*fd);
+                              g_free(fd);
+                            }, static_cast<GConnectFlags>(0));
+    }
+    g_unsetenv("CERTIFICATIONS_UPDATE_READY_FD");
+  }
   gtk_widget_show(GTK_WIDGET(view));
   gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
 
