@@ -5,11 +5,18 @@ import 'package:certifications/presentation/widgets/boarding/on_boarding.dart';
 import 'package:flutter/material.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
 
-class SessionGate extends StatelessWidget {
+class SessionGate extends StatefulWidget {
   const SessionGate({super.key, this.preparedStudyId, this.authenticatedChild});
 
   final String? preparedStudyId;
   final Widget? authenticatedChild;
+
+  @override
+  State<SessionGate> createState() => _SessionGateState();
+}
+
+class _SessionGateState extends State<SessionGate> {
+  late final Future<bool> _session = _check();
 
   Future<bool> _check() async {
     try {
@@ -22,7 +29,7 @@ class SessionGate extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return FutureBuilder<bool>(
-      future: _check(),
+      future: _session,
       builder: (context, snap) {
         if (snap.connectionState != ConnectionState.done) {
           return Scaffold(
@@ -41,8 +48,8 @@ class SessionGate extends StatelessWidget {
 
         final hasSession = snap.data == true;
         return hasSession
-            ? authenticatedChild ??
-                  OnAttachmentScreen(preparedStudyId: preparedStudyId)
+            ? widget.authenticatedChild ??
+                  OnAttachmentScreen(preparedStudyId: widget.preparedStudyId)
             : const OnBoardingScreen();
       },
     );
