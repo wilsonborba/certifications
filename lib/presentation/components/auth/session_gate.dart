@@ -79,7 +79,7 @@ class _SessionGateState extends State<SessionGate> {
                         context.tr(
                           unavailable
                               ? 'workspaceUnavailableBody'
-                              : 'workspaceSignInBody',
+                              : 'sessionSignInPrompt',
                         ),
                         textAlign: TextAlign.center,
                       ),

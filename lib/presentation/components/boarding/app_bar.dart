@@ -2,10 +2,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:certifications/core/settings.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
-import 'package:certifications/core/utils/app_preferences.dart';
 import 'package:certifications/core/utils/my_nagivation.dart';
 import 'package:certifications/domain/services/session_service.dart';
 import 'package:certifications/presentation/components/auth/login_redirect.dart';
+import 'package:certifications/presentation/components/preferences/app_preferences_controls.dart';
+import 'package:certifications/presentation/components/workspace/authenticated_shell.dart';
 
 /// Public presentation navigation. Private destinations live in the workspace.
 class BoardingAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -22,12 +23,14 @@ class BoardingAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.onSignUp,
     this.onLogout,
     this.onSection,
+    this.sessionAware = true,
   });
   final String logoAsset, logoSemanticLabel;
   final double maxActionLayoutWidth;
   final String? currentTab;
   final VoidCallback? onHome, onAbout, onPlans, onLogin, onSignUp, onLogout;
   final ValueChanged<String>? onSection;
+  final bool sessionAware;
   @override
   Size get preferredSize => const Size.fromHeight(80);
   @override
@@ -42,8 +45,11 @@ class _PublicHeader extends StatefulWidget {
 }
 
 class _PublicHeaderState extends State<_PublicHeader> {
-  late final Future<SessionStatus> check = SessionService.instance.refresh();
+  late final Future<SessionStatus> check = widget.config.sessionAware
+      ? SessionService.instance.refresh()
+      : Future.value(SessionStatus.anonymous);
   bool get signedIn =>
+      widget.config.sessionAware &&
       SessionService.instance.status == SessionStatus.authenticated;
   void signIn({bool signup = false}) async {
     final callback = signup ? widget.config.onSignUp : widget.config.onLogin;
@@ -61,7 +67,6 @@ class _PublicHeaderState extends State<_PublicHeader> {
   );
   void section(String key) => widget.config.onSection?.call(key);
   List<Widget> menu(BuildContext context) {
-    final prefs = AppPreferencesScope.of(context);
     return [
       if (widget.config.onSection != null) ...[
         MenuItemButton(
@@ -96,26 +101,6 @@ class _PublicHeaderState extends State<_PublicHeader> {
           child: Text(context.tr('signUp')),
         ),
       ],
-      const Divider(),
-      for (final locale in AppLocalizations.supportedLocales)
-        MenuItemButton(
-          onPressed: () => prefs.setLocale(locale),
-          child: Text(
-            {
-              'en': 'English',
-              'pt': 'Português',
-              'th': 'ไทย',
-            }[locale.languageCode]!,
-          ),
-        ),
-      MenuItemButton(
-        onPressed: () => prefs.setTheme(
-          Theme.of(context).brightness == Brightness.dark
-              ? ThemeMode.light
-              : ThemeMode.dark,
-        ),
-        child: Text(context.tr('theme')),
-      ),
       if (signedIn) ...[
         MenuItemButton(
           onPressed: null,
@@ -219,16 +204,19 @@ class _PublicHeaderState extends State<_PublicHeader> {
                   ),
                 ],
               ],
-              MenuAnchor(
-                menuChildren: menu(context),
-                builder: (context, controller, child) => IconButton(
-                  tooltip: context.tr('menu'),
-                  icon: Icon(wide ? Icons.tune : Icons.menu),
-                  onPressed: () => controller.isOpen
-                      ? controller.close()
-                      : controller.open(),
+              const AppPreferencesButton(),
+              if (wide && signedIn) const WorkspaceAccountMenu(),
+              if (!wide)
+                MenuAnchor(
+                  menuChildren: menu(context),
+                  builder: (context, controller, child) => IconButton(
+                    tooltip: context.tr('menu'),
+                    icon: const Icon(Icons.menu),
+                    onPressed: () => controller.isOpen
+                        ? controller.close()
+                        : controller.open(),
+                  ),
                 ),
-              ),
               const SizedBox(width: 12),
             ],
           );
