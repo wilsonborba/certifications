@@ -4,21 +4,25 @@ import json
 import base64
 import hashlib
 import mimetypes
+import re
+import subprocess
 import urllib.request
 import time
 from pathlib import Path
 
-# Load credentials
-env_file = Path("/home/wilsonborba/.config/cloudflare/env")
-with open(env_file) as f:
-    for line in f:
+# Reuse the operator's existing private Cloudflare configuration.
+env_file = Path(os.environ.get(
+    "CLOUDFLARE_ENV_FILE", str(Path.home() / ".config/cloudflare/env")
+)).expanduser()
+if env_file.is_file():
+    for line in env_file.read_text().splitlines():
         line = line.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
         k, v = line.split("=", 1)
-        k = k.replace("export ", "").strip()
+        k = k.removeprefix("export ").strip()
         v = v.strip().strip("'\"")
-        os.environ[k] = v
+        os.environ.setdefault(k, v)
 
 ACCOUNT_ID = os.environ["CLOUDFLARE_ACCOUNT_ID"]
 EMAIL = os.environ["CLOUDFLARE_EMAIL"]
@@ -53,22 +57,34 @@ def cf_request(method, endpoint, data=None, headers=None):
         print(f"HTTP Error {e.code} on {method} {endpoint}: {err_content}")
         raise
 
-def deploy_pages_project(project_name, build_dir, custom_domain=None, branch="main", timestamp_str=None):
+def deploy_pages_project(project_name, build_dir, custom_domain=None, branch="main",
+                         timestamp_str=None, expected_environment=None,
+                         commit_hash=None):
     build_path = Path(build_dir)
     if not build_path.exists():
         raise RuntimeError(f"Build dir not found: {build_dir}")
 
-    # 1. Create or get project
-    try:
-        cf_request("GET", f"/accounts/{ACCOUNT_ID}/pages/projects/{project_name}")
-        print(f"Project '{project_name}' exists.")
-    except Exception:
-        print(f"Creating project '{project_name}' (production branch: {branch})...")
-        cf_request("POST", f"/accounts/{ACCOUNT_ID}/pages/projects", {
-            "name": project_name,
-            "production_branch": branch
-        })
-        print(f"Project '{project_name}' created.")
+    # Use an existing project. A preview must never create a production project.
+    project = cf_request(
+        "GET", f"/accounts/{ACCOUNT_ID}/pages/projects/{project_name}"
+    )["result"]
+    production_branch = project.get("production_branch")
+    if not production_branch:
+        raise RuntimeError("The existing project has no production branch")
+    environment = "production" if branch == production_branch else "preview"
+    if expected_environment not in {None, "preview", "production"}:
+        raise ValueError("Invalid expected deployment environment")
+    if expected_environment and environment != expected_environment:
+        raise RuntimeError("The branch does not match the requested environment")
+    if custom_domain and environment != "production":
+        raise RuntimeError("Preview deployments cannot change custom domains")
+    if commit_hash is None:
+        commit_hash = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=build_path, text=True
+        ).strip()
+    if not re.fullmatch(r"[a-fA-F0-9]{40}", commit_hash):
+        raise ValueError("A full source commit hash is required")
+    print(f"Existing project '{project_name}': {environment} branch '{branch}'.")
 
     # 2. Request Upload Token (JWT)
     tok_res = cf_request("GET", f"/accounts/{ACCOUNT_ID}/pages/projects/{project_name}/upload-token")
@@ -139,7 +155,7 @@ def deploy_pages_project(project_name, build_dir, custom_domain=None, branch="ma
     # 6. Upsert hashes
     cf_request("POST", "/pages/assets/upsert-hashes", {"hashes": hashes}, headers=jwt_headers)
 
-    # 7. Create production deployment using multipart/form-data
+    # 7. Create the requested deployment using multipart/form-data
     boundary = "----CloudflarePagesDeploymentBoundary"
     form_data = bytearray()
 
@@ -148,7 +164,7 @@ def deploy_pages_project(project_name, build_dir, custom_domain=None, branch="ma
 
     add_field("branch", branch)
     add_field("commit_dirty", "false")
-    add_field("commit_hash", "production-build")
+    add_field("commit_hash", commit_hash)
     add_field("commit_message", f"Deploy {project_name} - {timestamp_str or ''}")
     add_field("manifest", json.dumps(manifest, separators=(',', ':')))
     form_data.extend(f"--{boundary}--\r\n".encode())
@@ -171,19 +187,33 @@ def deploy_pages_project(project_name, build_dir, custom_domain=None, branch="ma
         dep_url = dep["result"]["url"]
         print(f"Deployment created: {dep_id} -> {dep_url}")
 
-    # 8. Poll until success
+    # 8. Poll until success, then verify the actual deployment environment.
+    completed = None
     for _ in range(30):
-        s = cf_request("GET", f"/accounts/{ACCOUNT_ID}/pages/projects/{project_name}/deployments/{dep_id}")
-        stage = s["result"]["latest_stage"]
-        status = stage["status"]
-        print(f"Deploy status: {stage['name']} -> {status}")
-        if status == "success":
-            break
-        if status == "failure":
-            raise RuntimeError(f"Deployment failed at stage {stage['name']}")
+        try:
+            s = cf_request("GET", f"/accounts/{ACCOUNT_ID}/pages/projects/{project_name}/deployments/{dep_id}")
+            result = s["result"]
+            if result.get("environment") != environment:
+                raise RuntimeError("The API returned a different deployment environment")
+            stage = result["latest_stage"]
+            status = stage["status"]
+            print(f"Deploy status: {stage['name']} -> {status}")
+            if status == "success":
+                completed = result
+                break
+            if status == "failure":
+                raise RuntimeError(f"Deployment failed at stage {stage['name']}")
+        except urllib.error.HTTPError as e:
+            if e.code == 404:
+                print("Deploy status: initializing (404)...")
+            else:
+                raise
         time.sleep(2)
 
-    # 9. Attach Custom Domain AFTER first deployment is live
+    if completed is None:
+        raise RuntimeError("Deployment did not become ready within the status window")
+
+    # 9. Attach Custom Domain AFTER the production deployment is live
     if custom_domain:
         try:
             domains = cf_request("GET", f"/accounts/{ACCOUNT_ID}/pages/projects/{project_name}/domains")
@@ -202,3 +232,4 @@ def deploy_pages_project(project_name, build_dir, custom_domain=None, branch="ma
     print(f"✅ Successfully deployed {project_name} to {dep_url}")
     if custom_domain:
         print(f"   Live at: https://{custom_domain}")
+    return completed

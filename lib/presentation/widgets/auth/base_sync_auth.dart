@@ -8,9 +8,10 @@ import 'package:certifications/presentation/components/auth/verify_session.dart'
 import 'package:certifications/presentation/components/quiz/futuristic_loading.dart';
 import 'package:certifications/presentation/widgets/attachment/on_attachment.dart';
 import 'package:certifications/presentation/widgets/quiz/on_shared_quiz.dart';
+import 'package:certifications/presentation/widgets/quiz/attempt_start_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:web/web.dart' as web;
+import 'package:certifications/core/utils/location_adapter.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 
 /// a StatefulWidget holding shared logic for Mobile/Desktop
@@ -22,6 +23,7 @@ abstract class BaseSyncAuth extends StatefulWidget {
 
 abstract class BaseSyncAuthState<T extends BaseSyncAuth> extends State<T> {
   bool _navigated = false;
+  String _landingPath = '/';
 
   @override
   void initState() {
@@ -44,7 +46,7 @@ abstract class BaseSyncAuthState<T extends BaseSyncAuth> extends State<T> {
           // on the landing screen actually being the first route.
           NavigationService.pushReplacement(await _landingScreenAfterAuth());
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            cleanUrlAfterNav(path: '/');
+            cleanUrlAfterNav(path: _landingPath);
           });
         } else {
           _toLogin();
@@ -65,7 +67,7 @@ abstract class BaseSyncAuthState<T extends BaseSyncAuth> extends State<T> {
       if (!mounted) return;
 
       if (resp.statusCode == 200) {
-        debug('Token exchange successful: ${resp.body}');
+        debug('Token exchange successful.');
 
         _navOnce(() async {
           // If you use MaterialApp.router, this avoids URL updates during the push:
@@ -74,7 +76,7 @@ abstract class BaseSyncAuthState<T extends BaseSyncAuth> extends State<T> {
           // });
           NavigationService.pushReplacement(await _landingScreenAfterAuth());
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            cleanUrlAfterNav(path: '/');
+            cleanUrlAfterNav(path: _landingPath);
           });
         });
       } else {
@@ -94,14 +96,19 @@ abstract class BaseSyncAuthState<T extends BaseSyncAuth> extends State<T> {
   /// visitor was redirected here mid-way through taking a shared quiz
   /// (#40), resumes exactly that instead of the generic logged-in home.
   Future<Widget> _landingScreenAfterAuth() async {
+    final preparedStudyId = await PendingIntentStore.instance
+        .consumePreparedStudyIntent();
+    if (preparedStudyId != null) {
+      _landingPath = '/v1/studies/${Uri.encodeComponent(preparedStudyId)}';
+      return OnAttachmentScreen(preparedStudyId: preparedStudyId);
+    }
     final intent = await PendingIntentStore.instance.consumeQuizIntent();
     final shareToken = intent?.shareToken;
     if (shareToken != null) {
       return OnSharedQuizScreen(shareToken: shareToken, resumed: true);
     }
-    // A pending intent captured by quiz id (found while browsing, not via a
-    // share link) has no dedicated resume screen yet; land on the normal
-    // logged-in home rather than guessing a destination.
+    final quizId = intent?.quizId;
+    if (quizId != null) return AttemptStartScreen(quizId: quizId);
     return const OnAttachmentScreen();
   }
 
@@ -129,13 +136,12 @@ abstract class BaseSyncAuthState<T extends BaseSyncAuth> extends State<T> {
   void cleanUrlAfterNav({String path = '/'}) {
     if (!kIsWeb) return;
 
-    void _setViaHistory() {
-      final loc = web.window.location;
-      web.window.history.replaceState(null, '', '${loc.origin}$path');
+    void setViaHistory() {
+      replaceBrowserPath(path);
     }
 
     // 1) Do it now…
-    _setViaHistory();
+    setViaHistory();
 
     // 2) …and once the next frame lands, also tell Flutter’s Router.
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -148,7 +154,7 @@ abstract class BaseSyncAuthState<T extends BaseSyncAuth> extends State<T> {
         debug('routeInformationUpdated failed (non-router app?): $e');
       }
       // belt-and-suspenders in case a rebuild reverts it again
-      _setViaHistory();
+      setViaHistory();
     });
   }
 
