@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/domain/services/native_auth_service.dart';
 import 'package:certifications/core/utils/my_nagivation.dart';
-import 'package:certifications/presentation/widgets/auth/desktop_sync_auth.dart';
 
 class NativeLoginScreen extends StatefulWidget {
   const NativeLoginScreen({super.key});
@@ -23,7 +22,7 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
       final ready = await NativeAuthService.instance.finish();
       if (!mounted) return;
       if (ready) {
-        NavigationService.pushReplacement(const DesktopSyncAuth());
+        NavigationService.go('/sync', replace: true);
       } else {
         setState(() => _notice = 'nativeNotFinished');
       }
@@ -79,9 +78,7 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
                       : () async {
                           await NativeAuthService.instance.clear();
                           if (mounted) {
-                            NavigationService.pushReplacement(
-                              const DesktopSyncAuth(),
-                            );
+                            NavigationService.go('/', replace: true);
                           }
                         },
                   child: Text(context.tr('nativeRestart')),
