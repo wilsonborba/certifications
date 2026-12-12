@@ -1,41 +1,17 @@
-import 'package:certifications/core/settings.dart';
+import 'package:flutter/material.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
-import 'package:certifications/domain/models/quiz.dart';
+import 'package:certifications/core/utils/my_nagivation.dart';
 import 'package:certifications/domain/models/study.dart';
-import 'package:certifications/domain/models/study_history.dart';
 import 'package:certifications/domain/models/attempt_review.dart';
-import 'package:certifications/domain/services/attempt_review_api_service.dart';
-import 'package:certifications/domain/services/draft_progress_store.dart';
-import 'package:certifications/domain/services/quiz_api_service.dart';
+import 'package:certifications/domain/models/study_history.dart';
 import 'package:certifications/domain/services/study_api_service.dart';
 import 'package:certifications/domain/services/study_history_api_service.dart';
-import 'package:certifications/presentation/components/attachment/app_bar.dart';
-import 'package:certifications/presentation/components/dashboard/certificate_mini_list_card.dart';
-import 'package:certifications/presentation/components/dashboard/completed_metrics_banner.dart';
-import 'package:certifications/presentation/components/dashboard/draft_resume_hero_card.dart';
-import 'package:certifications/presentation/components/dashboard/standby_study_card.dart';
-import 'package:certifications/presentation/components/search/live_search_field.dart';
-import 'package:certifications/presentation/widgets/completed_quizzes/created_quiz_history_screen.dart';
-import 'package:certifications/presentation/widgets/quiz_wizard/on_quiz_wizard.dart';
-import 'package:flutter/material.dart';
+import 'package:certifications/domain/services/quiz_api_service.dart';
+import 'package:certifications/domain/services/attempt_review_api_service.dart';
+import 'package:certifications/presentation/components/workspace/workspace_content.dart';
 
-/// Studies list paired with completed quizzes and the most recently touched draft (if any),
-/// used to power the resume hero card and metrics accurately.
-class _DashboardData {
-  _DashboardData(
-    this.studyPage,
-    this.attemptOverview,
-    this.completedQuizzes,
-    this.mostRecentDraft,
-  );
-  final StudyHistoryPage studyPage;
-  final AttemptOverview? attemptOverview;
-  final List<Quiz>? completedQuizzes;
-  final Study? mostRecentDraft;
-
-  List<Study> get studies => studyPage.items;
-}
-
+/// Owner study management. Performance and certificate collections have their
+/// own destinations and never block this paginated list.
 class OnStudyDashboardScreen extends StatefulWidget {
   const OnStudyDashboardScreen({
     this.studyApi,
@@ -44,736 +20,573 @@ class OnStudyDashboardScreen extends StatefulWidget {
     this.attemptApi,
     super.key,
   });
-
   final StudyApiService? studyApi;
   final StudyHistoryApiService? historyApi;
+  // Legacy quiz injection stays compatible; this workspace never requests
+  // completed quizzes or performance metrics.
   final QuizApiService? quizApi;
   final AttemptReviewApiService? attemptApi;
-
   @override
   State<OnStudyDashboardScreen> createState() => _OnStudyDashboardScreenState();
 }
 
 class _OnStudyDashboardScreenState extends State<OnStudyDashboardScreen> {
-  static const _studyPageSize = 20;
-  late final api = widget.studyApi ?? StudyApiService();
-  late final historyApi = widget.historyApi ?? StudyHistoryApiService();
-  late final quizApi = widget.quizApi ?? QuizApiService();
-  late final attemptApi = widget.attemptApi ?? AttemptReviewApiService();
-  late Future<List<Quiz>?> completedQuizzesFuture = _loadCompletedQuizzes();
-  late Future<AttemptOverview?> attemptOverviewFuture = _loadAttemptOverview();
-  late Future<_DashboardData> future = _load();
-
-  String _searchQuery = '';
-  int _studyOffset = 0;
-  bool _selectionMode = false;
-  final Set<String> _selectedIds = {};
-  bool _bulkDeleting = false;
-  bool _dashboardExpanded = true;
-
-  Future<List<Quiz>?> _loadCompletedQuizzes() async {
-    try {
-      return await quizApi.listCompleted();
-    } catch (_) {
-      return null;
-    }
-  }
-
-  Future<AttemptOverview?> _loadAttemptOverview() async {
-    try {
-      return await attemptApi.getOverview();
-    } catch (_) {
-      return null;
-    }
-  }
-
-  Future<_DashboardData> _load() async {
-    final queryText = _searchQuery.trim();
-    final offset = _studyOffset;
-    final results = await Future.wait([
-      historyApi.list(
-        StudyHistoryQuery(
-          q: queryText.isEmpty ? null : queryText,
-          limit: _studyPageSize,
-          offset: offset,
-        ),
+  late final _api = widget.studyApi ?? StudyApiService();
+  late final _attempts = widget.attemptApi ?? AttemptReviewApiService();
+  final _pendingByQuiz = <String, AttemptHistoryItem>{};
+  late Future<AttemptHistoryPage> _pending = _loadPending();
+  Future<AttemptHistoryPage> _loadPending() async {
+    final page = await _attempts.listAttempts(
+      const AttemptHistoryQuery(
+        status: AttemptHistoryStatus.inProgress,
+        limit: 5,
       ),
-      attemptOverviewFuture,
-      completedQuizzesFuture,
-    ]);
-    final studyPage = results[0] as StudyHistoryPage;
-    final studies = studyPage.items;
-    final attemptOverview = results[1] as AttemptOverview?;
-    final completedQuizzes = results[2] as List<Quiz>?;
-    final standby = studies.where((s) => s.status != 'completed').toList();
-
-    Study? mostRecent;
-    DateTime? mostRecentAt;
-    if (offset == 0 && queryText.isEmpty) {
-      for (final study in standby) {
-        final touchedAt = await DraftProgressStore.instance.getLastOpenedAt(
-          study.id,
-        );
-        if (touchedAt != null &&
-            (mostRecentAt == null || touchedAt.isAfter(mostRecentAt))) {
-          mostRecent = study;
-          mostRecentAt = touchedAt;
+    );
+    if (mounted) {
+      setState(() {
+        _pendingByQuiz.clear();
+        for (final item in page.items) {
+          _pendingByQuiz.putIfAbsent(item.quizId, () => item);
         }
-      }
-      // The API orders studies newest first, so the first row is the honest
-      // fallback when this browser has no saved activity timestamps.
-      if (standby.isNotEmpty) mostRecent ??= standby.first;
+      });
     }
-
-    return _DashboardData(
-      studyPage,
-      attemptOverview,
-      completedQuizzes,
-      mostRecent,
-    );
+    return page;
   }
 
-  void _reload() {
-    setState(() {
-      completedQuizzesFuture = _loadCompletedQuizzes();
-      attemptOverviewFuture = _loadAttemptOverview();
-      future = _load();
-    });
-  }
-
-  void _reloadFromFirstPage() {
-    setState(() {
-      _studyOffset = 0;
-      completedQuizzesFuture = _loadCompletedQuizzes();
-      attemptOverviewFuture = _loadAttemptOverview();
-      future = _load();
-    });
-  }
-
-  void _search(String query) {
-    setState(() {
-      _searchQuery = query;
-      _studyOffset = 0;
-      _selectionMode = false;
-      _selectedIds.clear();
-      future = _load();
-    });
-  }
-
-  void _moveStudyPage(StudyHistoryPage page, int direction) {
-    setState(() {
-      _studyOffset = (page.offset + direction * page.limit).clamp(0, 1 << 30);
-      _selectionMode = false;
-      _selectedIds.clear();
-      future = _load();
-    });
-  }
-
-  Future<void> _resumeStudy(Study study) async {
-    final savedStep = await DraftProgressStore.instance.getStep(study.id) ?? 0;
-    await DraftProgressStore.instance.touch(study.id);
-    if (!mounted) return;
-    await Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => OnQuizWizardScreen(
-          studyId: study.id,
-          initialName: study.name,
-          initialStep: savedStep,
-          apiService: api,
-          onGenerate: _reload,
-        ),
-      ),
-    );
-    _reload();
-  }
-
-  void _enterSelectionMode(String initialId) {
-    setState(() {
-      _selectionMode = true;
-      _selectedIds
-        ..clear()
-        ..add(initialId);
-    });
-  }
-
-  void _toggleSelected(String id) {
-    setState(() {
-      if (_selectedIds.contains(id)) {
-        _selectedIds.remove(id);
-      } else {
-        _selectedIds.add(id);
+  void _navigate(String path) {
+    NavigationService.go(path)?.whenComplete(() {
+      if (mounted) {
+        setState(() {
+          _future = _load();
+          _pending = _loadPending();
+        });
       }
-      if (_selectedIds.isEmpty) _selectionMode = false;
     });
   }
 
-  void _exitSelectionMode() {
-    setState(() {
-      _selectionMode = false;
-      _selectedIds.clear();
-    });
+  late final _history = widget.historyApi ?? StudyHistoryApiService();
+  final _search = TextEditingController();
+  static const _limit = 20;
+  int _offset = 0;
+  String? _status;
+  bool _selecting = false, _busy = false;
+  final _selected = <String>{};
+  late Future<StudyHistoryPage> _future = _load();
+  Future<StudyHistoryPage> _load() => _history.list(
+    StudyHistoryQuery(
+      q: _search.text.trim().isEmpty ? null : _search.text.trim(),
+      status: _status,
+      limit: _limit,
+      offset: _offset,
+    ),
+  );
+  void _reload({bool reset = false}) => setState(() {
+    if (reset) _offset = 0;
+    _future = _load();
+  });
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
   }
 
-  Future<void> _deleteSelected() async {
-    final count = _selectedIds.length;
-    final confirmed = await showDialog<bool>(
+  void _open(Study study, {bool author = false}) {
+    final id = Uri.encodeComponent(study.id),
+        generation = study.latestGeneration;
+    final pending = _pendingByQuiz[study.quizId];
+    if (!author && generation != null && generation.isActive) {
+      _navigate('/v1/generations/${Uri.encodeComponent(generation.id)}');
+    } else if (!author &&
+        study.launchIntent == 'assessment' &&
+        study.quizId.isNotEmpty) {
+      _navigate(
+        pending == null
+            ? '/v1/quizzes/${Uri.encodeComponent(study.quizId)}?take=true'
+            : '/v1/attempts/${Uri.encodeComponent(pending.id)}',
+      );
+    } else if (author || study.quizId.isNotEmpty) {
+      _navigate('/v1/studies/$id/questions');
+    } else {
+      _navigate('/v1/studies/$id');
+    }
+  }
+
+  String _primaryLabel(Study study) {
+    if (study.latestGeneration?.isActive == true) {
+      return 'generationProgressTitle';
+    }
+    if (study.launchIntent == 'assessment' && study.quizId.isNotEmpty) {
+      return _pendingByQuiz.containsKey(study.quizId)
+          ? 'workspaceResumeAttempt'
+          : 'workspaceOpenAssessment';
+    }
+    return study.quizId.isNotEmpty
+        ? 'workspaceReviewQuestions'
+        : 'workspaceContinueSetup';
+  }
+
+  Future<void> _rename(Study study) async {
+    final controller = TextEditingController(text: study.name);
+    final value = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.tr('delete')),
-        content: Text(
-          context.trParams('deleteSelectedConfirm', {'count': '$count'}),
+      builder: (c) => AlertDialog(
+        title: Text(context.tr('editStudy')),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          maxLength: 200,
+          decoration: InputDecoration(labelText: context.tr('studyName')),
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context, false),
+            onPressed: () => Navigator.pop(c),
             child: Text(context.tr('close')),
           ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
-            onPressed: () => Navigator.pop(context, true),
+          FilledButton(
+            onPressed: () {
+              if (controller.text.trim().isNotEmpty) {
+                Navigator.pop(c, controller.text.trim());
+              }
+            },
+            child: Text(context.tr('saveChanges')),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (value == null || !mounted) return;
+    try {
+      await _api.rename(study.id, value);
+      if (mounted) _reload();
+    } catch (e) {
+      if (mounted) _failure(e);
+    }
+  }
+
+  void _failure(Object e) => ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(content: Text(context.tr('workspaceUnavailableBody'))),
+  );
+  Future<void> _delete(Set<String> ids) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text(context.tr('delete')),
+        content: Text(context.tr('workspaceDeleteStudyBody')),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: Text(context.tr('close')),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(c, true),
             child: Text(context.tr('delete')),
           ),
         ],
       ),
     );
-    if (confirmed != true) return;
-
-    setState(() => _bulkDeleting = true);
-    final ids = _selectedIds.toList();
+    if (yes != true || !mounted) return;
+    setState(() => _busy = true);
+    var failed = false;
     for (final id in ids) {
       try {
-        await api.delete(id);
+        await _api.delete(id);
+        _selected.remove(id);
       } catch (_) {
-        // Best-effort: keep deleting the rest even if one fails.
+        failed = true;
       }
     }
     if (!mounted) return;
     setState(() {
-      _bulkDeleting = false;
-      _selectionMode = false;
-      _selectedIds.clear();
+      _busy = false;
+      _selecting = _selected.isNotEmpty;
+      _offset = 0;
+      _future = _load();
     });
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(context.tr('studyDeletedSuccess'))));
-    _reload();
+    if (failed) _failure(const StudyApiException(503));
   }
 
-  Widget _studyPageControls(StudyHistoryPage page) {
-    if (page.total <= page.limit && page.offset == 0) {
-      return const SizedBox.shrink();
-    }
-    final from = page.items.isEmpty ? 0 : page.offset + 1;
-    final to = page.offset + page.items.length;
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        IconButton(
-          tooltip: context.tr('previous'),
-          onPressed: page.offset == 0 ? null : () => _moveStudyPage(page, -1),
-          icon: const Icon(Icons.chevron_left),
-        ),
-        Text(
-          context.trParams('createdHistoryRange', {
-            'from': '$from',
-            'to': '$to',
-            'total': '${page.total}',
-          }),
-        ),
-        IconButton(
-          tooltip: context.tr('next'),
-          onPressed: page.items.isEmpty || to >= page.total
-              ? null
-              : () => _moveStudyPage(page, 1),
-          icon: const Icon(Icons.chevron_right),
+  void _info(Study study) => showDialog<void>(
+    context: context,
+    builder: (c) => AlertDialog(
+      title: Text(
+        study.name.isEmpty ? context.tr('workspaceUntitled') : study.name,
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '${context.tr('workspaceStudyState')}: ${_studyStatus(context, study.status)}',
+          ),
+          const SizedBox(height: 12),
+          Text(workspaceDate(context, study.createdAt)),
+          if (study.description.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Text(study.description),
+          ],
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(c),
+          child: Text(context.tr('close')),
         ),
       ],
-    );
-  }
+    ),
+  );
 
   @override
-  Widget build(BuildContext context) {
-    final width = MediaQuery.of(context).size.width;
-    final isDesktop = width >= 768;
-
-    return Scaffold(
-      appBar: AttachmentAppBar(
+  Widget build(BuildContext context) => WorkspacePage(
+    children: [
+      WorkspaceHeading(
         title: context.tr('myStudiesTitle'),
-        currentTab: 'studies',
+        subtitle: context.tr('workspaceStudiesIntro'),
+        actions: [
+          FilledButton.icon(
+            onPressed: () => _navigate('/v1/studies/new?intent=assessment'),
+            icon: const Icon(Icons.add),
+            label: Text(context.tr('workspaceCreateAssessment')),
+          ),
+          OutlinedButton.icon(
+            onPressed: () => _navigate('/v1/studies/new?intent=authoring'),
+            icon: const Icon(Icons.edit_note),
+            label: Text(context.tr('workspaceAuthorQuestions')),
+          ),
+        ],
       ),
-      endDrawer: const AttachmentSideMenu(currentTab: 'studies'),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () async {
-          await Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => OnQuizWizardScreen(
-                apiService: api,
-                onGenerate: _reloadFromFirstPage,
-              ),
-            ),
-          );
-        },
-        icon: const Icon(Icons.add),
-        label: Text(context.tr('newStudy')),
-      ),
-      body: SafeArea(
-        child: FutureBuilder<_DashboardData>(
-          future: future,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done &&
-                snapshot.data == null) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            if (snapshot.hasError) {
-              return Center(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(context.tr('errorGeneric')),
-                    TextButton(
-                      onPressed: () => setState(() {
-                        future = _load();
-                      }),
-                      child: Text(context.tr('retry')),
-                    ),
-                  ],
-                ),
-              );
-            }
-            final data = snapshot.data!;
-            final studies = data.studies;
-            final page = data.studyPage;
-            final allStandby = studies
-                .where((s) => s.status != 'completed')
-                .toList();
-            final standby = allStandby;
-            final totalBytes = studies.any((s) => s.activeSizeBytes == null)
-                ? null
-                : studies.fold<int>(0, (sum, s) => sum + s.activeSizeBytes!);
-            final completedCount =
-                data.attemptOverview?.distinctQuizzesAttempted;
-
-            return SingleChildScrollView(
-              padding: EdgeInsets.all(isDesktop ? 24 : 16),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 1200),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        context.tr('myStudiesTitle'),
-                        style: Theme.of(context).textTheme.headlineMedium
-                            ?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -0.5,
-                            ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        context.tr('myStudiesSubtitle'),
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.onSurface.withValues(alpha: .72),
-                        ),
-                      ),
-                      const SizedBox(height: 24),
-                      CompletedMetricsBanner(
-                        totalStudies: page.total,
-                        standbyCount: allStandby.length,
-                        totalSizeBytes: totalBytes,
-                        completedQuizzesCount: completedCount,
-                        activityDates: [
-                          ...studies
-                              .map((study) => study.createdAt)
-                              .whereType<DateTime>(),
-                          ...?data.completedQuizzes
-                              ?.map(
-                                (quiz) => quiz.createdAt.isEmpty
-                                    ? null
-                                    : DateTime.tryParse(quiz.createdAt),
-                              )
-                              .whereType<DateTime>(),
-                        ],
-                        isDesktop: isDesktop,
-                        onTapCompletedQuizzes: () =>
-                            Navigator.of(context).pushNamed(
-                              Uri(
-                                path: '/v1/history',
-                                queryParameters: {
-                                  'status':
-                                      AttemptHistoryStatus.completed.apiValue,
-                                },
-                              ).toString(),
-                            ),
-                      ),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton.icon(
-                          onPressed: () => Navigator.push(
-                            context,
-                            MaterialPageRoute<void>(
-                              builder: (_) =>
-                                  CreatedQuizHistoryScreen(api: historyApi),
-                            ),
-                          ),
-                          icon: const Icon(Icons.history),
-                          label: Text(context.tr('createdQuizHistoryTitle')),
-                        ),
-                      ),
-                      if (data.mostRecentDraft != null) ...[
-                        const SizedBox(height: 20),
-                        DraftResumeHeroCard(
-                          study: data.mostRecentDraft!,
-                          isDesktop: isDesktop,
-                          onResume: () => _resumeStudy(data.mostRecentDraft!),
-                        ),
-                      ],
-                      const SizedBox(height: 28),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.workspace_premium_outlined,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            context.tr('yourCertificatesLabel'),
-                            style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(fontWeight: FontWeight.bold),
-                          ),
-                          const Spacer(),
-                          TextButton.icon(
-                            onPressed: () => setState(
-                              () => _dashboardExpanded = !_dashboardExpanded,
-                            ),
-                            icon: Icon(
-                              _dashboardExpanded
-                                  ? Icons.expand_less
-                                  : Icons.expand_more,
-                            ),
-                            label: Text(
-                              _dashboardExpanded
-                                  ? context.tr('collapseDashboard')
-                                  : context.tr('expandDashboard'),
-                            ),
-                          ),
-                        ],
-                      ),
-                      AnimatedSize(
-                        duration: const Duration(milliseconds: 220),
-                        curve: Curves.easeOutCubic,
-                        alignment: Alignment.topCenter,
-                        child: _dashboardExpanded
-                            ? Padding(
-                                padding: const EdgeInsets.only(top: 12),
-                                child: CertificateMiniListCard(
-                                  isDesktop: isDesktop,
-                                  api: quizApi,
-                                ),
-                              )
-                            : const SizedBox(width: double.infinity),
-                      ),
-                      const SizedBox(height: 28),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.hourglass_top,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            context.tr('standbyStudies'),
-                            style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(fontWeight: FontWeight.bold),
-                          ),
-                          const Spacer(),
-                          if (allStandby.isNotEmpty)
-                            TextButton.icon(
-                              onPressed: _selectionMode
-                                  ? _exitSelectionMode
-                                  : () => setState(() => _selectionMode = true),
-                              icon: Icon(
-                                _selectionMode ? Icons.close : Icons.checklist,
-                              ),
-                              label: Text(
-                                _selectionMode
-                                    ? context.tr('cancel')
-                                    : context.tr('selectStudiesAction'),
-                              ),
-                            ),
-                        ],
-                      ),
-                      if (page.total > 0 || _searchQuery.isNotEmpty) ...[
-                        const SizedBox(height: 12),
-                        LiveSearchField(
-                          hintText: context.tr('searchStudiesHint'),
-                          onChanged: _search,
-                        ),
-                      ],
-                      if (_selectionMode) ...[
-                        const SizedBox(height: 12),
-                        _SelectionActionBar(
-                          count: _selectedIds.length,
-                          busy: _bulkDeleting,
-                          onDeleteAll: _selectedIds.isEmpty
-                              ? null
-                              : _deleteSelected,
-                        ),
-                      ],
-                      const SizedBox(height: 16),
-                      if (standby.isEmpty && _searchQuery.isNotEmpty)
-                        _NoSearchResultsState(query: _searchQuery)
-                      else if (standby.isEmpty)
-                        _StandbyEmptyState(isDesktop: isDesktop)
-                      else if (isDesktop)
-                        _StandbyGrid(
-                          studies: standby,
-                          onReload: _reload,
-                          onResume: _resumeStudy,
-                          selectionMode: _selectionMode,
-                          selectedIds: _selectedIds,
-                          onToggleSelected: _toggleSelected,
-                          onEnterSelectionMode: _enterSelectionMode,
-                        )
-                      else
-                        Column(
-                          children: standby
-                              .map(
-                                (study) => StandbyStudyCard(
-                                  study: study,
-                                  isDesktop: false,
-                                  onDeleted: _reload,
-                                  onUpdated: _reload,
-                                  onOpen: () => _resumeStudy(study),
-                                  selectionMode: _selectionMode,
-                                  selected: _selectedIds.contains(study.id),
-                                  onToggleSelected: () =>
-                                      _toggleSelected(study.id),
-                                  onEnterSelectionMode: () =>
-                                      _enterSelectionMode(study.id),
-                                ),
-                              )
-                              .toList(),
-                        ),
-                      _studyPageControls(page),
-                      const SizedBox(height: 32),
-                      Center(
-                        child: Text(
-                          'Certifications ${Settings.buildVersion}',
-                          style: Theme.of(context).textTheme.labelSmall
-                              ?.copyWith(
-                                color: Theme.of(
-                                  context,
-                                ).colorScheme.onSurface.withValues(alpha: 0.4),
-                              ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
+      FutureBuilder<AttemptHistoryPage>(
+        future: _pending,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const Padding(
+              padding: EdgeInsets.only(bottom: 16),
+              child: LinearProgressIndicator(),
+            );
+          }
+          if (snapshot.hasError) {
+            return WorkspaceFailure(
+              currentPath: '/v1/studies',
+              error: snapshot.error,
+              onRetry: () => setState(
+                () => _pending = _attempts.listAttempts(
+                  const AttemptHistoryQuery(
+                    status: AttemptHistoryStatus.inProgress,
+                    limit: 5,
                   ),
                 ),
               ),
             );
-          },
-        ),
-      ),
-    );
-  }
-}
-
-/// Bar shown while bulk-selecting standby studies: how many are selected,
-/// plus the delete-all action.
-class _SelectionActionBar extends StatelessWidget {
-  const _SelectionActionBar({
-    required this.count,
-    required this.busy,
-    required this.onDeleteAll,
-  });
-
-  final int count;
-  final bool busy;
-  final VoidCallback? onDeleteAll;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
-        color: scheme.primary.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: scheme.primary.withValues(alpha: 0.25)),
-      ),
-      child: Row(
-        children: [
-          Text(
-            context.trParams('selectedCountLabel', {'count': '$count'}),
-            style: Theme.of(
-              context,
-            ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-          ),
-          const Spacer(),
-          ElevatedButton.icon(
-            onPressed: busy ? null : onDeleteAll,
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
-            icon: busy
-                ? const SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
+          }
+          final page = snapshot.data!;
+          if (page.items.isEmpty) return const SizedBox.shrink();
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 20),
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      context.tr('workspacePendingAttempts'),
+                      style: Theme.of(context).textTheme.titleLarge,
                     ),
-                  )
-                : const Icon(Icons.delete_outline, size: 18),
-            label: Text(context.tr('deleteSelectedAction')),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Real empty state (icon + message) for the standby list, shown instead of
-/// a blank area when the user has no draft studies at all.
-class _StandbyEmptyState extends StatelessWidget {
-  const _StandbyEmptyState({required this.isDesktop});
-
-  final bool isDesktop;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.symmetric(
-        vertical: isDesktop ? 48 : 32,
-        horizontal: 24,
-      ),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.3),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: scheme.outline.withValues(alpha: 0.2)),
-      ),
-      child: Column(
-        children: [
-          Icon(
-            Icons.auto_stories_outlined,
-            size: 48,
-            color: scheme.onSurface.withValues(alpha: 0.35),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            context.tr('noStudies'),
-            style: Theme.of(
-              context,
-            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            context.tr('noStudiesSubtitle'),
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: scheme.onSurface.withValues(alpha: 0.6),
+                    const SizedBox(height: 12),
+                    for (final item in page.items)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Wrap(
+                          spacing: 16,
+                          runSpacing: 8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text(
+                              item.quizTitle,
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            Text(
+                              workspaceDate(
+                                context,
+                                DateTime.fromMillisecondsSinceEpoch(
+                                  item.startedAt * 1000,
+                                  isUtc: true,
+                                ),
+                              ),
+                            ),
+                            OutlinedButton(
+                              onPressed: () => NavigationService.go(
+                                '/v1/attempts/${Uri.encodeComponent(item.id)}',
+                              ),
+                              child: Text(context.tr('workspaceResumeAttempt')),
+                            ),
+                          ],
+                        ),
+                      ),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton(
+                        onPressed: () => NavigationService.go(
+                          '/v1/history?status=in_progress',
+                        ),
+                        child: Text(context.tr('attemptHistory')),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
-          ),
-        ],
+          );
+        },
       ),
-    );
-  }
-}
-
-/// Shown when a search query matches none of the standby studies.
-class _NoSearchResultsState extends StatelessWidget {
-  const _NoSearchResultsState({required this.query});
-
-  final String query;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 32),
-      child: Column(
-        children: [
-          Icon(
-            Icons.search_off,
-            size: 40,
-            color: scheme.onSurface.withValues(alpha: 0.35),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            context.trParams('noSearchResultsLabel', {'query': query}),
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: scheme.onSurface.withValues(alpha: 0.6),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Multi-column responsive layout for the standby cards on wide screens;
-/// narrow screens keep the plain single-column [Column] above.
-class _StandbyGrid extends StatelessWidget {
-  const _StandbyGrid({
-    required this.studies,
-    required this.onReload,
-    required this.onResume,
-    required this.selectionMode,
-    required this.selectedIds,
-    required this.onToggleSelected,
-    required this.onEnterSelectionMode,
-  });
-
-  final List<Study> studies;
-  final VoidCallback onReload;
-  final ValueChanged<Study> onResume;
-  final bool selectionMode;
-  final Set<String> selectedIds;
-  final ValueChanged<String> onToggleSelected;
-  final ValueChanged<String> onEnterSelectionMode;
-
-  @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final columns = constraints.maxWidth >= 1400 ? 3 : 2;
-        const spacing = 16.0;
-        final cardWidth =
-            (constraints.maxWidth - spacing * (columns - 1)) / columns;
-
-        return Wrap(
-          spacing: spacing,
-          runSpacing: spacing,
-          children: studies
-              .map(
-                (study) => SizedBox(
-                  width: cardWidth,
-                  child: StandbyStudyCard(
-                    study: study,
-                    isDesktop: true,
-                    onDeleted: onReload,
-                    onUpdated: onReload,
-                    onOpen: () => onResume(study),
-                    selectionMode: selectionMode,
-                    selected: selectedIds.contains(study.id),
-                    onToggleSelected: () => onToggleSelected(study.id),
-                    onEnterSelectionMode: () => onEnterSelectionMode(study.id),
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            children: [
+              TextField(
+                controller: _search,
+                onSubmitted: (_) => _reload(reset: true),
+                decoration: InputDecoration(
+                  labelText: context.tr('searchStudiesHint'),
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: IconButton(
+                    tooltip: context.tr('applyFilters'),
+                    onPressed: () => _reload(reset: true),
+                    icon: const Icon(Icons.arrow_forward),
                   ),
                 ),
-              )
-              .toList(),
-        );
-      },
-    );
-  }
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  for (final status in <String?>[
+                    null,
+                    'draft',
+                    'active',
+                    'expired',
+                  ])
+                    ChoiceChip(
+                      label: Text(
+                        status == null
+                            ? context.tr('allStatuses')
+                            : _studyStatus(context, status),
+                      ),
+                      selected: _status == status,
+                      onSelected: (_) => setState(() {
+                        _status = status;
+                        _offset = 0;
+                        _future = _load();
+                      }),
+                    ),
+                  TextButton.icon(
+                    onPressed: () => setState(() {
+                      _selecting = !_selecting;
+                      _selected.clear();
+                    }),
+                    icon: Icon(_selecting ? Icons.close : Icons.checklist),
+                    label: Text(
+                      context.tr(_selecting ? 'cancel' : 'selectStudiesAction'),
+                    ),
+                  ),
+                  if (_selecting)
+                    OutlinedButton.icon(
+                      onPressed: _selected.isEmpty || _busy
+                          ? null
+                          : () => _delete(Set.of(_selected)),
+                      icon: const Icon(Icons.delete_outline),
+                      label: Text(
+                        '${context.tr('deleteSelectedAction')} (${_selected.length})',
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+      const SizedBox(height: 12),
+      FutureBuilder<StudyHistoryPage>(
+        future: _future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const WorkspaceLoading();
+          }
+          if (snapshot.hasError) {
+            return WorkspaceFailure(
+              currentPath: '/v1/studies',
+              error: snapshot.error,
+              onRetry: _reload,
+            );
+          }
+          final page = snapshot.data!;
+          if (page.items.isEmpty) {
+            return WorkspaceMessage(
+              icon: Icons.folder_open,
+              title: context.tr(
+                _search.text.trim().isNotEmpty || _status != null
+                    ? 'workspaceNoMatches'
+                    : 'workspaceNoStudies',
+              ),
+              body: context.tr('workspaceNoStudiesBody'),
+            );
+          }
+          return Column(
+            children: [
+              for (final study in page.items) _row(study),
+              WorkspacePagination(
+                offset: page.offset,
+                count: page.items.length,
+                total: page.total,
+                onPrevious: _offset == 0
+                    ? null
+                    : () {
+                        _offset = (_offset - _limit).clamp(0, 1 << 30);
+                        _reload();
+                      },
+                onNext: page.offset + page.items.length >= page.total
+                    ? null
+                    : () {
+                        _offset += _limit;
+                        _reload();
+                      },
+              ),
+            ],
+          );
+        },
+      ),
+    ],
+  );
+
+  Widget _row(Study study) => Card(
+    margin: const EdgeInsets.only(bottom: 12),
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: LayoutBuilder(
+        builder: (context, bounds) {
+          final summary = Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (_selecting)
+                Checkbox(
+                  value: _selected.contains(study.id),
+                  onChanged: _busy
+                      ? null
+                      : (v) => setState(() {
+                          v == true
+                              ? _selected.add(study.id)
+                              : _selected.remove(study.id);
+                        }),
+                ),
+              if (!_selecting)
+                Padding(
+                  padding: const EdgeInsets.only(right: 16, top: 4),
+                  child: Icon(
+                    study.latestGeneration?.isActive == true
+                        ? Icons.pending_actions
+                        : Icons.folder_outlined,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      study.name.isEmpty
+                          ? context.tr('workspaceUntitled')
+                          : study.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '${_studyStatus(context, study.status)} · ${workspaceDate(context, study.createdAt)}',
+                    ),
+                  ],
+                ),
+              ),
+              PopupMenuButton<String>(
+                tooltip: context.tr('workspaceManage'),
+                onSelected: (v) {
+                  if (v == 'rename') _rename(study);
+                  if (v == 'info') _info(study);
+                  if (v == 'delete') _delete({study.id});
+                  if (v == 'author') _open(study, author: true);
+                  if (v == 'take') {
+                    NavigationService.go(
+                      '/v1/quizzes/${Uri.encodeComponent(study.quizId)}?take=true',
+                    );
+                  }
+                },
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    value: 'author',
+                    child: Text(context.tr('workspaceAuthorQuestions')),
+                  ),
+                  if (study.quizId.isNotEmpty)
+                    PopupMenuItem(
+                      value: 'take',
+                      child: Text(context.tr('workspaceOpenQuiz')),
+                    ),
+                  PopupMenuItem(
+                    value: 'rename',
+                    child: Text(context.tr('editStudy')),
+                  ),
+                  PopupMenuItem(
+                    value: 'info',
+                    child: Text(context.tr('quickInfo')),
+                  ),
+                  PopupMenuItem(
+                    value: 'delete',
+                    enabled: !_busy,
+                    child: Text(context.tr('delete')),
+                  ),
+                ],
+              ),
+            ],
+          );
+          final action = FilledButton(
+            onPressed: _busy ? null : () => _open(study),
+            child: Text(context.tr(_primaryLabel(study))),
+          );
+          if (bounds.maxWidth <
+              650 *
+                  (MediaQuery.textScalerOf(context).scale(16) / 16).clamp(
+                    1,
+                    3,
+                  )) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                summary,
+                const SizedBox(height: 16),
+                Align(alignment: Alignment.centerRight, child: action),
+              ],
+            );
+          }
+          return Row(
+            children: [
+              Expanded(child: summary),
+              const SizedBox(width: 16),
+              action,
+            ],
+          );
+        },
+      ),
+    ),
+  );
 }
+
+String _studyStatus(BuildContext context, String status) => switch (status) {
+  'draft' => context.tr('studyStatus_draft'),
+  'active' => context.tr('studyStatus_active'),
+  'completed' => context.tr('attemptCompleted'),
+  'expired' => context.tr('studyStatus_expired'),
+  _ => context.tr('unavailable'),
+};
