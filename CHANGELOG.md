@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - *(shell)* Preserve identity, retries and visible route titles (#51) ([`20a09ea`](https://github.com/wilsonborba/certifications/commit/20a09eae00d90de32fc1845194bc5e86577031a8))
 - *(landing)* Put the study workflow and supported actions in the first viewport (#53) ([`5804381`](https://github.com/wilsonborba/certifications/commit/5804381f35eb03b0203bb9f3eb1948914817071f))
 - *(workspaces)* Preserve continuation states and leaderboard retry (#58) ([`17ada1f`](https://github.com/wilsonborba/certifications/commit/17ada1f33707d4bad8d340d9dac7d2adacbcce14))
+- *(nav)* Retain active sections and localized canonical page titles (#51) ([`6f413c3`](https://github.com/wilsonborba/certifications/commit/6f413c3c6bbc7b4fa0fea05c321dd8a77e0232fd))
 
 ### 📚 Documentation
 
@@ -36,10 +37,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### 🎨 Styling
 
 - *(routes)* Format canonical entry adapters (#51) ([`db5dbfe`](https://github.com/wilsonborba/certifications/commit/db5dbfe500a7ae10a1b0c1101e3fd6c59a4d0c68))
+- *(auth)* Brace pending return-path guard (#51) ([`0a26259`](https://github.com/wilsonborba/certifications/commit/0a2625922f66eebae954305b46dbdfab03be91d5))
 
 ### 🧪 Testing
 
 - *(workflow)* Cover durable assessment, manual entry and author continuation (#24) ([`0f6d896`](https://github.com/wilsonborba/certifications/commit/0f6d8964e9a077262bcac8bafa77f138231a3a67))
+- *(certificates)* Expect one shared verification heading (#59) ([`5686eff`](https://github.com/wilsonborba/certifications/commit/5686eff5a44ad8cf6c90b468021acbdfaa8cc2e1))
 
 ### ⚙️ Miscellaneous Tasks
 
@@ -52,6 +55,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - *(release)* Set Certifications v2.1.0 build 5 ([`9813810`](https://github.com/wilsonborba/certifications/commit/98138105a7a6fa07a0f9247d7782343bfeeb7bab))
 - *(gitflow)* Integrate reviewed v2 workspace and native delivery corrections ([`a360165`](https://github.com/wilsonborba/certifications/commit/a360165454c07259f8de56483704f284e1071399))
 - *(gitflow)* Promote Certifications corrective delivery to development ([`5f225d3`](https://github.com/wilsonborba/certifications/commit/5f225d30bb83d39a8c198bc2d52bcbb1e9c41491))
+- *(release)* Prepare Certifications v2.1.0 ([`b7b00fe`](https://github.com/wilsonborba/certifications/commit/b7b00febb5168b0ee60492058fa92fce8f773ea0))
+- *(gitflow)* Integrate reviewed routing and final regression corrections ([`58c2f38`](https://github.com/wilsonborba/certifications/commit/58c2f38723edc946b50406e69ff9d87ad254a1c8))
+- *(gitflow)* Promote final routing and verification corrections ([`f88239b`](https://github.com/wilsonborba/certifications/commit/f88239b2fa551807c40d930cbf4e66cb33005a03))
+- *(release)* Synchronize final reviewed v2.1.0 candidate ([`4de1d1e`](https://github.com/wilsonborba/certifications/commit/4de1d1e505c57aa791a3e5e25cad6acca0af88a7))
 ## [2.0.0] - 2026-12-12
 
 ### 🚀 Features
