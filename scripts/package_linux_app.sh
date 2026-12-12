@@ -12,6 +12,7 @@ cp -a "$BUNDLE/." "$stage/certifications/"
 cp "$ROOT_DIR/web/icons/Icon-512.png" "$stage/certifications/icon.png"
 cp "$ROOT_DIR/scripts/install_linux.sh" "$stage/certifications/install.sh"
 chmod 0755 "$stage/certifications/install.sh"
+python3 "$ROOT_DIR/scripts/check_linux_bundle.py" "$stage/certifications"
 tar -C "$stage" -czf "$stage/certifications-linux-x64.tar.gz" certifications
 mv "$stage/certifications-linux-x64.tar.gz" "$DIST_DIR/certifications-linux-x64.tar.gz"
 (cd "$DIST_DIR"; sha256sum certifications-linux-x64.tar.gz; if [[ -f certifications-android.apk ]]; then sha256sum certifications-android.apk; fi) > "$stage/SHA256SUMS"
