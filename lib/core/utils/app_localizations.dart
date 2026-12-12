@@ -9,6 +9,65 @@ class AppLocalizations {
   static const supportedLocales = [Locale('en'), Locale('pt'), Locale('th')];
   static const _copy = {
     'en': {
+      "attemptVisualPrevious": "Previous reference image",
+      "attemptVisualNext": "Next reference image",
+      "attemptVisualPosition": "Reference image {current} of {total}",
+      "attemptVisualLoading": "Loading reference image",
+      "attemptVisualUnavailable":
+          "This reference image is unavailable. Retry to load it.",
+      "attemptVisualEnlarge": "Enlarge reference image",
+
+      "certificateKnownAnswersPractice":
+          "This attempt is practice-only because answers were known before completion. It cannot issue a certificate.",
+      "quizCreateAiAction": "Start with AI",
+      "quizCreateManualAction": "Start writing",
+      "quizCreateHybridAction": "Combine methods",
+
+      "quizPracticeOnly": "Practice-only for you",
+      "quizActiveNotice":
+          "This quiz is finished. Its questions and answers cannot be edited. Take it, resume an attempt, or view saved results from your history.",
+      "quizManualNotice":
+          "Saving questions with answers makes this quiz permanently practice-only for your account. You can take it, but cannot earn a certificate from it.",
+      "quizManualTitle": "Write answers for practice?",
+
+      "quizFinishTake": "Finish and take",
+      "quizPublishFrozenNotice":
+          "Make this finished quiz public? Its saved title, tags and questions will stay unchanged.",
+      "quizCreate": "Create quiz",
+      "quizCreateDescription":
+          "Choose how to start. Save your work as a draft, then finish when it is ready to take.",
+      "quizCreateAi": "With AI",
+      "quizCreateAiDescription":
+          "Choose material and generate questions without seeing the answer key.",
+      "quizCreateManual": "Write questions",
+      "quizCreateManualDescription":
+          "Write your own questions and answers. This makes the quiz practice-only for you.",
+      "quizCreateHybrid": "Combine methods",
+      "quizCreateHybridDescription":
+          "Reuse public questions, add Reports visuals, and optionally generate more with AI.",
+      "quizContinueDraft": "Continue draft",
+      "quizFinish": "Finish quiz",
+      "quizDraft": "Draft",
+      "quizActive": "Active",
+      "quizRevealTitle": "Reveal the answer key?",
+      "quizRevealNotice":
+          "Viewing this answer permanently makes this quiz practice-only for your account. You can still take it, but cannot earn a certificate from it.",
+      "quizRevealConfirm": "Reveal and edit",
+      "quizFinishNotice":
+          "Finishing locks the questions and answers. It does not make the quiz public.",
+      "quizFinishTitle": "Finish this quiz?",
+      "quizFinished": "Quiz is ready to take.",
+      "quizStateUnavailable":
+          "Quiz permissions could not be confirmed. Reload before editing.",
+      "quizEmpty": "Add at least one question before finishing.",
+      "quizGenerationBusy": "Wait for question generation to finish.",
+      "quizChanged": "This quiz changed. Reload it before continuing.",
+      "quizDraftSaved":
+          "Your draft is saved. Continue composing or finish when ready.",
+      "quizComposeTitle": "Compose quiz",
+      "quizComposeDescription":
+          "Combine questions and visuals without revealing answers. Open Edit only when you want to see and change an answer key.",
+
       "workspaceDashboardNav": "Dashboard",
       "workspaceStudiesNav": "Studies",
 
@@ -114,8 +173,8 @@ class AppLocalizations {
       "authoringTools": "Add or import questions",
       "authoringGenerate": "Generate with AI",
       "authoringTakeQuiz": "Take this quiz",
-      "manualAuthoringTitle": "Create a quiz",
-      "manualAuthoringCreate": "Open question editor",
+      "manualAuthoringTitle": "Name your quiz",
+      "manualAuthoringCreate": "Create draft",
       "generationTakeQuiz": "Take the quiz",
       "generationNeutralIntent": "Choose how to use these saved questions.",
 
@@ -845,6 +904,65 @@ class AppLocalizations {
       'ticketReplyHint': 'Write a reply…',
     },
     'pt': {
+      "attemptVisualPrevious": "Imagem de referência anterior",
+      "attemptVisualNext": "Próxima imagem de referência",
+      "attemptVisualPosition": "Imagem de referência {current} de {total}",
+      "attemptVisualLoading": "Carregando imagem de referência",
+      "attemptVisualUnavailable":
+          "Esta imagem de referência está indisponível. Tente carregá-la novamente.",
+      "attemptVisualEnlarge": "Ampliar imagem de referência",
+
+      "certificateKnownAnswersPractice":
+          "Esta tentativa é apenas para prática porque as respostas eram conhecidas antes da conclusão. Ela não permite emitir um certificado.",
+      "quizCreateAiAction": "Começar com IA",
+      "quizCreateManualAction": "Começar a escrever",
+      "quizCreateHybridAction": "Combinar métodos",
+
+      "quizPracticeOnly": "Apenas para sua prática",
+      "quizActiveNotice":
+          "Este quiz está finalizado. As perguntas e respostas não podem ser editadas. Responda, retome uma tentativa ou veja os resultados salvos no histórico.",
+      "quizManualNotice":
+          "Salvar perguntas com respostas torna este quiz permanentemente apenas para prática na sua conta. Você poderá respondê-lo, mas não obter um certificado com ele.",
+      "quizManualTitle": "Escrever respostas para prática?",
+
+      "quizFinishTake": "Finalizar e responder",
+      "quizPublishFrozenNotice":
+          "Tornar este quiz finalizado público? O título, as tags e as perguntas salvos permanecerão iguais.",
+      "quizCreate": "Criar quiz",
+      "quizCreateDescription":
+          "Escolha como começar. Salve como rascunho e finalize quando estiver pronto para responder.",
+      "quizCreateAi": "Com IA",
+      "quizCreateAiDescription":
+          "Escolha materiais e gere perguntas sem ver o gabarito.",
+      "quizCreateManual": "Escrever perguntas",
+      "quizCreateManualDescription":
+          "Escreva suas perguntas e respostas. Para você, este quiz será apenas para prática.",
+      "quizCreateHybrid": "Combinar métodos",
+      "quizCreateHybridDescription":
+          "Reutilize perguntas públicas, adicione visuais do Reports e gere mais com IA, se quiser.",
+      "quizContinueDraft": "Continuar rascunho",
+      "quizFinish": "Finalizar quiz",
+      "quizDraft": "Rascunho",
+      "quizActive": "Ativo",
+      "quizRevealTitle": "Revelar o gabarito?",
+      "quizRevealNotice":
+          "Ver esta resposta torna este quiz permanentemente apenas para prática na sua conta. Você poderá respondê-lo, mas não obter um certificado com ele.",
+      "quizRevealConfirm": "Revelar e editar",
+      "quizFinishNotice":
+          "A finalização bloqueia perguntas e respostas. Ela não torna o quiz público.",
+      "quizFinishTitle": "Finalizar este quiz?",
+      "quizFinished": "O quiz está pronto para responder.",
+      "quizStateUnavailable":
+          "Não foi possível confirmar as permissões do quiz. Recarregue antes de editar.",
+      "quizEmpty": "Adicione ao menos uma pergunta antes de finalizar.",
+      "quizGenerationBusy": "Aguarde a geração das perguntas terminar.",
+      "quizChanged": "Este quiz mudou. Recarregue antes de continuar.",
+      "quizDraftSaved":
+          "Seu rascunho está salvo. Continue compondo ou finalize quando estiver pronto.",
+      "quizComposeTitle": "Compor quiz",
+      "quizComposeDescription":
+          "Combine perguntas e visuais sem revelar respostas. Abra Editar somente quando quiser ver e alterar um gabarito.",
+
       "workspaceDashboardNav": "Painel",
       "workspaceStudiesNav": "Estudos",
 
@@ -952,8 +1070,8 @@ class AppLocalizations {
       "authoringTools": "Adicionar ou importar questões",
       "authoringGenerate": "Gerar com IA",
       "authoringTakeQuiz": "Responder este questionário",
-      "manualAuthoringTitle": "Criar questionário",
-      "manualAuthoringCreate": "Abrir editor de questões",
+      "manualAuthoringTitle": "Dê um nome ao quiz",
+      "manualAuthoringCreate": "Criar rascunho",
       "generationTakeQuiz": "Responder ao questionário",
       "generationNeutralIntent": "Escolha como usar estas questões salvas.",
 
@@ -1697,6 +1815,63 @@ class AppLocalizations {
       'ticketReplyHint': 'Escreva uma resposta…',
     },
     'th': {
+      "attemptVisualPrevious": "ภาพประกอบก่อนหน้า",
+      "attemptVisualNext": "ภาพประกอบถัดไป",
+      "attemptVisualPosition": "ภาพประกอบที่ {current} จาก {total}",
+      "attemptVisualLoading": "กำลังโหลดภาพประกอบ",
+      "attemptVisualUnavailable":
+          "ภาพประกอบนี้ไม่พร้อมใช้งาน โปรดลองโหลดอีกครั้ง",
+      "attemptVisualEnlarge": "ขยายภาพประกอบ",
+
+      "certificateKnownAnswersPractice":
+          "ครั้งนี้ใช้ฝึกฝนเท่านั้น เนื่องจากทราบคำตอบก่อนทำเสร็จ จึงออกใบรับรองไม่ได้",
+      "quizCreateAiAction": "เริ่มด้วย AI",
+      "quizCreateManualAction": "เริ่มเขียนคำถาม",
+      "quizCreateHybridAction": "ผสมหลายวิธี",
+
+      "quizPracticeOnly": "สำหรับคุณใช้ฝึกฝนเท่านั้น",
+      "quizActiveNotice":
+          "แบบทดสอบนี้เสร็จสิ้นแล้ว แก้ไขคำถามและคำตอบไม่ได้ คุณสามารถทำแบบทดสอบ ทำต่อ หรือดูผลที่บันทึกไว้ในประวัติ",
+      "quizManualNotice":
+          "การบันทึกคำถามพร้อมคำตอบจะทำให้แบบทดสอบนี้ใช้ฝึกฝนสำหรับบัญชีของคุณเท่านั้นอย่างถาวร คุณยังทำแบบทดสอบได้ แต่รับใบรับรองจากแบบทดสอบนี้ไม่ได้",
+      "quizManualTitle": "เขียนคำตอบสำหรับฝึกฝนหรือไม่?",
+
+      "quizFinishTake": "เสร็จสิ้นแล้วทำแบบทดสอบ",
+      "quizPublishFrozenNotice":
+          "เผยแพร่แบบทดสอบที่เสร็จสิ้นนี้หรือไม่? ชื่อ แท็ก และคำถามที่บันทึกไว้จะไม่เปลี่ยนแปลง",
+      "quizCreate": "สร้างแบบทดสอบ",
+      "quizCreateDescription":
+          "เลือกวิธีเริ่มต้น บันทึกเป็นฉบับร่าง แล้วเสร็จสิ้นเมื่อพร้อมทำแบบทดสอบ",
+      "quizCreateAi": "ใช้ AI",
+      "quizCreateAiDescription": "เลือกเนื้อหาและสร้างคำถามโดยไม่ดูเฉลย",
+      "quizCreateManual": "เขียนคำถาม",
+      "quizCreateManualDescription":
+          "เขียนคำถามและคำตอบเอง แบบทดสอบนี้จะใช้ฝึกฝนสำหรับคุณเท่านั้น",
+      "quizCreateHybrid": "ผสมหลายวิธี",
+      "quizCreateHybridDescription":
+          "ใช้คำถามสาธารณะ เพิ่มภาพจาก Reports และสร้างคำถามเพิ่มด้วย AI ได้",
+      "quizContinueDraft": "ทำฉบับร่างต่อ",
+      "quizFinish": "เสร็จสิ้นแบบทดสอบ",
+      "quizDraft": "ฉบับร่าง",
+      "quizActive": "พร้อมใช้งาน",
+      "quizRevealTitle": "เปิดดูเฉลยหรือไม่?",
+      "quizRevealNotice":
+          "การดูคำตอบนี้จะทำให้แบบทดสอบนี้ใช้ฝึกฝนสำหรับบัญชีของคุณเท่านั้นอย่างถาวร คุณยังทำแบบทดสอบได้ แต่รับใบรับรองจากแบบทดสอบนี้ไม่ได้",
+      "quizRevealConfirm": "ดูเฉลยและแก้ไข",
+      "quizFinishNotice":
+          "เมื่อเสร็จสิ้นแล้วจะแก้ไขคำถามและคำตอบไม่ได้ และแบบทดสอบจะยังไม่เป็นสาธารณะ",
+      "quizFinishTitle": "เสร็จสิ้นแบบทดสอบนี้หรือไม่?",
+      "quizFinished": "แบบทดสอบพร้อมให้ทำแล้ว",
+      "quizStateUnavailable":
+          "ยืนยันสิทธิ์ของแบบทดสอบไม่ได้ โปรดโหลดใหม่ก่อนแก้ไข",
+      "quizEmpty": "เพิ่มคำถามอย่างน้อยหนึ่งข้อก่อนเสร็จสิ้น",
+      "quizGenerationBusy": "รอให้การสร้างคำถามเสร็จสิ้นก่อน",
+      "quizChanged": "แบบทดสอบนี้เปลี่ยนแปลงแล้ว โปรดโหลดใหม่ก่อนดำเนินการต่อ",
+      "quizDraftSaved": "บันทึกฉบับร่างแล้ว ทำต่อหรือเสร็จสิ้นเมื่อพร้อม",
+      "quizComposeTitle": "จัดทำแบบทดสอบ",
+      "quizComposeDescription":
+          "รวมคำถามและภาพโดยไม่เปิดเผยคำตอบ เปิดแก้ไขเฉพาะเมื่อต้องการดูและเปลี่ยนเฉลย",
+
       "workspaceDashboardNav": "แดชบอร์ด",
       "workspaceStudiesNav": "การเรียน",
 
@@ -1797,8 +1972,8 @@ class AppLocalizations {
       "authoringTools": "เพิ่มหรือนำเข้าคำถาม",
       "authoringGenerate": "สร้างด้วย AI",
       "authoringTakeQuiz": "ทำแบบทดสอบนี้",
-      "manualAuthoringTitle": "สร้างแบบทดสอบ",
-      "manualAuthoringCreate": "เปิดตัวแก้ไขคำถาม",
+      "manualAuthoringTitle": "ตั้งชื่อแบบทดสอบ",
+      "manualAuthoringCreate": "สร้างฉบับร่าง",
       "generationTakeQuiz": "ทำแบบทดสอบ",
       "generationNeutralIntent": "เลือกวิธีใช้คำถามที่บันทึกไว้เหล่านี้",
 

@@ -368,6 +368,17 @@ void main() {
         'old',
       );
       await tester.pump(const Duration(milliseconds: 400));
+      await tester.pump(const Duration(seconds: 34));
+      expect(find.text('Exam catalog'), findsNothing);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(
+        tester
+            .widget<TextField>(
+              find.byKey(const ValueKey('reports-visual-search')),
+            )
+            .enabled,
+        isTrue,
+      );
       await tester.enterText(
         find.byKey(const ValueKey('reports-visual-search')),
         'new',
