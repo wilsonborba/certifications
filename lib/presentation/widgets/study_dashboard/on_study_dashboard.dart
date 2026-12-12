@@ -141,7 +141,7 @@ class _OnStudyDashboardScreenState extends State<OnStudyDashboardScreen> {
     final id = Uri.encodeComponent(study.id),
         generation = study.latestGeneration;
     final pending = _pendingByQuiz[study.quizId];
-    if (!author && generation != null && generation.isActive) {
+    if (!author && generation != null && generation.status != 'completed') {
       _navigate('/v1/generations/${Uri.encodeComponent(generation.id)}');
     } else if (!author &&
         study.launchIntent == 'assessment' &&
@@ -159,7 +159,8 @@ class _OnStudyDashboardScreenState extends State<OnStudyDashboardScreen> {
   }
 
   String _primaryLabel(Study study) {
-    if (study.latestGeneration?.isActive == true) {
+    if (study.latestGeneration != null &&
+        study.latestGeneration!.status != 'completed') {
       return 'generationProgressTitle';
     }
     if (study.launchIntent == 'assessment' && study.quizId.isNotEmpty) {
