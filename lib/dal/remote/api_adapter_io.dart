@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'bounded_http_read.dart';
 import 'native_session_client.dart';
 import 'dart:convert';
 import 'package:certifications/presentation/components/auth/verify_session.dart';
@@ -98,6 +99,23 @@ class ApiAdapter {
     if (body is String) return body;
     return jsonEncode(body);
   }
+
+  Future<http.Response> getBoundedBytes(
+    Uri url, {
+    required int maxBytes,
+    required Duration timeout,
+    Map<String, String>? headers,
+    Future<void>? cancel,
+  }) => readBoundedHttpResponse(
+    client: _client,
+    url: url,
+    headers: {...defaultHeaders, ...?headers},
+    maxBytes: maxBytes,
+    timeout: timeout,
+    cancel: cancel,
+  );
+
+  void close() => _client.close();
 
   Future<http.Response> get(
     Uri url, {

@@ -10,6 +10,8 @@ import 'package:certifications/presentation/components/attachment/app_bar.dart';
 import 'package:certifications/domain/services/certificate_verification_api_service.dart';
 import 'package:certifications/presentation/components/certificates/certificate_issue_card.dart';
 import 'package:flutter/material.dart';
+import 'package:certifications/domain/services/attempt_visual_service.dart';
+import 'package:certifications/presentation/components/quiz/attempt_question_visuals.dart';
 import 'package:intl/intl.dart';
 import 'package:reports_view/reports_view.dart';
 
@@ -590,17 +592,25 @@ class AttemptResultsScreen extends StatefulWidget {
     required this.attemptId,
     this.api,
     this.certificateService,
+    this.visualService,
     super.key,
   });
   final String attemptId;
   final AttemptReviewApiService? api;
   final CertificateVerificationApiService? certificateService;
+  final AttemptVisualService? visualService;
   @override
   State<AttemptResultsScreen> createState() => _AttemptResultsScreenState();
 }
 
 class _AttemptResultsScreenState extends State<AttemptResultsScreen> {
   late Future<AttemptResults> _future = _load();
+  late final _visuals = widget.visualService ?? AttemptVisualService();
+  @override
+  void dispose() {
+    if (widget.visualService == null) _visuals.close();
+    super.dispose();
+  }
 
   Future<AttemptResults> _load() =>
       (widget.api ?? AttemptReviewApiService()).getResults(widget.attemptId);
@@ -660,7 +670,12 @@ class _AttemptResultsScreenState extends State<AttemptResultsScreen> {
                 _ResultStats(values: result.stats),
                 const SizedBox(height: 20),
                 for (var i = 0; i < result.questions.length; i++)
-                  _ResultQuestion(index: i + 1, question: result.questions[i]),
+                  _ResultQuestion(
+                    index: i + 1,
+                    question: result.questions[i],
+                    attemptId: widget.attemptId,
+                    visualService: _visuals,
+                  ),
                 const SizedBox(height: 16),
                 _ActivitySummary(values: result.activitySummary),
               ],
@@ -673,7 +688,14 @@ class _AttemptResultsScreenState extends State<AttemptResultsScreen> {
 }
 
 class _ResultQuestion extends StatelessWidget {
-  const _ResultQuestion({required this.index, required this.question});
+  const _ResultQuestion({
+    required this.index,
+    required this.question,
+    required this.attemptId,
+    required this.visualService,
+  });
+  final String attemptId;
+  final AttemptVisualService visualService;
   final int index;
   final AttemptResultQuestion question;
   @override
@@ -689,6 +711,15 @@ class _ResultQuestion extends StatelessWidget {
             style: Theme.of(context).textTheme.titleMedium,
           ),
           const SizedBox(height: 10),
+          if (question.visuals.isNotEmpty)
+            AttemptQuestionVisuals(
+              attemptId: attemptId,
+              questionVersionId: question.questionVersionId,
+              visuals: question.visuals,
+              service: visualService,
+              returnPath:
+                  '/v1/attempts/${Uri.encodeComponent(attemptId)}/results',
+            ),
           for (final option in question.alternatives)
             _OptionLine(option: option, question: question),
           if (question.explanation?.isNotEmpty == true) ...[
