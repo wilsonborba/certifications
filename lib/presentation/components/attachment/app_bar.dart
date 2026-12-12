@@ -53,7 +53,10 @@ class AttachmentAppBar extends StatelessWidget implements PreferredSizeWidget {
 
     return LayoutBuilder(
       builder: (ctx, constraints) {
-        final wide = constraints.maxWidth >= maxActionLayoutWidth;
+        final textScale = MediaQuery.textScalerOf(ctx).scale(22) / 22;
+        final wide =
+            constraints.maxWidth >=
+            maxActionLayoutWidth * (textScale < 1 ? 1 : textScale);
 
         return AppBar(
           automaticallyImplyLeading: false, // no back arrow
@@ -71,6 +74,8 @@ class AttachmentAppBar extends StatelessWidget implements PreferredSizeWidget {
             },
             child: Text(
               title,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
                 color: Theme.of(context).colorScheme.onSurface,
                 fontSize: 26,
