@@ -1,3 +1,5 @@
+import 'package:certifications/domain/models/attempt_visual.dart';
+
 class AttemptHistoryPage {
   const AttemptHistoryPage({
     required this.items,
@@ -139,6 +141,7 @@ class AttemptResultQuestion {
     required this.alternatives,
     required this.isCorrect,
     this.selectedOptionId,
+    this.visuals = const [],
     this.correctId,
     this.explanation,
     this.citationRef,
@@ -151,6 +154,7 @@ class AttemptResultQuestion {
   final String prompt;
   final List<dynamic> alternatives;
   final String? selectedOptionId;
+  final List<AttemptVisualReference> visuals;
   final String? correctId;
   final bool isCorrect;
   final String? explanation;
@@ -165,6 +169,7 @@ class AttemptResultQuestion {
         prompt: json['prompt'] as String,
         alternatives: json['alternatives'] as List<dynamic>,
         selectedOptionId: json['selected_option_id'] as String?,
+        visuals: AttemptVisualReference.parse(json['visuals']),
         correctId: json['correct_id'] as String?,
         isCorrect: json['is_correct'] as bool,
         explanation: json['explanation'] as String?,

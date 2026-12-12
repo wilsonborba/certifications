@@ -2,7 +2,9 @@ import 'package:certifications/presentation/widgets/quiz_wizard/question_visual_
 import 'dart:async';
 
 import 'package:certifications/core/utils/app_localizations.dart';
+import 'package:certifications/core/utils/my_theme.dart';
 import 'package:certifications/domain/models/authoring.dart';
+import 'package:certifications/domain/models/study.dart';
 import 'package:certifications/domain/models/public_question_catalog.dart';
 import 'package:certifications/domain/services/public_question_api_service.dart';
 import 'package:certifications/domain/services/question_authoring_service.dart';
@@ -47,6 +49,126 @@ class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
   bool _reusing = false;
   bool _publishing = false;
   bool _editing = false;
+  bool _changingLifecycle = false;
+  bool _loadingStudy = true;
+  Study? _currentStudy;
+  bool get _canEdit =>
+      _currentStudy?.canEditQuiz == true && !_changingLifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_refreshStudy());
+  }
+
+  Future<void> _refreshStudy() async {
+    try {
+      final study = await _studyApi.get(widget.studyId);
+      if (study.id != widget.studyId) {
+        throw const FormatException('Study identity changed');
+      }
+      if (mounted) {
+        setState(() {
+          _currentStudy = study;
+          _loadingStudy = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _currentStudy = null;
+          _loadingStudy = false;
+        });
+      }
+    }
+  }
+
+  Future<bool> _confirm(String title, String body, String action) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(context.tr(title)),
+          content: Text(context.tr(body)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(context.tr('cancel')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(context.tr(action)),
+            ),
+          ],
+        ),
+      ) ==
+      true;
+
+  Future<void> _adoptDraft() async {
+    final study = _currentStudy;
+    if (study?.canAdoptDraft != true || _changingLifecycle) return;
+    setState(() => _changingLifecycle = true);
+    try {
+      final updated = await _studyApi.adoptDraft(
+        widget.studyId,
+        expectedQuizVersionId: study!.quizVersionId,
+      );
+      if (mounted) setState(() => _currentStudy = updated);
+    } on StudyApiException {
+      await _refreshStudy();
+      if (mounted) _showMessage(context.tr('quizChanged'));
+    } catch (_) {
+      if (mounted) _showMessage(context.tr('quizStateUnavailable'));
+    } finally {
+      if (mounted) setState(() => _changingLifecycle = false);
+    }
+  }
+
+  Future<void> _finishQuiz() async {
+    final study = _currentStudy;
+    final version = study?.quizVersionId;
+    if (study?.canFinalizeQuiz != true ||
+        version == null ||
+        _changingLifecycle) {
+      return;
+    }
+    if (!await _confirm('quizFinishTitle', 'quizFinishNotice', 'quizFinish') ||
+        !mounted) {
+      return;
+    }
+    setState(() => _changingLifecycle = true);
+    try {
+      await _studyApi.finalizeQuiz(
+        widget.studyId,
+        expectedQuizVersionId: version,
+      );
+      if (!mounted) return;
+      await _refreshStudy();
+      if (!mounted) return;
+      _showMessage(context.tr('quizFinished'));
+      Navigator.pushReplacementNamed(
+        context,
+        '/v1/studies/${Uri.encodeComponent(widget.studyId)}',
+      );
+    } on StudyApiException catch (error) {
+      if (mounted) {
+        await _refreshStudy();
+        if (mounted) {
+          _showMessage(
+            context.tr(switch (error.code) {
+              'empty_quiz' => 'quizEmpty',
+              'generation_in_progress' => 'quizGenerationBusy',
+              _ => 'quizChanged',
+            }),
+          );
+        }
+      }
+    } catch (_) {
+      if (mounted) _showMessage(context.tr('quizStateUnavailable'));
+    } finally {
+      if (mounted) setState(() => _changingLifecycle = false);
+    }
+  }
+
   Timer? _catalogDebounce;
   int _catalogRevision = 0;
   bool _catalogStarted = false;
@@ -63,20 +185,43 @@ class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
   }
 
   void _reloadQuestions() {
+    unawaited(_refreshStudy());
     setState(() {
       _questions = _authoring.listPreview(widget.studyId);
     });
   }
 
   Future<void> _editQuestion([AuthoringQuestionPreview? preview]) async {
-    if (_editing || ModalRoute.of(context)?.isCurrent != true) return;
+    if (!_canEdit || _editing || ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
+    if (_currentStudy?.answerKnowledgeKnown != true &&
+        !await _confirm(
+          preview == null ? 'quizManualTitle' : 'quizRevealTitle',
+          preview == null ? 'quizManualNotice' : 'quizRevealNotice',
+          preview == null ? 'addManualQuestion' : 'quizRevealConfirm',
+        )) {
+      return;
+    }
+    if (!mounted || !_canEdit || ModalRoute.of(context)?.isCurrent != true) {
+      return;
+    }
     setState(() => _editing = true);
     var saving = false;
     try {
       AuthoringQuestion? question;
       if (preview != null) {
-        question = await _authoring.getForEdit(widget.studyId, preview.id);
-        if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+        question = await _authoring.revealForEdit(
+          studyId: widget.studyId,
+          questionId: preview.id,
+          expectedVersionId: preview.versionId,
+        );
+        await _refreshStudy();
+        if (!mounted ||
+            !_canEdit ||
+            ModalRoute.of(context)?.isCurrent != true) {
+          return;
+        }
         if (question.versionId != preview.versionId) {
           _reloadQuestions();
           _showMessage(context.tr('questionChangedSincePreview'));
@@ -139,6 +284,7 @@ class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
   }
 
   Future<void> _addVisual(AuthoringQuestionPreview question) async {
+    if (!_canEdit) return;
     final saved = await showDialog<bool>(
       context: context,
       builder: (_) => QuestionVisualDialog(
@@ -152,6 +298,12 @@ class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
   }
 
   Future<void> _importCsv() async {
+    if (!_canEdit) return;
+    if (_currentStudy?.answerKnowledgeKnown != true &&
+        !await _confirm('quizManualTitle', 'quizManualNotice', 'importCsv')) {
+      return;
+    }
+    if (!mounted || !_canEdit) return;
     final imported = await showDialog<bool>(
       context: context,
       builder: (_) =>
@@ -213,7 +365,7 @@ class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
   }
 
   void _selectPublicQuestion(PublicQuestionCatalogItem item, bool selected) {
-    if (_reusing) return;
+    if (_reusing || !_canEdit) return;
     setState(() {
       if (selected && _selectedVersionIds.length < 50) {
         _selectedVersionIds.add(item.questionVersionId);
@@ -253,18 +405,42 @@ class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
   }
 
   Future<void> _publish() async {
-    final draft = await showDialog<_PublishDraft>(
-      context: context,
-      builder: (_) => _PublishDialog(title: widget.studyTitle),
-    );
-    if (draft == null || !mounted) return;
+    final study = _currentStudy;
+    if (study?.canPublishQuiz != true ||
+        _publishing ||
+        study!.quizVersionId == null) {
+      return;
+    }
+    _PublishDraft? draft;
+    if (study.isQuizActive) {
+      if (!await _confirm(
+            'publishQuestionSet',
+            'quizPublishFrozenNotice',
+            'publishQuestionSet',
+          ) ||
+          !mounted) {
+        return;
+      }
+    } else {
+      draft = await showDialog<_PublishDraft>(
+        context: context,
+        builder: (_) => _PublishDialog(title: widget.studyTitle),
+      );
+      if (draft == null || !mounted) return;
+    }
     setState(() => _publishing = true);
     try {
-      final published = await _authoring.publish(
-        studyId: widget.studyId,
-        title: draft.title,
-        tags: draft.tags,
-      );
+      final published = study.isQuizActive
+          ? await _authoring.publishFrozen(
+              studyId: widget.studyId,
+              expectedQuizVersionId: study.quizVersionId!,
+            )
+          : await _authoring.publish(
+              studyId: widget.studyId,
+              title: draft!.title,
+              tags: draft.tags,
+              expectedQuizVersionId: study.quizVersionId,
+            );
       if (!mounted) return;
       widget.onPublished();
       _showMessage(context.tr('questionPublished'));
@@ -318,7 +494,7 @@ class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
     return Scaffold(
       appBar: WorkspaceShellScope.contains(context)
           ? null
-          : AppBar(title: Text(context.tr('questionReviewTitle'))),
+          : AppBar(title: Text(context.tr('quizComposeTitle'))),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 960),
@@ -339,59 +515,130 @@ class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),
                   const SizedBox(height: 8),
-                  Text(context.tr('questionReviewBody')),
+                  Text(
+                    context.tr(
+                      _currentStudy?.isQuizActive == true
+                          ? 'quizActiveNotice'
+                          : 'quizComposeDescription',
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  if (_loadingStudy) const LinearProgressIndicator(),
+                  if (!_loadingStudy &&
+                      (_currentStudy == null ||
+                          (!_currentStudy!.isQuizDraft &&
+                              !_currentStudy!.isQuizActive &&
+                              !_currentStudy!.canAdoptDraft)))
+                    _StatusCard(
+                      message: context.tr('quizStateUnavailable'),
+                      action: TextButton(
+                        onPressed: _refreshStudy,
+                        child: Text(context.tr('retry')),
+                      ),
+                    ),
+                  if (_currentStudy != null &&
+                      (_currentStudy!.isQuizDraft ||
+                          _currentStudy!.isQuizActive ||
+                          _currentStudy!.canAdoptDraft))
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Chip(
+                        avatar: Icon(
+                          _currentStudy!.isQuizActive
+                              ? Icons.check_circle_outline
+                              : Icons.edit_note,
+                          color: _currentStudy!.isQuizActive
+                              ? NovaColors.positiveText
+                              : NovaColors.infoText,
+                        ),
+                        backgroundColor: _currentStudy!.isQuizActive
+                            ? NovaColors.positiveSurface
+                            : NovaColors.infoSurface,
+                        label: Text(
+                          context.tr(
+                            _currentStudy!.isQuizActive
+                                ? 'quizActive'
+                                : 'quizDraft',
+                          ),
+                          style: TextStyle(
+                            color: _currentStudy!.isQuizActive
+                                ? NovaColors.positiveText
+                                : NovaColors.infoText,
+                          ),
+                        ),
+                      ),
+                    ),
+                  if (_currentStudy?.answerKnowledgeKnown == true)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Chip(
+                        avatar: const Icon(
+                          Icons.visibility_outlined,
+                          color: NovaColors.warningText,
+                        ),
+                        backgroundColor: NovaColors.warningSurface,
+                        label: Text(
+                          context.tr('quizPracticeOnly'),
+                          style: const TextStyle(color: NovaColors.warningText),
+                        ),
+                      ),
+                    ),
                   const SizedBox(height: 20),
                   Wrap(
                     spacing: 12,
                     runSpacing: 8,
                     children: [
-                      FilledButton.icon(
-                        onPressed: _takeOwnedQuiz,
-                        icon: const Icon(Icons.play_arrow),
-                        label: Text(context.tr('authoringTakeQuiz')),
-                      ),
-                      OutlinedButton.icon(
-                        onPressed: () => Navigator.pushNamed(
-                          context,
-                          '/v1/studies/${Uri.encodeComponent(widget.studyId)}?intent=authoring',
+                      if (_currentStudy?.isQuizActive == true)
+                        FilledButton.icon(
+                          onPressed: _takeOwnedQuiz,
+                          icon: const Icon(Icons.play_arrow),
+                          label: Text(context.tr('authoringTakeQuiz')),
                         ),
-                        icon: const Icon(Icons.auto_awesome),
-                        label: Text(context.tr('authoringGenerate')),
-                      ),
+                      if (_canEdit)
+                        OutlinedButton.icon(
+                          onPressed: () => Navigator.pushNamed(
+                            context,
+                            '/v1/studies/${Uri.encodeComponent(widget.studyId)}?intent=authoring',
+                          ),
+                          icon: const Icon(Icons.auto_awesome),
+                          label: Text(context.tr('authoringGenerate')),
+                        ),
                     ],
                   ),
                   const SizedBox(height: 12),
-                  ExpansionTile(
-                    key: const Key('authoring-tools'),
-                    title: Text(context.tr('authoringTools')),
-                    children: [
-                      _buildVisualNotice(),
-                      Wrap(
-                        spacing: 12,
-                        runSpacing: 8,
-                        children: [
-                          FilledButton.icon(
-                            onPressed: () => _editQuestion(),
-                            icon: const Icon(Icons.add),
-                            label: Text(context.tr('addManualQuestion')),
-                          ),
-                          OutlinedButton.icon(
-                            onPressed: _importCsv,
-                            icon: const Icon(Icons.upload_file_outlined),
-                            label: Text(context.tr('importCsv')),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                  ExpansionTile(
-                    key: const Key('authoring-discovery'),
-                    title: Text(context.tr('reusePublicQuestions')),
-                    onExpansionChanged: (open) {
-                      if (open && !_catalogStarted) _searchCatalog();
-                    },
-                    children: [_buildPublicCatalog(colors)],
-                  ),
+                  if (_canEdit)
+                    ExpansionTile(
+                      key: const Key('authoring-tools'),
+                      title: Text(context.tr('authoringTools')),
+                      children: [
+                        _buildVisualNotice(),
+                        Wrap(
+                          spacing: 12,
+                          runSpacing: 8,
+                          children: [
+                            FilledButton.icon(
+                              onPressed: () => _editQuestion(),
+                              icon: const Icon(Icons.add),
+                              label: Text(context.tr('addManualQuestion')),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: _importCsv,
+                              icon: const Icon(Icons.upload_file_outlined),
+                              label: Text(context.tr('importCsv')),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  if (_canEdit)
+                    ExpansionTile(
+                      key: const Key('authoring-discovery'),
+                      title: Text(context.tr('reusePublicQuestions')),
+                      onExpansionChanged: (open) {
+                        if (open && !_catalogStarted) _searchCatalog();
+                      },
+                      children: [_buildPublicCatalog(colors)],
+                    ),
                   const SizedBox(height: 24),
                   if (questions.isEmpty)
                     Text(
@@ -465,29 +712,47 @@ class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
                     ),
                     _QuestionCard(
                       question: questions[index],
-                      onEdit: _editing
+                      onEdit: !_canEdit || _editing
                           ? null
                           : () => _editQuestion(questions[index]),
-                      onAddVisual: () => _addVisual(questions[index]),
+                      onAddVisual: _canEdit
+                          ? () => _addVisual(questions[index])
+                          : null,
                     ),
                   ],
-                  const SizedBox(height: 28),
-                  FilledButton.icon(
-                    onPressed:
-                        _publishing ||
-                            snapshot.connectionState ==
-                                ConnectionState.waiting ||
-                            (snapshot.data ?? const []).isEmpty
-                        ? null
-                        : _publish,
-                    icon: _publishing
-                        ? const SizedBox.square(
-                            dimension: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.public),
-                    label: Text(context.tr('publishQuestionSet')),
-                  ),
+                  const SizedBox(height: 20),
+                  if (_currentStudy?.canAdoptDraft == true)
+                    FilledButton.icon(
+                      onPressed: _changingLifecycle ? null : _adoptDraft,
+                      icon: const Icon(Icons.edit_note),
+                      label: Text(context.tr('quizContinueDraft')),
+                    ),
+                  if (_canEdit) Text(context.tr('quizDraftSaved')),
+                  const SizedBox(height: 12),
+                  if (_currentStudy?.canFinalizeQuiz == true)
+                    FilledButton.icon(
+                      onPressed: _changingLifecycle ? null : _finishQuiz,
+                      icon: const Icon(Icons.check_circle_outline),
+                      label: Text(context.tr('quizFinish')),
+                    ),
+                  const SizedBox(height: 12),
+                  if (_currentStudy?.canPublishQuiz == true)
+                    OutlinedButton.icon(
+                      onPressed:
+                          _publishing ||
+                              snapshot.connectionState ==
+                                  ConnectionState.waiting ||
+                              (snapshot.data ?? const []).isEmpty
+                          ? null
+                          : _publish,
+                      icon: _publishing
+                          ? const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.public),
+                      label: Text(context.tr('publishQuestionSet')),
+                    ),
                 ],
               );
             },
@@ -679,7 +944,7 @@ class _QuestionCard extends StatelessWidget {
 
   final AuthoringQuestionPreview question;
   final VoidCallback? onEdit;
-  final VoidCallback onAddVisual;
+  final VoidCallback? onAddVisual;
 
   @override
   Widget build(BuildContext context) => Card(
