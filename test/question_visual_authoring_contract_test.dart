@@ -44,6 +44,23 @@ void main() {
                 'y': ['count'],
               },
               'config': {'title': 'Monthly counts'},
+              'fields': [
+                {
+                  'name': 'month',
+                  'label': 'Server month',
+                  'type': 'string',
+                  'role': 'dimension',
+                },
+                {
+                  'name': 'count',
+                  'label': 'Server count',
+                  'type': 'float',
+                  'role': 'measure',
+                  'unit': '%',
+                  'decimals': 1,
+                  'missing_means': 'zero',
+                },
+              ],
               'rows': [
                 {'month': 'Jan', 'count': 3},
               ],
@@ -98,6 +115,8 @@ void main() {
 
     expect(prepared.questionVersionId, question.versionId);
     expect(prepared.jobId, 'render-123');
+    expect(prepared.fields.last['label'], 'Server count');
+    expect(prepared.fields.last['unit'], '%');
     expect(prepared.rows, [
       {'month': 'Jan', 'count': 3},
     ]);
@@ -169,6 +188,23 @@ void main() {
               'height': 480,
               'scale': 2,
               'expires_at': 1760000900,
+              'fields': [
+                {
+                  'name': 'month',
+                  'label': 'Server month',
+                  'type': 'string',
+                  'role': 'dimension',
+                },
+                {
+                  'name': 'count',
+                  'label': 'Server count',
+                  'type': 'float',
+                  'role': 'measure',
+                  'unit': '%',
+                  'decimals': 1,
+                  'missing_means': 'zero',
+                },
+              ],
               'rows': [
                 {'month': 'Jan', 'count': 3},
               ],
