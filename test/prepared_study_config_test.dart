@@ -114,6 +114,13 @@ void main() {
     (tester) async {
       tester.view.physicalSize = const Size(390, 844);
       tester.view.devicePixelRatio = 1;
+      final previousHitTestPolicy =
+          WidgetController.hitTestWarningShouldBeFatal;
+      WidgetController.hitTestWarningShouldBeFatal = true;
+      addTearDown(
+        () => WidgetController.hitTestWarningShouldBeFatal =
+            previousHitTestPolicy,
+      );
       void expectNoPendingFlutterError(String stage) {
         final error = tester.takeException();
         expect(error, isNull, reason: '$stage: $error');
@@ -189,7 +196,13 @@ void main() {
       expect(find.text('Number of questions: 17'), findsOneWidget);
       expect(generationApi.startCalls, 0);
 
-      await tester.tap(find.text('Next'));
+      // Long content and accessible stage labels may place navigation below
+      // the initial mobile viewport. Follow the same scroll/tap path as a user.
+      final nextButton = find.text('Next');
+      await tester.ensureVisible(nextButton);
+      await tester.pumpAndSettle();
+      expect(nextButton.hitTestable(), findsOneWidget);
+      await tester.tap(nextButton);
       await tester.pumpAndSettle();
       expectNoPendingFlutterError('opened review step');
       expect(find.textContaining('17 questions'), findsOneWidget);
@@ -198,6 +211,8 @@ void main() {
 
       final generateButton = find.text('Generate Quiz Now');
       await tester.ensureVisible(generateButton);
+      await tester.pumpAndSettle();
+      expect(generateButton.hitTestable(), findsOneWidget);
       generationApi.holdResponse = true;
       await tester.tap(generateButton);
       await tester.pump();
