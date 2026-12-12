@@ -2,7 +2,7 @@
 set -euo pipefail
 SOURCE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 exec python3 - "$SOURCE_DIR" <<'PY'
-import grp,os,pathlib,pwd,shutil,stat,subprocess,sys,tempfile
+import grp,os,pathlib,pwd,re,shutil,stat,subprocess,sys,tempfile
 source=pathlib.Path(sys.argv[1]);uid=os.geteuid()
 def report_error(error_type,error,traceback):
  print('Certifications installer: '+str(error),file=sys.stderr)
@@ -33,13 +33,27 @@ for folder in (base,bin_dir,desktop_dir):
  if mode&0o020 and not (private_group(info.st_gid) or private_ancestor(folder)):fail('A group-writable installation directory must use your private user group or be inside a private user directory.')
 app=base/'app';launcher=bin_dir/'certifications';desktop=desktop_dir/'com.asodya.certifications.desktop'
 if not (source/'certifications').is_file() or not os.access(source/'certifications',os.X_OK):fail('Run this installer from the extracted Certifications application directory.')
+library_env={**os.environ,'LD_LIBRARY_PATH':str(source/'lib'),'LC_ALL':'C'}
+missing=set();missing_versions=set()
 for binary in [source/'certifications',*(source/'lib').glob('*.so')]:
  if binary.is_file():
   with binary.open('rb') as elf:magic=elf.read(4)
   if magic==b'\x7fELF':
    if shutil.which('ldd') is None:fail('ldd is required to check Linux application libraries.')
-   libraries=subprocess.run(['ldd',str(binary)],capture_output=True,text=True)
-   if libraries.returncode or 'not found' in libraries.stdout+libraries.stderr:fail('Required Linux libraries are unavailable. This build needs glibc 2.38 or newer, GTK 3 and libsecret. You can use Certifications in your browser.')
+   libraries=subprocess.run(['ldd',str(binary)],capture_output=True,text=True,env=library_env)
+   output=libraries.stdout+libraries.stderr
+   names=set(re.findall(r'^\s*(\S+)\s+=>\s+not found\s*$',output,re.MULTILINE))
+   versions=set(re.findall(r'''version [`'"]([^`'"]+)[`'"] not found''',output))
+   missing.update(names)
+   missing_versions.update(versions)
+   if (libraries.returncode or 'not found' in output) and not (names or versions):fail('Could not inspect Linux dependencies for '+binary.name+'. '+output.strip())
+if missing or missing_versions:
+ details=[]
+ if missing:details.append('missing libraries: '+', '.join(sorted(missing)))
+ if missing_versions:details.append('missing symbol versions: '+', '.join(sorted(missing_versions)))
+ advice=' Install the matching system packages and retry, or use Certifications in your browser.'
+ if 'libjvm.so' in missing:advice+=' libjvm.so is provided by a compatible Java runtime.'
+ fail('Required Linux dependencies are unavailable ('+'; '.join(details)+').'+advice)
 if app.is_symlink():fail('The application destination is a symbolic link; it was not changed.')
 if launcher.exists() or launcher.is_symlink():
  if not launcher.is_symlink() or launcher.resolve(strict=False)!=(app/'certifications').resolve(strict=False):fail('The launcher path is already used by another file; it was not changed.')
