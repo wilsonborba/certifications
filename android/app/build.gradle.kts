@@ -44,8 +44,7 @@ android {
     }
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
+            // A release stays unsigned when the private release identity is absent.
             signingConfig = signingConfigs.findByName("release")
         }
     }
