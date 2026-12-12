@@ -9,6 +9,14 @@ class AppLocalizations {
   static const supportedLocales = [Locale('en'), Locale('pt'), Locale('th')];
   static const _copy = {
     'en': {
+      "reportsVisualOpenSource": "Open source in Reports",
+      "reportsVisualCheckCompact": "Check compact preview",
+      "reportsVisualOpenCompact": "Open compact preview",
+      "reportsVisualLivePreviewNotice":
+          "This preview is live. Saving here keeps a fixed image for the quiz.",
+      "reportsVisualOpenFailed":
+          "Could not open the Reports preview. You can retry or keep composing.",
+
       "attemptVisualPrevious": "Previous reference image",
       "attemptVisualNext": "Next reference image",
       "attemptVisualPosition": "Reference image {current} of {total}",
@@ -905,6 +913,14 @@ class AppLocalizations {
       'ticketReplyHint': 'Write a reply…',
     },
     'pt': {
+      "reportsVisualOpenSource": "Abrir fonte no Reports",
+      "reportsVisualCheckCompact": "Verificar prévia compacta",
+      "reportsVisualOpenCompact": "Abrir prévia compacta",
+      "reportsVisualLivePreviewNotice":
+          "Esta prévia é ao vivo. Salvar aqui mantém uma imagem fixa no quiz.",
+      "reportsVisualOpenFailed":
+          "Não foi possível abrir a prévia do Reports. Tente novamente ou continue compondo.",
+
       "attemptVisualPrevious": "Imagem de referência anterior",
       "attemptVisualNext": "Próxima imagem de referência",
       "attemptVisualPosition": "Imagem de referência {current} de {total}",
@@ -1817,6 +1833,14 @@ class AppLocalizations {
       'ticketReplyHint': 'Escreva uma resposta…',
     },
     'th': {
+      "reportsVisualOpenSource": "เปิดแหล่งข้อมูลใน Reports",
+      "reportsVisualCheckCompact": "ตรวจสอบตัวอย่างแบบย่อ",
+      "reportsVisualOpenCompact": "เปิดตัวอย่างแบบย่อ",
+      "reportsVisualLivePreviewNotice":
+          "ตัวอย่างนี้เป็นข้อมูลปัจจุบัน การบันทึกที่นี่จะเก็บภาพคงที่ไว้ในแบบทดสอบ",
+      "reportsVisualOpenFailed":
+          "เปิดตัวอย่าง Reports ไม่ได้ โปรดลองอีกครั้งหรือจัดทำแบบทดสอบต่อ",
+
       "attemptVisualPrevious": "ภาพประกอบก่อนหน้า",
       "attemptVisualNext": "ภาพประกอบถัดไป",
       "attemptVisualPosition": "ภาพประกอบที่ {current} จาก {total}",
