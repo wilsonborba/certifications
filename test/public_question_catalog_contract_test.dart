@@ -1,7 +1,33 @@
+import 'dart:convert';
+import 'fixtures/public_catalog_wire.dart';
 import 'package:certifications/domain/models/public_question_catalog.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test(
+    'actual authorized producer sample parses without invented origin IDs',
+    () {
+      final page = PublicQuestionCatalogPage.fromJson(
+        jsonDecode(livePublicCatalogJson) as Map<String, dynamic>,
+      );
+      expect(page.items, isNotEmpty);
+      expect(page.items.first.originQuizId, isNull);
+      expect(page.items.first.originQuizVersionId, isNull);
+      expect(page.items.first.alternatives, isNotEmpty);
+      expect(page.items.first.id, isNotEmpty);
+    },
+  );
+  test('zero-addition reuse preserves a nullable server version', () {
+    final result = PublicQuestionReuseResult.fromJson({
+      'quiz_id': 'existing',
+      'quiz_version_id': null,
+      'added_count': 0,
+      'already_present_count': 1,
+      'total_question_count': 1,
+    });
+    expect(result.quizVersionId, isNull);
+  });
+
   final item = {
     'question_version_id': 'qv-1',
     'origin_quiz_id': 'quiz-1',

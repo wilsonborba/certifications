@@ -16,7 +16,12 @@ class AuthoringAlternative {
   Map<String, dynamic> toJson() => {'id': id, 'text': text};
 }
 
-class AuthoringQuestion {
+abstract interface class QuestionRevision {
+  String get id;
+  String get versionId;
+}
+
+class AuthoringQuestion implements QuestionRevision {
   AuthoringQuestion.fromJson(Map<String, dynamic> json)
     : id = _requiredString(json, 'id'),
       versionId = _requiredString(json, 'version_id'),
@@ -36,7 +41,9 @@ class AuthoringQuestion {
           )
           .toList(growable: false);
 
+  @override
   final String id;
+  @override
   final String versionId;
   final int versionNumber;
   final String language;
@@ -88,6 +95,7 @@ class AuthoringQuestion {
     required String explanation,
     required String citationRef,
   }) => {
+    'expected_version_id': versionId,
     'language': language,
     'prompt': prompt,
     'alternatives': alternatives.map((item) => item.toJson()).toList(),
@@ -95,6 +103,59 @@ class AuthoringQuestion {
     'explanation': explanation,
     'citation_ref': citationRef,
   };
+}
+
+/// Owner-scoped composition data. This type cannot carry an answer key,
+/// explanation or citation text; those belong to explicit question editing.
+class AuthoringQuestionPreview implements QuestionRevision {
+  AuthoringQuestionPreview.fromJson(Map<String, dynamic> json)
+    : id = AuthoringQuestion._requiredString(json, 'id'),
+      versionId = AuthoringQuestion._requiredString(json, 'version_id'),
+      versionNumber = AuthoringQuestion._requiredInt(json, 'version_num'),
+      language = AuthoringQuestion._requiredString(json, 'language'),
+      origin = AuthoringQuestion._requiredString(json, 'origin'),
+      sourceScope = AuthoringQuestion._optionalString(json, 'source_scope'),
+      prompt = AuthoringQuestion._requiredString(json, 'prompt'),
+      alternatives = AuthoringQuestion._alternatives(json['alternatives']),
+      visuals = ((json['visuals'] as List?) ?? const [])
+          .map(
+            (v) => QuestionVisual.fromJson((v as Map).cast<String, dynamic>()),
+          )
+          .toList(growable: false) {
+    const privateFields = {
+      'correct_id',
+      'answer',
+      'answer_key',
+      'explanation',
+      'citation_ref',
+    };
+    if (json.keys.any(privateFields.contains) ||
+        (json['alternatives'] as List).any(
+          (v) =>
+              v is Map &&
+              v.keys.any(
+                const {
+                  'correct',
+                  'is_correct',
+                  'correct_id',
+                  'answer',
+                }.contains,
+              ),
+        )) {
+      throw const FormatException('Composition preview contains answer data');
+    }
+  }
+  @override
+  final String id;
+  @override
+  final String versionId;
+  final int versionNumber;
+  final String language;
+  final String origin;
+  final String sourceScope;
+  final String prompt;
+  final List<AuthoringAlternative> alternatives;
+  final List<QuestionVisual> visuals;
 }
 
 /// A durable image attached to the current immutable question version.
