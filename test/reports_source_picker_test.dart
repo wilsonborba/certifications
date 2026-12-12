@@ -211,6 +211,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(requests, isEmpty, reason: 'Optional Reports chooser is lazy');
+    await tester.ensureVisible(find.text('Use a Reports dataset'));
+    await tester.tap(find.text('Use a Reports dataset'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(DropdownButtonFormField<String>).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Monthly report · project-1/report-1').last);

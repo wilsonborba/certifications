@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:certifications/domain/services/native_auth_service.dart';
 import 'package:certifications/presentation/widgets/auth/native_login_screen.dart';
 import 'package:certifications/app.dart';
+import 'package:certifications/domain/services/linux_app_updater.dart';
 import 'package:certifications/core/settings.dart';
 import 'package:certifications/core/utils/my_theme.dart';
 import 'package:certifications/domain/services/client_telemetry_service.dart';
@@ -21,6 +22,8 @@ void main() async {
 
   await Settings().init();
   if (!kIsWeb) await NativeAuthService.instance.initialize();
+
+  await LinuxAppUpdater.instance.initialize();
 
   ClientTelemetryService.instance.initialize();
 
