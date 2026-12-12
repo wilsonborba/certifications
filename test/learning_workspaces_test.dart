@@ -85,6 +85,8 @@ class Attempts extends AttemptReviewApiService {
 }
 
 class Studies extends StudyHistoryApiService {
+  String intent = 'authoring';
+  String jobStatus = 'running';
   Object? error;
   bool empty = false;
   final queries = <StudyHistoryQuery>[];
@@ -102,12 +104,12 @@ class Studies extends StudyHistoryApiService {
                 'status': 'active',
                 'quiz_id': 'polygon-quiz',
                 'created_at': 1760000000,
-                'launch_intent': 'authoring',
+                'launch_intent': intent,
                 'latest_generation': {
                   'id': 'job-own',
                   'study_id': 'own-study',
                   'quiz_id': 'polygon-quiz',
-                  'status': 'running',
+                  'status': jobStatus,
                   'language': 'en',
                   'requested_count': 1,
                   'queue_position': 0,
@@ -266,6 +268,58 @@ void main() {
       expect(find.text('Destination /v1/generations/job-own'), findsOneWidget);
     },
   );
+  testWidgets(
+    'study continuation keeps assessment authoring and failed jobs distinct',
+    (t) async {
+      addTearDown(t.view.reset);
+      for (final sample in [
+        (
+          'assessment',
+          true,
+          'completed',
+          'Resume attempt',
+          '/v1/attempts/own-attempt',
+        ),
+        (
+          'assessment',
+          false,
+          'completed',
+          'Open assessment',
+          '/v1/quizzes/polygon-quiz?take=true',
+        ),
+        (
+          'authoring',
+          false,
+          'completed',
+          'Review questions',
+          '/v1/studies/own-study/questions',
+        ),
+        (
+          'assessment',
+          false,
+          'failed',
+          'Generation progress',
+          '/v1/generations/job-own',
+        ),
+      ]) {
+        await open(
+          t,
+          OnStudyDashboardScreen(
+            historyApi: Studies()
+              ..intent = sample.$1
+              ..jobStatus = sample.$3,
+            attemptApi: Attempts()..empty = !sample.$2,
+          ),
+        );
+        final action = find.widgetWithText(FilledButton, sample.$4);
+        await t.ensureVisible(action);
+        await t.tap(action);
+        await t.pumpAndSettle();
+        expect(find.text('Destination ${sample.$5}'), findsOneWidget);
+      }
+    },
+  );
+
   testWidgets(
     'history has bounded pagination, explicit resume and desktop table',
     (t) async {
