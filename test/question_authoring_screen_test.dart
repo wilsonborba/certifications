@@ -208,6 +208,13 @@ Widget _app({required Widget home}) => MaterialApp(
   ],
   supportedLocales: AppLocalizations.supportedLocales,
   home: home,
+  routes: {
+    '/v1/quizzes/quiz1': (context) => Scaffold(
+      body: Text(
+        'Published presentation ${ModalRoute.of(context)!.settings.name}',
+      ),
+    ),
+  },
 );
 
 void main() {
@@ -508,5 +515,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(service.publishes, 1);
     expect(publishedCallback, isTrue);
+    expect(
+      find.text('Published presentation /v1/quizzes/quiz1'),
+      findsOneWidget,
+    );
+    expect(find.byType(QuestionAuthoringScreen), findsNothing);
+    expect(tester.takeException(), isNull);
   });
 }
