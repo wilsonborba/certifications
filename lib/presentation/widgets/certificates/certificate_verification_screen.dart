@@ -1,7 +1,7 @@
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/domain/models/certificate_verification.dart';
 import 'package:certifications/domain/services/certificate_verification_api_service.dart';
-import 'package:certifications/presentation/components/attachment/app_bar.dart';
+import 'package:certifications/presentation/components/boarding/app_bar.dart';
 import 'package:certifications/presentation/components/premium_hover_card.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
@@ -80,8 +80,10 @@ class _CertificateVerificationScreenState
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AttachmentAppBar(title: context.tr('certificateVerification')),
-    endDrawer: const AttachmentSideMenu(),
+    appBar: const BoardingAppBar(
+      logoAsset: 'lib/presentation/assets/img/temp_logo.png',
+      sessionAware: false,
+    ),
     body: FutureBuilder<CertificateVerification>(
       future: _verification,
       builder: (context, snapshot) {
@@ -97,9 +99,12 @@ class _CertificateVerificationScreenState
                 Text(context.tr('certificateUnavailable')),
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
-                  onPressed: () => setState(
-                    () => _verification = _service.verify(widget.code),
-                  ),
+                  onPressed: () {
+                    final next = _service.verify(widget.code);
+                    setState(() {
+                      _verification = next;
+                    });
+                  },
                   icon: const Icon(Icons.refresh),
                   label: Text(context.tr('retry')),
                 ),

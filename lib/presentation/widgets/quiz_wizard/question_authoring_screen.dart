@@ -9,6 +9,7 @@ import 'package:certifications/domain/services/public_question_api_service.dart'
 import 'package:certifications/domain/services/question_authoring_service.dart';
 import 'package:certifications/domain/services/study_api_service.dart';
 import 'package:flutter/material.dart';
+import 'package:certifications/presentation/components/workspace/authenticated_shell.dart';
 import 'package:flutter/rendering.dart';
 import 'package:reports_view/reports_view.dart' as reports;
 
@@ -49,6 +50,7 @@ class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
   bool _loadingCatalog = false;
   bool _reusing = false;
   bool _publishing = false;
+  String? _selectedQuestionId;
 
   @override
   void dispose() {
@@ -70,7 +72,7 @@ class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
     if (draft == null || !mounted) return;
     try {
       if (question == null) {
-        await _authoring.create(
+        final saved = await _authoring.create(
           studyId: widget.studyId,
           language: draft.language,
           prompt: draft.prompt,
@@ -79,6 +81,7 @@ class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
           explanation: draft.explanation,
           citationRef: draft.citationRef,
         );
+        _selectedQuestionId = saved.id;
       } else {
         await _authoring.update(
           studyId: widget.studyId,
@@ -209,6 +212,23 @@ class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
     }
   }
 
+  Future<void> _takeOwnedQuiz() async {
+    try {
+      final study = await _studyApi.get(widget.studyId);
+      if (!mounted) return;
+      if (study.quizId.isEmpty) {
+        _showMessage(context.tr('questionListEmpty'));
+        return;
+      }
+      await Navigator.pushNamed(
+        context,
+        '/v1/quizzes/${Uri.encodeComponent(study.quizId)}?take=true',
+      );
+    } catch (_) {
+      if (mounted) _showMessage(context.tr('questionLoadError'));
+    }
+  }
+
   void _showMessage(String message) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -219,13 +239,20 @@ class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('questionReviewTitle'))),
+      appBar: WorkspaceShellScope.contains(context)
+          ? null
+          : AppBar(title: Text(context.tr('questionReviewTitle'))),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 960),
           child: FutureBuilder<List<AuthoringQuestion>>(
             future: _questions,
             builder: (context, snapshot) {
+              final questions = snapshot.data ?? const <AuthoringQuestion>[];
+              final selectedIndex = questions.indexWhere(
+                (q) => q.id == _selectedQuestionId,
+              );
+              final index = selectedIndex < 0 ? 0 : selectedIndex;
               return ListView(
                 padding: const EdgeInsets.all(20),
                 children: [
@@ -238,19 +265,51 @@ class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
                   const SizedBox(height: 20),
                   Wrap(
                     spacing: 12,
-                    runSpacing: 12,
+                    runSpacing: 8,
                     children: [
                       FilledButton.icon(
-                        onPressed: () => _editQuestion(),
-                        icon: const Icon(Icons.add),
-                        label: Text(context.tr('addManualQuestion')),
+                        onPressed: _takeOwnedQuiz,
+                        icon: const Icon(Icons.play_arrow),
+                        label: Text(context.tr('authoringTakeQuiz')),
                       ),
                       OutlinedButton.icon(
-                        onPressed: _importCsv,
-                        icon: const Icon(Icons.upload_file_outlined),
-                        label: Text(context.tr('importCsv')),
+                        onPressed: () => Navigator.pushNamed(
+                          context,
+                          '/v1/studies/${Uri.encodeComponent(widget.studyId)}?intent=authoring',
+                        ),
+                        icon: const Icon(Icons.auto_awesome),
+                        label: Text(context.tr('authoringGenerate')),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 12),
+                  ExpansionTile(
+                    key: const Key('authoring-tools'),
+                    title: Text(context.tr('authoringTools')),
+                    children: [
+                      _buildVisualNotice(),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 8,
+                        children: [
+                          FilledButton.icon(
+                            onPressed: () => _editQuestion(),
+                            icon: const Icon(Icons.add),
+                            label: Text(context.tr('addManualQuestion')),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: _importCsv,
+                            icon: const Icon(Icons.upload_file_outlined),
+                            label: Text(context.tr('importCsv')),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  ExpansionTile(
+                    key: const Key('authoring-discovery'),
+                    title: Text(context.tr('reusePublicQuestions')),
+                    children: [_buildPublicCatalog(colors)],
                   ),
                   const SizedBox(height: 24),
                   Text(
@@ -272,18 +331,62 @@ class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
                     )
                   else if ((snapshot.data ?? const []).isEmpty)
                     _StatusCard(message: context.tr('questionListEmpty'))
-                  else
-                    ...snapshot.data!.map(
-                      (question) => _QuestionCard(
-                        question: question,
-                        onEdit: () => _editQuestion(question),
-                        onAddVisual: () => _addVisual(question),
+                  else ...[
+                    DropdownButtonFormField<String>(
+                      key: ValueKey('authoring-question-$index'),
+                      initialValue: questions[index].id,
+                      isExpanded: true,
+                      decoration: InputDecoration(
+                        labelText: context.tr('questionListTitle'),
                       ),
+                      items: [
+                        for (var i = 0; i < questions.length; i++)
+                          DropdownMenuItem(
+                            value: questions[i].id,
+                            child: Text(
+                              '${i + 1}. ${questions[i].prompt}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                      ],
+                      onChanged: (id) =>
+                          setState(() => _selectedQuestionId = id),
                     ),
-                  const SizedBox(height: 24),
-                  _buildPublicCatalog(colors),
-                  const SizedBox(height: 24),
-                  _buildVisualNotice(),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        IconButton(
+                          key: const Key('authoring-previous-question'),
+                          tooltip: context.tr('previous'),
+                          onPressed: index > 0
+                              ? () => setState(
+                                  () => _selectedQuestionId =
+                                      questions[index - 1].id,
+                                )
+                              : null,
+                          icon: const Icon(Icons.chevron_left),
+                        ),
+                        Text('${index + 1} / ${questions.length}'),
+                        IconButton(
+                          key: const Key('authoring-next-question'),
+                          tooltip: context.tr('next'),
+                          onPressed: index + 1 < questions.length
+                              ? () => setState(
+                                  () => _selectedQuestionId =
+                                      questions[index + 1].id,
+                                )
+                              : null,
+                          icon: const Icon(Icons.chevron_right),
+                        ),
+                      ],
+                    ),
+                    _QuestionCard(
+                      question: questions[index],
+                      onEdit: () => _editQuestion(questions[index]),
+                      onAddVisual: () => _addVisual(questions[index]),
+                    ),
+                  ],
                   const SizedBox(height: 28),
                   FilledButton.icon(
                     onPressed:

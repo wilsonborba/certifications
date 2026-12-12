@@ -19,8 +19,10 @@ class _FixtureGenerationApi implements GenerationApiService {
     this.failEvents = false,
     this.failEstimate = false,
     this.errorCode = '',
+    this.launchIntent,
   });
   String status;
+  final String? launchIntent;
   final String errorCode;
   Completer<GenerationJob>? firstGetCompleter;
   Completer<GenerationJob>? stopCompleter;
@@ -35,6 +37,8 @@ class _FixtureGenerationApi implements GenerationApiService {
   GenerationJob _job(String value, {String? id}) => GenerationJob(
     id: id ?? currentJobId,
     studyId: 'study-1',
+    quizId: 'quiz-1',
+    launchIntent: launchIntent,
     status: value,
     language: 'en',
     requestedCount: 10,
@@ -157,6 +161,10 @@ Future<void> _pumpScreen(
         DefaultMaterialLocalizations.delegate,
       ],
       routes: {
+        '/v1/studies/study-1/questions': (_) =>
+            const Scaffold(body: Text('Author workspace fixture')),
+        '/v1/quizzes/quiz-1?take=true': (_) =>
+            const Scaffold(body: Text('Explicit start consent fixture')),
         '/v1/generations/job-2': (_) => GenerationProgressScreen(
           jobId: 'job-2',
           api: resolvedApi,
@@ -177,6 +185,54 @@ Future<void> _pumpScreen(
 }
 
 void main() {
+  testWidgets(
+    'assessment completion never offers or fetches author answers and waits for consent',
+    (tester) async {
+      final api = _FixtureGenerationApi(
+        'completed',
+        launchIntent: 'assessment',
+      );
+      await _pumpScreen(
+        tester,
+        status: 'completed',
+        size: const Size(1280, 800),
+        api: api,
+      );
+      expect(find.text('Review your questions'), findsNothing);
+      expect(find.byKey(const Key('generation-take-quiz')), findsOneWidget);
+      expect(find.text('Explicit start consent fixture'), findsNothing);
+      await tester.ensureVisible(find.byKey(const Key('generation-take-quiz')));
+      await tester.tap(find.byKey(const Key('generation-take-quiz')));
+      await tester.pumpAndSettle();
+      expect(find.text('Explicit start consent fixture'), findsOneWidget);
+      expect(find.text('Author workspace fixture'), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'author intent and legacy unknown retain distinct explicit destinations',
+    (tester) async {
+      await _pumpScreen(
+        tester,
+        status: 'completed',
+        size: const Size(1280, 800),
+        api: _FixtureGenerationApi('completed', launchIntent: 'authoring'),
+      );
+      expect(find.byKey(const Key('generation-take-quiz')), findsNothing);
+      expect(find.text('Review your questions'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox.shrink());
+      await _pumpScreen(
+        tester,
+        status: 'completed',
+        size: const Size(1280, 800),
+        api: _FixtureGenerationApi('completed'),
+      );
+      expect(find.byKey(const Key('generation-take-quiz')), findsOneWidget);
+      expect(find.text('Review your questions'), findsOneWidget);
+      expect(find.text('Author workspace fixture'), findsNothing);
+    },
+  );
+
   testWidgets('phone progress fits, hides raw events and offers safe stop', (
     tester,
   ) async {
@@ -397,13 +453,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pump();
 
-    expect(find.text('Cell biology'), findsOneWidget);
-    expect(
-      find.text(
-        'Check each question, its choices, answer, and explanation before publishing.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Author workspace fixture'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

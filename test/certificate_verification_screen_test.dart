@@ -130,7 +130,7 @@ void main() {
 
     await show(const Locale('en'));
 
-    expect(find.text('Certificate verification'), findsNWidgets(2));
+    expect(find.text('Certificate verification'), findsOneWidget);
     expect(find.text('Active'), findsOneWidget);
     expect(find.text('Ana Example'), findsOneWidget);
     expect(find.text('Sample quiz'), findsOneWidget);

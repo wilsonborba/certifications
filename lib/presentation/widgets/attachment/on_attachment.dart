@@ -1,19 +1,24 @@
-import 'package:certifications/presentation/widgets/study_dashboard/on_study_dashboard.dart';
-import 'package:certifications/presentation/widgets/quiz_wizard/on_quiz_wizard.dart';
 import 'package:flutter/material.dart';
+import 'package:certifications/presentation/components/auth/session_gate.dart';
 
-/// Document-only entry point. Non-document source cards are intentionally absent.
+/// Compatibility entry; the canonical route owns guards, shell and content.
 class OnAttachmentScreen extends StatelessWidget {
-  const OnAttachmentScreen({super.key, this.preparedStudyId});
-
+  const OnAttachmentScreen({
+    super.key,
+    this.preparedStudyId,
+    this.launchIntent = 'assessment',
+  });
   final String? preparedStudyId;
-
+  final String launchIntent;
   @override
-  Widget build(BuildContext context) {
-    final studyId = preparedStudyId;
-    if (studyId != null && studyId.isNotEmpty) {
-      return OnQuizWizardScreen(studyId: studyId, onGenerate: () {});
-    }
-    return const OnStudyDashboardScreen();
-  }
+  Widget build(BuildContext context) => CanonicalEntry(
+    path: preparedStudyId == null
+        ? '/v1/studies'
+        : Uri(
+            path: '/v1/studies/${Uri.encodeComponent(preparedStudyId!)}',
+            queryParameters: launchIntent == 'authoring'
+                ? {'intent': 'authoring'}
+                : null,
+          ).toString(),
+  );
 }

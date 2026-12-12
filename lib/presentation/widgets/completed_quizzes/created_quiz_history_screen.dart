@@ -22,6 +22,7 @@ class _CreatedQuizHistoryScreenState extends State<CreatedQuizHistoryScreen> {
   DateTime? _createdTo;
   String? _status;
   String? _tag;
+  String? _selectedTagLabel;
   int _offset = 0;
   bool _invalidDateRange = false;
   late Future<StudyHistoryPage> _future = _load();
@@ -91,6 +92,7 @@ class _CreatedQuizHistoryScreenState extends State<CreatedQuizHistoryScreen> {
       _createdTo = null;
       _status = null;
       _tag = null;
+      _selectedTagLabel = null;
       _offset = 0;
       _invalidDateRange = false;
       _future = _load();
@@ -169,8 +171,22 @@ class _CreatedQuizHistoryScreenState extends State<CreatedQuizHistoryScreen> {
                   value: tag.slug,
                   child: Text(tag.label),
                 ),
+              // A collapsed filter subtree remounts before its completed
+              // Future delivers data. Preserve the selected server label.
+              if (_tag != null && !tags.any((tag) => tag.slug == _tag))
+                DropdownMenuItem<String?>(
+                  value: _tag,
+                  child: Text(_selectedTagLabel ?? _tag!),
+                ),
             ],
-            onChanged: (value) => setState(() => _tag = value),
+            onChanged: (value) => setState(() {
+              _tag = value;
+              for (final tag in tags) {
+                if (tag.slug == value) {
+                  _selectedTagLabel = tag.label;
+                }
+              }
+            }),
           );
         },
       ),
