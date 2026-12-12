@@ -43,7 +43,16 @@ Future<Object?> engineMessage(
   return response == null ? null : codec.decodeEnvelope(response);
 }
 
-Future<void> systemBack(WidgetTester tester, {double? gestureY}) async {
+Future<void> systemBack(
+  WidgetTester tester, {
+  double? gestureY,
+  required List<bool> frameworkHandlesBack,
+}) async {
+  expect(
+    frameworkHandlesBack.last,
+    true,
+    reason: 'Android must register framework Back before it can dispatch it',
+  );
   if (gestureY == null) {
     await engineMessage(tester, 'flutter/navigation', 'popRoute');
   } else {
@@ -77,6 +86,7 @@ void main() {
     'shipped Android navigator consumes nested Back in order and Logout clears session',
     (tester) async {
       tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      final semantics = tester.ensureSemantics();
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(800, 1280);
       tester.view.systemGestureInsets = const FakeViewPadding(
@@ -84,9 +94,13 @@ void main() {
         right: 24,
       );
       addTearDown(tester.view.reset);
+      final handlesBack = <bool>[];
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         SystemChannels.platform,
         (call) async {
+          if (call.method == 'SystemNavigator.setFrameworkHandlesBack') {
+            handlesBack.add(call.arguments as bool);
+          }
           return null;
         },
       );
@@ -124,7 +138,7 @@ void main() {
       await http.runWithClient(() async {
         await tester.pumpWidget(
           App(
-            initialRoute: '/v1/dashboard',
+            initialRoute: '/',
             preferences: AppPreferences(storage: _Memory())
               ..locale = const Locale('en'),
           ),
@@ -138,6 +152,7 @@ void main() {
         );
         expect(route().settings.name, '/v1/dashboard');
         expect(NavigationService.navigatorKey.currentState!.canPop(), false);
+        expect(handlesBack.last, false);
 
         Future<void> openNested() async {
           if (!scaffold().isDrawerOpen) {
@@ -147,12 +162,32 @@ void main() {
           await tester.tap(find.byKey(const ValueKey('account-menu-button')));
           await tester.pumpAndSettle();
           expect(find.byType(SwitchListTile), findsOneWidget);
+          final accessibleLabels = tester.semantics
+              .simulatedAccessibilityTraversal()
+              .map((node) => node.getSemanticsData().label)
+              .join('\n');
+          expect(accessibleLabels, contains('Plans'));
+          expect(accessibleLabels, contains('Logout'));
+          expect(
+            find.widgetWithText(MenuItemButton, 'Logout').hitTestable(),
+            findsOneWidget,
+          );
           expect(scaffold().isDrawerOpen, true);
           expect(route().willHandlePopInternally, true);
           // Android predictive Back must not be vetoed by a global PopScope.
           expect(route().popDisposition, isNot(RoutePopDisposition.doNotPop));
           expect(NavigationService.navigatorKey.currentState!.canPop(), true);
+          expect(handlesBack.last, true);
         }
+
+        // Drawer-only Back must register too; do not rely on opening the avatar.
+        await tester.tap(find.byTooltip('Menu'));
+        await tester.pumpAndSettle();
+        expect(handlesBack.last, true);
+        await systemBack(tester, frameworkHandlesBack: handlesBack);
+        expect(scaffold().isDrawerOpen, false);
+        expect(route().settings.name, '/v1/dashboard');
+        expect(handlesBack.last, false);
 
         for (final gestureY in <double?>[null, 900, 600]) {
           await openNested();
@@ -163,18 +198,28 @@ void main() {
             expect(find.byType(SwitchListTile), findsOneWidget);
             await touch.cancel();
           }
-          await systemBack(tester, gestureY: gestureY);
+          await systemBack(
+            tester,
+            gestureY: gestureY,
+            frameworkHandlesBack: handlesBack,
+          );
 
           expect(find.byType(SwitchListTile), findsNothing);
           expect(scaffold().isDrawerOpen, true);
           expect(route().settings.name, '/v1/dashboard');
           expect(NavigationService.navigatorKey.currentState!.canPop(), true);
+          expect(handlesBack.last, true);
 
-          await systemBack(tester, gestureY: gestureY);
+          await systemBack(
+            tester,
+            gestureY: gestureY,
+            frameworkHandlesBack: handlesBack,
+          );
 
           expect(scaffold().isDrawerOpen, false);
           expect(route().settings.name, '/v1/dashboard');
           expect(NavigationService.navigatorKey.currentState!.canPop(), false);
+          expect(handlesBack.last, false);
           expect(SessionService.instance.status, SessionStatus.authenticated);
         }
         // Outside dismissal and Escape remove only the menu's history entry.
@@ -182,13 +227,13 @@ void main() {
         await tester.tapAt(const Offset(750, 100));
         await tester.pumpAndSettle();
         expect(scaffold().isDrawerOpen, true);
-        await systemBack(tester);
+        await systemBack(tester, frameworkHandlesBack: handlesBack);
         expect(scaffold().isDrawerOpen, false);
         await openNested();
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pumpAndSettle();
         expect(scaffold().isDrawerOpen, true);
-        await systemBack(tester);
+        await systemBack(tester, frameworkHandlesBack: handlesBack);
         expect(scaffold().isDrawerOpen, false);
 
         // Use the real default Logout callback, native credential store and router.
@@ -210,6 +255,7 @@ void main() {
         expect(find.text('Log in'), findsOneWidget);
         await tester.pumpWidget(const SizedBox.shrink());
       }, () => client);
+      semantics.dispose();
     },
     variant: TargetPlatformVariant.only(TargetPlatform.android),
   );
