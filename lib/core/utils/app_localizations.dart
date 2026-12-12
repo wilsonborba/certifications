@@ -9,6 +9,12 @@ class AppLocalizations {
   static const supportedLocales = [Locale('en'), Locale('pt'), Locale('th')];
   static const _copy = {
     'en': {
+      "workspaceAttemptAbandoned": "Abandoned",
+      "back": "Back",
+
+      "workspacePendingAttempts": "Assessments to continue",
+      "sessionSignInPrompt": "Sign in to continue your studies.",
+
       "landingNavFeatures": "Features",
       "landingNavHow": "How it works",
       "landingNavDownloads": "Downloads",
@@ -742,6 +748,12 @@ class AppLocalizations {
       'ticketReplyHint': 'Write a reply…',
     },
     'pt': {
+      "workspaceAttemptAbandoned": "Abandonado",
+      "back": "Voltar",
+
+      "workspacePendingAttempts": "Avaliações para continuar",
+      "sessionSignInPrompt": "Entre para continuar seus estudos.",
+
       "landingNavFeatures": "Recursos",
       "landingNavHow": "Como funciona",
       "landingNavDownloads": "Downloads",
@@ -1488,6 +1500,12 @@ class AppLocalizations {
       'ticketReplyHint': 'Escreva uma resposta…',
     },
     'th': {
+      "workspaceAttemptAbandoned": "ละทิ้งแล้ว",
+      "back": "กลับ",
+
+      "workspacePendingAttempts": "แบบประเมินที่ทำต่อได้",
+      "sessionSignInPrompt": "เข้าสู่ระบบเพื่อเรียนต่อ",
+
       "landingNavFeatures": "คุณสมบัติ",
       "landingNavHow": "วิธีใช้งาน",
       "landingNavDownloads": "ดาวน์โหลด",

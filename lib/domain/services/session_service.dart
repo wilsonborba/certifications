@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
+import 'package:certifications/domain/services/native_auth_service.dart';
 import 'package:certifications/core/settings.dart';
 import 'package:certifications/dal/remote/api_adapter.dart';
 
@@ -32,6 +33,9 @@ class SessionService extends ChangeNotifier {
       if (epoch != _epoch) return status;
       if (response.statusCode == 401 || response.statusCode == 403) {
         clear();
+        if (!kIsWeb && NativeAuthService.instance.signedIn) {
+          await NativeAuthService.instance.clear();
+        }
         return status;
       }
       if (response.statusCode != 200) throw StateError('Session unavailable');
