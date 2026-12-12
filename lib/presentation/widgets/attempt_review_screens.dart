@@ -605,7 +605,9 @@ class _AttemptResultsScreenState extends State<AttemptResultsScreen> {
     appBar: WorkspaceShellScope.contains(context)
         ? null
         : AttachmentAppBar(title: context.tr('resultsReview')),
-    endDrawer: const AttachmentSideMenu(),
+    endDrawer: WorkspaceShellScope.contains(context)
+        ? null
+        : const AttachmentSideMenu(),
     body: FutureBuilder<AttemptResults>(
       future: _future,
       builder: (context, snapshot) {
@@ -1197,7 +1199,9 @@ class _QuizStatisticsScreenState extends State<_QuizStatisticsScreen> {
                   : 'scoreDistribution',
             ),
           ),
-    endDrawer: const AttachmentSideMenu(currentTab: 'statistics'),
+    endDrawer: WorkspaceShellScope.contains(context)
+        ? null
+        : const AttachmentSideMenu(currentTab: 'statistics'),
     body: FutureBuilder<PublicQuizStatistics>(
       future: _future,
       builder: (context, snapshot) {
