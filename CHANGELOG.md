@@ -91,6 +91,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - *(branding)* Retain Ubuntu navigation and v2 web identity ([`a598842`](https://github.com/wilsonborba/certifications/commit/a5988422cd8107ef6455aa73412ddd7edd2853c9))
 - *(downloads)* Match the approved product theme and clear platform copy ([`35b0a71`](https://github.com/wilsonborba/certifications/commit/35b0a71a3e203e0569472d1c686dd7592ff65b43))
 - *(downloads)* Align platform chooser with Certifications design ([`3e8b7e4`](https://github.com/wilsonborba/certifications/commit/3e8b7e49a50ac65c9116984b25ba794f947304b3))
+- *(build)* Label native releases with the version and Bangkok build time ([`d4884e9`](https://github.com/wilsonborba/certifications/commit/d4884e9d7bce1770b515a97739ded5ffaccbe60a))
+- *(deploy)* Guard preview targets and record release identity ([`91f305c`](https://github.com/wilsonborba/certifications/commit/91f305c271741b217f945026fce86ef4eb8d6024))
 
 ### 💼 Other Changes
 
@@ -141,6 +143,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - *(changelog)* Add #59 unreleased entry ([`1453f62`](https://github.com/wilsonborba/certifications/commit/1453f62698dec4bfea6ca37d036bc7ba06ef3ca5))
 - *(changelog)* Add CertUI follow-up entry ([`c8457a9`](https://github.com/wilsonborba/certifications/commit/c8457a96c6b6677a847293eb4c4150d32f61ae29))
 - Add issue 53 runtime review evidence ([`5ec1aa6`](https://github.com/wilsonborba/certifications/commit/5ec1aa694f862750a3424204eb6b055e9a492840))
+- *(native)* Keep signing credentials outside the frontend checkout ([`7bfe73b`](https://github.com/wilsonborba/certifications/commit/7bfe73b0e9923ffd377c81adc0c9db8d05029955))
+- *(native)* Keep private signing configuration outside the frontend ([`329b1ae`](https://github.com/wilsonborba/certifications/commit/329b1ae0bb091060bb13a9b257401bf229051048))
 
 ### 🎨 Styling
 
@@ -166,6 +170,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - *(changelog)* Record v2 frontend readiness changes ([`09b6a4f`](https://github.com/wilsonborba/certifications/commit/09b6a4fe35a37bb2edd113a523bdf89672470e5f))
 - *(review)* Remove generated screenshots from project ([`6b30af1`](https://github.com/wilsonborba/certifications/commit/6b30af1dd3177de40e713a1ba89a603e36ef2a82))
 - *(web)* Resolve Flutter analysis deprecations ([`a745bf5`](https://github.com/wilsonborba/certifications/commit/a745bf5f86bb38401114607416f887af49c69499))
+- *(changelog)* Include landing and native delivery updates ([`bb57af3`](https://github.com/wilsonborba/certifications/commit/bb57af32f5bd5d86515684fd33e69e44f32306d1))
+- *(native)* Retain versioned installed release build helper ([`35161ac`](https://github.com/wilsonborba/certifications/commit/35161acd659a5777a708248ae28c71969953eb97))
 ## [1.0.1] - 2026-12-09
 
 ### 🚀 Features
