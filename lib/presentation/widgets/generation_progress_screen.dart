@@ -332,6 +332,8 @@ class _GenerationProgressScreenState extends State<GenerationProgressScreen> {
       switch (code) {
         'cortex_outcome_unknown' || 'cannot_resume_unknown_cortex_outcome' =>
           context.tr('generationUnknownOutcome'),
+        'invalid_cortex_output' => context.tr('generationUnusableOutput'),
+        'cortex_failed' => context.tr('generationProviderFailed'),
         'generation_already_active' => context.tr('generationAlreadyActive'),
         'study_expired' => context.tr('generationStudyExpired'),
         'no_ready_sources' => context.tr('generationNoSources'),
@@ -482,6 +484,11 @@ class _GenerationProgressScreenState extends State<GenerationProgressScreen> {
                           context,
                         ).textTheme.bodyMedium?.copyWith(color: scheme.error),
                       ),
+                      if (job.errorCode == 'invalid_cortex_output' &&
+                          job.savedCount == 0) ...[
+                        const SizedBox(height: 8),
+                        Text(context.tr('generationNoQuizCreated')),
+                      ],
                     ],
                     if (_loadError != null && errorText != null) ...[
                       const SizedBox(height: 12),
@@ -541,6 +548,23 @@ class _GenerationProgressScreenState extends State<GenerationProgressScreen> {
                                 : () => _reviewQuestions(job),
                             icon: const Icon(Icons.rate_review_outlined),
                             label: Text(context.tr('questionReviewTitle')),
+                          ),
+                        if (job.status == 'failed' &&
+                            const {
+                              'invalid_cortex_output',
+                              'cortex_failed',
+                            }.contains(job.errorCode))
+                          OutlinedButton.icon(
+                            key: const Key('generation-return-study'),
+                            onPressed: _busy
+                                ? null
+                                : () => Navigator.pushReplacementNamed(
+                                    context,
+                                    '/v1/studies/${Uri.encodeComponent(job.studyId)}'
+                                    '${job.launchIntent == 'authoring' ? '?intent=authoring' : ''}',
+                                  ),
+                            icon: const Icon(Icons.arrow_back),
+                            label: Text(context.tr('generationReturnStudy')),
                           ),
                         if (job.canResume)
                           FilledButton.icon(
