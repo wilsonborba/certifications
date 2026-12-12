@@ -1,0 +1,122 @@
+@TestOn('vm')
+library;
+
+import 'dart:async';
+import 'package:certifications/domain/services/client_telemetry_service.dart';
+import 'package:certifications/app.dart';
+import 'package:certifications/core/utils/app_preferences.dart';
+import 'package:certifications/core/utils/my_nagivation.dart';
+import 'package:certifications/dal/local/local_source_adapter.dart';
+import 'package:certifications/dal/remote/api_adapter.dart';
+import 'package:certifications/domain/models/prepared_study_link.dart';
+import 'package:certifications/domain/services/native_study_links.dart';
+import 'package:certifications/domain/services/session_service.dart';
+import 'package:certifications/presentation/components/auth/session_gate.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+class Memory extends LocalSourceAdapter {
+  Memory() : super(namespace: 'receiver-test');
+  @override
+  Future<T?> read<T>(String key) async => null;
+}
+
+class Links extends NativeStudyLinks {
+  Links({this.initial});
+  final PreparedStudyLink? initial;
+  final controller = StreamController<PreparedStudyLink>.broadcast();
+  @override
+  Stream<PreparedStudyLink> get events => controller.stream;
+  @override
+  Future<PreparedStudyLink?> start() async => initial;
+  @override
+  Future<void> dispose() => controller.close();
+  void open(String id) => controller.add(
+    PreparedStudyLink.parse('asodya-certifications://open/v1/studies/$id')!,
+  );
+}
+
+void main() {
+  const first = '47f185e5-8075-417b-b7e3-a499ac61cfc6';
+  const second = 'd738ad45-fba0-4b2c-822b-603e7059ec62';
+  final requests = <String>[];
+  late SessionService session;
+  setUp(() {
+    requests.clear();
+    ClientTelemetryService.instance.attachClientForTest(
+      MockClient((_) async => http.Response('{}', 200)),
+    );
+    session = SessionService(
+      adapter: ApiAdapter(
+        client: MockClient((request) async {
+          requests.add('${request.method} ${request.url.path}');
+          expect(request.method, 'GET');
+          expect(request.url.path, '/user/info/v1/');
+          return http.Response('', 401);
+        }),
+      ),
+    );
+  });
+  String? visiblePath(WidgetTester tester) =>
+      tester.widget<SessionGate>(find.byType(SessionGate).last).requestedPath;
+
+  testWidgets(
+    'cold native link reaches ordinary session gate with requested study',
+    (tester) async {
+      final links = Links(
+        initial: PreparedStudyLink.parse(
+          'https://certifications.asodya.com/v1/studies/$first',
+        ),
+      );
+      await tester.pumpWidget(
+        App(
+          nativeStudyLinks: links,
+          sessionService: session,
+          preferences: AppPreferences(storage: Memory()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(visiblePath(tester), '/v1/studies/$first');
+      expect(find.text('Log in'), findsOneWidget);
+      expect(requests.every((value) => value.startsWith('GET ')), isTrue);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+  testWidgets(
+    'warm other study preserves work on cancel and on explicit open/back',
+    (tester) async {
+      final links = Links();
+      await tester.pumpWidget(
+        App(
+          initialRoute: '/v1/studies/$first',
+          nativeStudyLinks: links,
+          sessionService: session,
+          preferences: AppPreferences(storage: Memory()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      links.open(second);
+      await tester.pumpAndSettle();
+      expect(find.text('Open the incoming study?'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(visiblePath(tester), '/v1/studies/$first');
+      links.open(second);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Open study'));
+      await tester.pumpAndSettle();
+      expect(visiblePath(tester), '/v1/studies/$second');
+      NavigationService.pop();
+      await tester.pumpAndSettle();
+      expect(visiblePath(tester), '/v1/studies/$first');
+      // Duplicate links do not stack another route or show another prompt.
+      links.open(first);
+      await tester.pumpAndSettle();
+      expect(find.text('Open the incoming study?'), findsNothing);
+      expect(NavigationService.navigatorKey.currentState!.canPop(), isFalse);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
+}
