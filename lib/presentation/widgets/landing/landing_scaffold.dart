@@ -40,6 +40,7 @@ Future<void> startStudy() async {
 
 LandingActions _actions(BuildContext context) => LandingActions(
   onStart: startStudy,
+  onBrowse: () => NavigationService.go('/v1/catalog'),
   onWaitlist: () => handleWaitlistFlow(context, 'guided'),
   onDownload: () => redirectToUrl(
     Uri.parse(app_settings.currentAppUrl).resolve('/downloads/').toString(),
