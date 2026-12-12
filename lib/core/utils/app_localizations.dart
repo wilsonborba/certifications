@@ -459,6 +459,11 @@ class AppLocalizations {
       'waitlistFailure':
           'We could not record your request. Please try again later.',
       'submit': 'Submit',
+      'incomingStudyChoose': 'Choose how to continue',
+      'incomingStudyTitle': 'Open the incoming study?',
+      'incomingStudyBody':
+          'Your current work stays open. You can return to it with Back.',
+      'incomingStudyOpen': 'Open study',
       'cancel': 'Cancel',
       'planGuided': 'Guided',
       'planAdvanced': 'Advanced',
@@ -1233,6 +1238,11 @@ class AppLocalizations {
       'waitlistFailure':
           'Não foi possível registrar sua solicitação. Tente novamente mais tarde.',
       'submit': 'Enviar',
+      'incomingStudyChoose': 'Escolha como continuar',
+      'incomingStudyTitle': 'Abrir o estudo recebido?',
+      'incomingStudyBody':
+          'Seu trabalho atual continua aberto. Use Voltar para retornar.',
+      'incomingStudyOpen': 'Abrir estudo',
       'cancel': 'Cancelar',
       'planGuided': 'Guiado',
       'planAdvanced': 'Avançado',
@@ -2003,6 +2013,11 @@ class AppLocalizations {
       'waitlistSuccess': 'ได้รับคำขอของคุณแล้ว',
       'waitlistFailure': 'ไม่สามารถบันทึกคำขอได้ โปรดลองอีกครั้งภายหลัง',
       'submit': 'ส่ง',
+      'incomingStudyChoose': 'เลือกวิธีดำเนินการต่อ',
+      'incomingStudyTitle': 'เปิดการศึกษาที่ได้รับหรือไม่',
+      'incomingStudyBody':
+          'งานปัจจุบันยังคงเปิดอยู่ คุณสามารถใช้ย้อนกลับเพื่อกลับมาทำต่อได้',
+      'incomingStudyOpen': 'เปิดการศึกษา',
       'cancel': 'ยกเลิก',
       'planGuided': 'แนะนำ',
       'planAdvanced': 'ขั้นสูง',
