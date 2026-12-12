@@ -1,7 +1,9 @@
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/domain/models/quiz.dart';
 import 'package:certifications/domain/services/quiz_api_service.dart';
+import 'package:certifications/domain/services/study_history_api_service.dart';
 import 'package:certifications/presentation/components/attachment/app_bar.dart';
+import 'package:certifications/presentation/widgets/completed_quizzes/created_quiz_history_screen.dart';
 import 'package:certifications/presentation/components/quiz/quiz_leaderboard_view.dart';
 import 'package:certifications/presentation/components/quiz/quiz_share_modal.dart';
 import 'package:certifications/presentation/components/search/live_search_field.dart';
@@ -12,14 +14,18 @@ import 'package:flutter/material.dart';
 /// filters by owner), replacing the previous workaround of deriving a quiz
 /// id from the studies list and treating a study id as a quiz id one-to-one.
 class OnCompletedQuizzesScreen extends StatefulWidget {
-  const OnCompletedQuizzesScreen({super.key});
+  const OnCompletedQuizzesScreen({this.api, this.historyApi, super.key});
+
+  final QuizApiService? api;
+  final StudyHistoryApiService? historyApi;
 
   @override
-  State<OnCompletedQuizzesScreen> createState() => _OnCompletedQuizzesScreenState();
+  State<OnCompletedQuizzesScreen> createState() =>
+      _OnCompletedQuizzesScreenState();
 }
 
 class _OnCompletedQuizzesScreenState extends State<OnCompletedQuizzesScreen> {
-  final _quizApi = QuizApiService();
+  late final _quizApi = widget.api ?? QuizApiService();
   late Future<List<Quiz>> _future = _quizApi.listCompleted();
   String _searchQuery = '';
 
@@ -40,14 +46,40 @@ class _OnCompletedQuizzesScreenState extends State<OnCompletedQuizzesScreen> {
             if (snapshot.connectionState != ConnectionState.done) {
               return const Center(child: CircularProgressIndicator());
             }
-            if (snapshot.hasError) {
-              return Center(child: Text(context.tr('errorGeneric')));
+            final hasError = snapshot.hasError;
+            if (hasError) {
+              return Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 900),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _historyButton(),
+                        const SizedBox(height: 24),
+                        Center(child: Text(context.tr('errorGeneric'))),
+                        Center(
+                          child: TextButton(
+                            onPressed: _reload,
+                            child: Text(context.tr('retry')),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
             }
             final quizzes = snapshot.data ?? const [];
             final filtered = _searchQuery.isEmpty
                 ? quizzes
                 : quizzes
-                      .where((q) => q.title.toLowerCase().contains(_searchQuery.toLowerCase()))
+                      .where(
+                        (q) => q.title.toLowerCase().contains(
+                          _searchQuery.toLowerCase(),
+                        ),
+                      )
                       .toList();
 
             return Center(
@@ -58,10 +90,12 @@ class _OnCompletedQuizzesScreenState extends State<OnCompletedQuizzesScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      _historyButton(),
                       if (quizzes.isNotEmpty) ...[
                         LiveSearchField(
                           hintText: context.tr('searchQuizzesHint'),
-                          onChanged: (value) => setState(() => _searchQuery = value),
+                          onChanged: (value) =>
+                              setState(() => _searchQuery = value),
                         ),
                         const SizedBox(height: 16),
                       ],
@@ -71,7 +105,11 @@ class _OnCompletedQuizzesScreenState extends State<OnCompletedQuizzesScreen> {
                                 child: Column(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Icon(Icons.emoji_events_outlined, size: 48, color: Colors.grey),
+                                    const Icon(
+                                      Icons.emoji_events_outlined,
+                                      size: 48,
+                                      color: Colors.grey,
+                                    ),
                                     const SizedBox(height: 12),
                                     Text(context.tr('noCompletedQuizzesYet')),
                                   ],
@@ -80,7 +118,9 @@ class _OnCompletedQuizzesScreenState extends State<OnCompletedQuizzesScreen> {
                             : filtered.isEmpty
                             ? Center(
                                 child: Text(
-                                  context.trParams('noSearchResultsLabel', {'query': _searchQuery}),
+                                  context.trParams('noSearchResultsLabel', {
+                                    'query': _searchQuery,
+                                  }),
                                   textAlign: TextAlign.center,
                                 ),
                               )
@@ -107,6 +147,19 @@ class _OnCompletedQuizzesScreenState extends State<OnCompletedQuizzesScreen> {
       ),
     );
   }
+
+  Widget _historyButton() => Align(
+    alignment: Alignment.centerRight,
+    child: TextButton.icon(
+      onPressed: () => Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => CreatedQuizHistoryScreen(api: widget.historyApi),
+        ),
+      ),
+      icon: const Icon(Icons.history),
+      label: Text(context.tr('createdQuizHistoryTitle')),
+    ),
+  );
 }
 
 class _CompletedQuizTile extends StatefulWidget {
@@ -148,9 +201,9 @@ class _CompletedQuizTileState extends State<_CompletedQuizTile> {
     } catch (_) {
       if (mounted) {
         setState(() => _busy = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.tr('errorGeneric'))),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(context.tr('errorGeneric'))));
       }
     }
   }
@@ -192,9 +245,9 @@ class _CompletedQuizTileState extends State<_CompletedQuizTile> {
     } catch (_) {
       if (mounted) {
         setState(() => _busy = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.tr('errorGeneric'))),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(context.tr('errorGeneric'))));
       }
     }
   }
@@ -249,7 +302,9 @@ class _CompletedQuizTileState extends State<_CompletedQuizTile> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    isPublic ? context.tr('visibilityPublic') : context.tr('visibilityPrivate'),
+                    isPublic
+                        ? context.tr('visibilityPublic')
+                        : context.tr('visibilityPrivate'),
                     style: Theme.of(context).textTheme.labelLarge,
                   ),
                   Switch(
@@ -268,17 +323,43 @@ class _CompletedQuizTileState extends State<_CompletedQuizTile> {
                 icon: const Icon(Icons.emoji_events_outlined),
                 onPressed: _busy ? null : _openLeaderboard,
               ),
+              if (isPublic)
+                IconButton(
+                  tooltip: context.tr('publicStatsAction'),
+                  icon: const Icon(Icons.bar_chart_outlined),
+                  onPressed: _busy
+                      ? null
+                      : () => Navigator.of(context).pushNamed(
+                          '/v1/quizzes/${Uri.encodeComponent(_quiz.id)}/statistics',
+                        ),
+                ),
+              if (!isPublic)
+                IconButton(
+                  tooltip: context.tr('privateStatsAction'),
+                  icon: const Icon(Icons.bar_chart_outlined),
+                  onPressed: _busy
+                      ? null
+                      : () => Navigator.of(context).pushNamed(
+                          '/v1/me/quizzes/${Uri.encodeComponent(_quiz.id)}/statistics',
+                        ),
+                ),
               _quiz.isDeleteProtected
                   ? Tooltip(
                       message: context.tr('deleteProtectedTooltip'),
                       child: IconButton(
-                        icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                        icon: const Icon(
+                          Icons.delete_outline,
+                          color: Colors.redAccent,
+                        ),
                         onPressed: null,
                       ),
                     )
                   : IconButton(
                       tooltip: context.tr('delete'),
-                      icon: const Icon(Icons.delete_outline, color: Colors.redAccent),
+                      icon: const Icon(
+                        Icons.delete_outline,
+                        color: Colors.redAccent,
+                      ),
                       onPressed: _busy ? null : _delete,
                     ),
             ],
