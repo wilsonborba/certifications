@@ -115,7 +115,7 @@ def build_identity(value):
     version = value.get("version")
     number = value.get("build_number")
     if not isinstance(version, str) or not re.fullmatch(
-        r"[0-9]+\.[0-9]+\.[0-9]+", version
+        r"[0-9]{1,9}\.[0-9]{1,9}\.[0-9]{1,9}", version
     ):
         fail("Invalid build version.", "version")
     if isinstance(number, str) and re.fullmatch(r"[0-9]+", number):
@@ -547,6 +547,11 @@ def worker(paths):
         if len(line) > 65536:
             fail("Update command is too large.", "metadata")
         command = json.loads(line)
+        if not isinstance(command, dict) or command.get("operation") not in (
+            "install",
+            "restart",
+        ):
+            fail("Invalid updater command.", "command")
         if command.get("operation") == "restart":
             emit("restarting")
             pid = launch_ready(paths.app / "certifications")
