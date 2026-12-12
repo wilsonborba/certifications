@@ -63,6 +63,30 @@ class CertificateVerificationApiService {
   }
 
   /// The server owns eligibility, idempotency and immutable issuance snapshots.
+  /// A read never issues or confirms identity. Only the explicit absence code
+  /// means no certificate; missing/inaccessible attempts remain errors.
+  Future<IssuedCertificate?> findForAttempt(String attemptId) async {
+    final response = await _adapter.get(
+      Uri.parse(
+        '$_base/attempts/${Uri.encodeComponent(attemptId)}/certificate',
+      ),
+    );
+    try {
+      final certificate = IssuedCertificate.fromJson(_decodeMap(response));
+      if (certificate.attemptId != attemptId) {
+        throw const FormatException('Certificate attempt mismatch');
+      }
+      return certificate;
+    } on CertificateApiException catch (error) {
+      if (error.statusCode == 404 &&
+          error.errorCode == 'certificate_not_found') {
+        return null;
+      }
+      rethrow;
+    }
+  }
+
+  /// Issuance is always a separate explicit mutation.
   Future<IssuedCertificate> issueForAttempt(String attemptId) async {
     final response = await _adapter.post(
       Uri.parse(
