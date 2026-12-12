@@ -23,6 +23,7 @@ abstract class BaseSyncAuth extends StatefulWidget {
 
 abstract class BaseSyncAuthState<T extends BaseSyncAuth> extends State<T> {
   bool _navigated = false;
+  String _landingPath = '/';
 
   @override
   void initState() {
@@ -45,7 +46,7 @@ abstract class BaseSyncAuthState<T extends BaseSyncAuth> extends State<T> {
           // on the landing screen actually being the first route.
           NavigationService.pushReplacement(await _landingScreenAfterAuth());
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            cleanUrlAfterNav(path: '/');
+            cleanUrlAfterNav(path: _landingPath);
           });
         } else {
           _toLogin();
@@ -75,7 +76,7 @@ abstract class BaseSyncAuthState<T extends BaseSyncAuth> extends State<T> {
           // });
           NavigationService.pushReplacement(await _landingScreenAfterAuth());
           WidgetsBinding.instance.addPostFrameCallback((_) {
-            cleanUrlAfterNav(path: '/');
+            cleanUrlAfterNav(path: _landingPath);
           });
         });
       } else {
@@ -95,6 +96,12 @@ abstract class BaseSyncAuthState<T extends BaseSyncAuth> extends State<T> {
   /// visitor was redirected here mid-way through taking a shared quiz
   /// (#40), resumes exactly that instead of the generic logged-in home.
   Future<Widget> _landingScreenAfterAuth() async {
+    final preparedStudyId = await PendingIntentStore.instance
+        .consumePreparedStudyIntent();
+    if (preparedStudyId != null) {
+      _landingPath = '/v1/studies/${Uri.encodeComponent(preparedStudyId)}';
+      return OnAttachmentScreen(preparedStudyId: preparedStudyId);
+    }
     final intent = await PendingIntentStore.instance.consumeQuizIntent();
     final shareToken = intent?.shareToken;
     if (shareToken != null) {
