@@ -28,7 +28,10 @@ void main() {
     late http.Request seen;
     final client = MockClient((request) async {
       seen = request;
-      return http.Response(jsonEncode(_jobJson()), 201);
+      return http.Response(
+        jsonEncode({..._jobJson(), 'launch_intent': 'assessment'}),
+        201,
+      );
     });
     final service = GenerationApiService(
       adapter: ApiAdapter(client: client, csrfTokenProvider: () => null),
@@ -40,10 +43,12 @@ void main() {
         language: 'pt-BR',
         count: 10,
         idempotencyKey: 'stable-key',
+        launchIntent: 'assessment',
       ),
     );
 
     expect(job.id, 'job-1');
+    expect(job.launchIntent, 'assessment');
     expect(seen.method, 'POST');
     expect(
       seen.url.path,
@@ -53,6 +58,7 @@ void main() {
       'language': 'pt-BR',
       'count': 10,
       'idempotency_key': 'stable-key',
+      'launch_intent': 'assessment',
     });
   });
 

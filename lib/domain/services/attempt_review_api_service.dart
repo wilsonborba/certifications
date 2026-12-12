@@ -10,12 +10,14 @@ class AttemptReviewApiException implements Exception {
 }
 
 enum AttemptHistoryStatus {
-  completed;
+  completed,
+  inProgress;
 
-  String get apiValue => name;
+  String get apiValue => this == inProgress ? 'in_progress' : 'completed';
 
   static AttemptHistoryStatus? fromQueryValue(String? value) => switch (value) {
     'completed' => AttemptHistoryStatus.completed,
+    'in_progress' => AttemptHistoryStatus.inProgress,
     _ => null,
   };
 }
