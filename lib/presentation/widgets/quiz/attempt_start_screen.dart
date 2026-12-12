@@ -4,6 +4,7 @@ import 'package:certifications/domain/services/pending_intent_store.dart';
 import 'package:certifications/presentation/components/auth/quiz_auth_guard.dart';
 import 'package:certifications/presentation/widgets/quiz/attempt_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:certifications/presentation/components/workspace/authenticated_shell.dart';
 
 /// Explicit start step for the accepted /v1/quizzes/:quiz_id route. It does
 /// not fetch quiz payloads; the attempt API returns the safe taking view.
@@ -45,6 +46,13 @@ class _AttemptStartScreenState extends State<AttemptStartScreen> {
       }
       final attempt = await _api.startAttempt(widget.quizId);
       if (!mounted) return;
+      if (WorkspaceShellScope.contains(context)) {
+        await Navigator.pushReplacementNamed(
+          context,
+          '/v1/attempts/${Uri.encodeComponent(attempt.id)}',
+        );
+        return;
+      }
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(
@@ -68,7 +76,9 @@ class _AttemptStartScreenState extends State<AttemptStartScreen> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('attemptTitle'))),
+      appBar: WorkspaceShellScope.contains(context)
+          ? null
+          : AppBar(title: Text(context.tr('attemptTitle'))),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(

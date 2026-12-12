@@ -1,37 +1,43 @@
 @TestOn('vm')
 library;
 
+import 'dart:io';
+import 'dart:convert';
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/core/utils/app_preferences.dart';
 import 'package:certifications/core/utils/my_theme.dart';
-import 'package:certifications/presentation/components/attachment/app_bar.dart';
+import 'package:certifications/core/utils/my_nagivation.dart';
+import 'package:certifications/dal/local/local_source_adapter.dart';
+import 'package:certifications/dal/remote/api_adapter.dart';
+import 'package:certifications/domain/services/session_service.dart';
 import 'package:certifications/presentation/components/boarding/app_bar.dart';
-import 'package:certifications/presentation/components/preferences/app_preferences_controls.dart';
+import 'package:certifications/presentation/components/workspace/authenticated_shell.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'design_system_test.dart' show loadFonts;
 
+final testDirectory = Directory('.cache/responsive-shell-tests');
 Widget headerApp({
   required String locale,
   required double scale,
-  required bool attachment,
-  double? paneWidth,
+  required bool workspace,
+  ThemeMode mode = ThemeMode.light,
+  SessionService? session,
   VoidCallback? onLogin,
 }) {
-  final preferences = AppPreferences()..locale = Locale(locale);
-  final copy = AppLocalizations(Locale(locale));
-  final page = Scaffold(
-    appBar: attachment
-        ? AttachmentAppBar(title: copy.text('certificateVerification'))
-        : BoardingAppBar(
-            logoAsset: 'lib/presentation/assets/img/temp_logo.png',
-          ),
-    endDrawer: attachment
-        ? const AttachmentSideMenu()
-        : MobileSideMenu(onLogin: onLogin),
-  );
+  final preferences = AppPreferences(
+    storage: LocalSourceAdapter(
+      namespace: 'preferences',
+      directory: testDirectory,
+    ),
+  )..locale = Locale(locale);
   return MaterialApp(
+    navigatorKey: NavigationService.navigatorKey,
     theme: AppTheme.light(),
+    darkTheme: AppTheme.dark(),
+    themeMode: mode,
     locale: Locale(locale),
     supportedLocales: AppLocalizations.supportedLocales,
     localizationsDelegates: const [
@@ -50,86 +56,82 @@ Widget headerApp({
         child: child!,
       ),
     ),
-    home: Align(
-      alignment: Alignment.topLeft,
-      child: SizedBox(width: paneWidth, child: page),
+    home: workspace
+        ? WorkspaceSessionScope(
+            session: session ?? SessionService.instance,
+            child: const AuthenticatedShell(
+              titleKey: 'myStudiesTitle',
+              currentPath: '/v1/studies',
+              child: Center(child: Text('Workspace body')),
+            ),
+          )
+        : Scaffold(
+            appBar: BoardingAppBar(
+              logoAsset: 'lib/presentation/assets/img/temp_logo.png',
+              sessionAware: false,
+              onLogin: onLogin,
+            ),
+          ),
+    onGenerateRoute: (settings) => MaterialPageRoute(
+      settings: settings,
+      builder: (_) => Scaffold(body: Text(settings.name!)),
     ),
   );
 }
 
 void main() {
-  setUpAll(loadFonts);
-  for (final attachment in [false, true]) {
-    final breakpoint = attachment ? 1400.0 : 1024.0;
+  setUpAll(() async {
+    await loadFonts();
+    testDirectory.createSync(recursive: true);
+  });
+  tearDownAll(() {
+    if (testDirectory.existsSync()) testDirectory.deleteSync(recursive: true);
+  });
+  for (final workspace in [false, true]) {
     for (final locale in ['en', 'pt', 'th']) {
       testWidgets(
-        '${attachment ? 'attachment' : 'boarding'} $locale fits widths and text sizes',
+        '${workspace ? 'workspace' : 'public'} $locale fits supported viewports and text scale',
         (tester) async {
           tester.view.devicePixelRatio = 1;
           addTearDown(tester.view.reset);
-          for (final scale in [1.0, 1.5, 2.0]) {
-            for (final width in {
-              320.0,
-              390.0,
-              719.0,
-              720.0,
-              799.0,
-              800.0,
-              breakpoint * scale - 1,
-              breakpoint * scale,
-              breakpoint * scale + 1,
-              1440.0,
-              2880.0,
-            }) {
-              tester.view.physicalSize = Size(width, 900);
-              await tester.pumpWidget(
-                headerApp(locale: locale, scale: scale, attachment: attachment),
-              );
-              await tester.pumpAndSettle();
-              expect(
-                tester.takeException(),
-                isNull,
-                reason: 'width=$width scale=$scale',
-              );
-              final compact = width < breakpoint * scale;
-              expect(
-                find.byIcon(Icons.menu),
-                compact ? findsOneWidget : findsNothing,
-              );
-              if (compact) {
-                final title = attachment
-                    ? find.text(
-                        AppLocalizations(
-                          Locale(locale),
-                        ).text('certificateVerification'),
-                      )
-                    : find.byKey(const Key('bar-app-name'));
-                if (title.evaluate().isNotEmpty) {
-                  expect(
-                    tester.getRect(title).right,
-                    lessThanOrEqualTo(
-                      tester.getRect(find.byIcon(Icons.menu)).left,
-                    ),
-                  );
-                }
-              } else {
-                expect(find.byType(AppPreferencesButton), findsOneWidget);
-                final title = attachment
-                    ? find.text(
-                        AppLocalizations(
-                          Locale(locale),
-                        ).text('certificateVerification'),
-                      )
-                    : find.byKey(const Key('bar-app-name'));
-                expect(
-                  tester.getRect(title).right,
-                  lessThanOrEqualTo(
-                    tester.getRect(find.byType(AppPreferencesButton)).left,
+          for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+            for (final scale in [1.0, 1.3]) {
+              for (final width in [
+                320.0,
+                390.0,
+                768.0,
+                800.0,
+                1024.0,
+                1280.0,
+                1440.0,
+                1920.0,
+              ]) {
+                tester.view.physicalSize = Size(width, 900);
+                await tester.pumpWidget(
+                  headerApp(
+                    locale: locale,
+                    scale: scale,
+                    workspace: workspace,
+                    mode: mode,
                   ),
                 );
-              }
-              if (!attachment) {
-                expect(tester.getSize(find.byType(Image)), const Size(50, 50));
+                await tester.pumpAndSettle();
+                expect(
+                  tester.takeException(),
+                  isNull,
+                  reason: '$width/$scale/$mode',
+                );
+                expect(find.text('Certifications'), findsOneWidget);
+                expect(find.text('Support'), findsNothing);
+                expect(find.text('About'), findsNothing);
+                expect(
+                  find.byTooltip(
+                    AppLocalizations(
+                      Locale(locale),
+                    ).text('appearanceAndLanguage'),
+                  ),
+                  findsOneWidget,
+                );
               }
             }
           }
@@ -137,49 +139,65 @@ void main() {
       );
     }
   }
-
-  testWidgets('800px pane uses compact navigation inside a wide window', (
+  testWidgets('public menu is anchored and its login action remains usable', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.physicalSize = const Size(390, 700);
     addTearDown(tester.view.reset);
+    var logins = 0;
     await tester.pumpWidget(
-      headerApp(locale: 'en', scale: 1, attachment: false, paneWidth: 800),
+      headerApp(
+        locale: 'en',
+        scale: 1.3,
+        workspace: false,
+        onLogin: () => logins++,
+      ),
     );
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.menu), findsOneWidget);
+    await tester.tap(find.byTooltip('Menu'));
+    await tester.pumpAndSettle();
+    expect(find.text('Find a quiz'), findsOneWidget);
+    expect(find.text('Downloads'), findsOneWidget);
+    await tester.tap(find.text('Log in'));
+    await tester.pumpAndSettle();
+    expect(logins, 1);
     expect(tester.takeException(), isNull);
   });
-
   testWidgets(
-    'compact drawer retains login and scrollable preferences at enlarged text',
+    'account shows real gateway email and ordinary workspace destinations',
     (tester) async {
-      tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(390, 700);
-      addTearDown(tester.view.reset);
-      var logins = 0;
-      await tester.pumpWidget(
-        headerApp(
-          locale: 'en',
-          scale: 2,
-          attachment: false,
-          onLogin: () => logins++,
+      final session = SessionService(
+        adapter: ApiAdapter(
+          client: MockClient(
+            (_) async => http.Response(
+              jsonEncode({
+                'data': {'email': 'learner@example.test'},
+              }),
+              200,
+            ),
+          ),
         ),
       );
+      await session.refresh();
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1440, 900);
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        headerApp(locale: 'en', scale: 1, workspace: true, session: session),
+      );
       await tester.pumpAndSettle();
-      await tester.tap(find.byIcon(Icons.menu));
+      expect(find.text('My Studies'), findsWidgets);
+      expect(find.text('Workspace body'), findsOneWidget);
+      await tester.tap(find.byTooltip('Account'));
       await tester.pumpAndSettle();
-      expect(find.byType(AppPreferencesPanel), findsOneWidget);
-      expect(find.text('Plans'), findsOneWidget);
-      expect(find.text('About'), findsOneWidget);
-      expect(find.text('Sign up'), findsOneWidget);
-      expect(find.text('Close'), findsOneWidget);
-      await tester.ensureVisible(find.text('Log in'));
-      await tester.tap(find.text('Log in'));
-      await tester.pumpAndSettle();
-      expect(logins, 1);
-      expect(tester.takeException(), isNull);
+      expect(find.text('learner@example.test'), findsOneWidget);
+      expect(
+        find.text(const AppLocalizations(Locale('en')).text('logout')),
+        findsOneWidget,
+      );
+      expect(find.text('Support'), findsNothing);
+      expect(find.text('About'), findsNothing);
     },
   );
 }

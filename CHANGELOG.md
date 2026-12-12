@@ -5,6 +5,28 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [unreleased]
+
+### 🚀 Features
+
+- *(shell)* Establish authenticated workspace and trusted session identity (#51) ([`caf28c6`](https://github.com/wilsonborba/certifications/commit/caf28c68d21d6b3bbe985e501d080e06d3353b64))
+- *(studies)* Expose durable latest generation and launch intent (#58) ([`804361b`](https://github.com/wilsonborba/certifications/commit/804361bb936178213b4336e37dc31e2525c930d4))
+
+### 🐛 Bug Fixes
+
+- *(header)* Prevent tablet navigation overflow (#68) ([`cfa5e3a`](https://github.com/wilsonborba/certifications/commit/cfa5e3aae6f77923cb10dd9834f3a190a53d8490))
+- *(auth)* Fence session identity and preserve canonical login destinations (#51) ([`46febf0`](https://github.com/wilsonborba/certifications/commit/46febf04b180bc6959b8b1ef10bef0075c3607f8))
+- *(workflow)* Separate assessment completion from author review (#55) ([`81518fa`](https://github.com/wilsonborba/certifications/commit/81518fa6bb1fb1cc497d863517c585dde968868b))
+
+### 🧪 Testing
+
+- *(workflow)* Cover durable assessment, manual entry and author continuation (#24) ([`3ae6808`](https://github.com/wilsonborba/certifications/commit/3ae680824651b62504db70d911411d2c5969b151))
+
+### ⚙️ Miscellaneous Tasks
+
+- *(gitflow)* Synchronize Certifications v2.0.0 into feature/main ([`9a31f59`](https://github.com/wilsonborba/certifications/commit/9a31f596d683e39d85a9e62aeb16f4a923add7f8))
+- *(release)* Prepare 2.0.1 header patch notes ([`eb89488`](https://github.com/wilsonborba/certifications/commit/eb89488281c4d3aa38659566bea2b2aaa48a2244))
+- *(gitflow)* Integrate responsive tablet headers (#68) ([`ba4636d`](https://github.com/wilsonborba/certifications/commit/ba4636d2dc3ce94e675224b63a3bc95cd1614445))
 ## [2.0.1] - 2026-12-12
 
 ### 🐛 Bug Fixes
