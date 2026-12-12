@@ -22,5 +22,5 @@ else
   target=linux
 fi
 # Pub must run for the exact worktree so native plugin registration stays current.
-flutter build "$target" --release --build-name="$build_name" --build-number="$build_number" \
+"${FLUTTER_BIN:-flutter}" build "$target" --release --build-name="$build_name" --build-number="$build_number" \
   --dart-define="BUILD_NAME=$build_name" --dart-define="BUILD_TIMESTAMP=$stamp"
