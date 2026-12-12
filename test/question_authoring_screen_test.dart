@@ -334,6 +334,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('authoring-tools')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Import CSV'));
     await tester.pumpAndSettle();
     final csvField = find.byWidgetPredicate(
@@ -382,8 +384,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('authoring-discovery')));
+    await tester.pumpAndSettle();
     final searchIcon = find.byIcon(Icons.search);
-    await tester.drag(find.byType(ListView).first, const Offset(0, -500));
+    await tester.ensureVisible(searchIcon);
     await tester.pumpAndSettle();
     expect(tester.getRect(searchIcon).bottom, lessThanOrEqualTo(600));
     await tester.tap(searchIcon);
@@ -409,6 +413,8 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('authoring-tools')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Import CSV'));
     await tester.pumpAndSettle();
