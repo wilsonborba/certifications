@@ -1,3 +1,4 @@
+import 'package:certifications/domain/models/reports_discovery.dart';
 import 'dart:convert';
 import 'package:certifications/core/settings.dart';
 import 'package:certifications/dal/remote/api_adapter.dart';
@@ -27,6 +28,166 @@ class StudyApiService {
   String get _base =>
       '${app_settings.ASODYA_API_URL}/apps/certifications/v1/studies';
   String get _reportsBase => '${app_settings.ASODYA_API_URL}/apps/reports/v1';
+
+  /// The Reports viewer gate uses the same ordinary gateway session.
+  Future<void> requireReportsViewer() async {
+    final data = _data(
+      await _adapter
+          .get(Uri.parse('$_reportsBase/me'))
+          .timeout(const Duration(seconds: 15)),
+    );
+    if (data['user_uuid_id'] is! String ||
+        (data['user_uuid_id'] as String).isEmpty) {
+      throw const StudyApiException(401);
+    }
+  }
+
+  Future<ReportsDiscoveryPage<ReportProject>> reportProjects({
+    String language = 'en',
+    int page = 1,
+  }) async => ReportsDiscoveryPage.fromJson(
+    _data(
+      await _adapter
+          .get(
+            Uri.parse('$_reportsBase/catalog').replace(
+              queryParameters: {
+                'lang': language,
+                'page': '$page',
+                'page_size': '100',
+              },
+            ),
+          )
+          .timeout(const Duration(seconds: 15)),
+    ),
+    ReportProject.fromJson,
+  );
+
+  Future<ReportsDiscoveryPage<ReportSearchItem>> searchProjectReports(
+    String project, {
+    String query = '',
+    String? tier,
+    String language = 'en',
+    int page = 1,
+  }) async {
+    final data = _data(
+      await _adapter
+          .get(
+            Uri.parse(
+              '$_reportsBase/me/projects/${Uri.encodeComponent(project)}/reports',
+            ).replace(
+              queryParameters: {
+                'lang': language,
+                'page': '$page',
+                'page_size': '12',
+                if (query.trim().isNotEmpty) 'q': query.trim(),
+                if (tier != null) 'tier': tier,
+              },
+            ),
+          )
+          .timeout(const Duration(seconds: 15)),
+    );
+    final result = ReportsDiscoveryPage<ReportSearchItem>.fromJson(
+      data,
+      ReportSearchItem.fromJson,
+    );
+    if (result.page != page ||
+        result.items.any((item) => item.project != project)) {
+      throw const FormatException('Reports search scope changed');
+    }
+    return result;
+  }
+
+  Future<List<reports.VisualTemplate>> projectVisualTemplates(
+    String project, {
+    String language = 'en',
+  }) async {
+    final data = _data(
+      await _adapter
+          .get(
+            Uri.parse(
+              '$_reportsBase/projects/${Uri.encodeComponent(project)}/templates',
+            ).replace(queryParameters: {'lang': language}),
+          )
+          .timeout(const Duration(seconds: 15)),
+    );
+    final items = data['templates'];
+    if (items is! List || items.any((item) => item is! Map)) {
+      throw const FormatException('Invalid project templates');
+    }
+    return items
+        .map(
+          (item) => reports.VisualTemplate.fromJson(
+            (item as Map).cast<String, dynamic>(),
+          ),
+        )
+        .where((item) => item.templateId.isNotEmpty && item.version > 0)
+        .toList(growable: false);
+  }
+
+  Future<reports.DatasetPage> filteredReportDataset(
+    ReportDatasetPickerItem dataset, {
+    String language = 'en',
+    Map<String, String> filters = const {},
+  }) async {
+    if (filters.isEmpty) {
+      return getReportDatasetPage(
+        dataset,
+        language: language,
+      ).timeout(const Duration(seconds: 15));
+    }
+    if (!dataset.canView ||
+        filters.length > 32 ||
+        filters.entries.any(
+          (entry) =>
+              !entry.key.startsWith('f.') ||
+              entry.key.length > 128 ||
+              entry.value.length > 256,
+        )) {
+      throw const StudyApiException(403);
+    }
+    final page = reports.DatasetPage.fromJson(
+      _data(
+        await _adapter
+            .get(
+              Uri.parse(
+                '$_reportsBase/projects/${Uri.encodeComponent(dataset.project)}'
+                '/reports/${Uri.encodeComponent(dataset.report)}/datasets/${Uri.encodeComponent(dataset.datasetId)}',
+              ).replace(
+                queryParameters: {
+                  'lang': language,
+                  'limit': '1000',
+                  'offset': '0',
+                  ...filters,
+                },
+              ),
+            )
+            .timeout(const Duration(seconds: 15)),
+      ),
+    );
+    if (page.descriptor.datasetId != dataset.datasetId ||
+        !page.descriptor.canView ||
+        page.rows.length > page.limit ||
+        page.totalRows < page.rows.length) {
+      throw const FormatException('Invalid filtered Reports page');
+    }
+    return page;
+  }
+
+  /// Discards only this viewer's temporary visual job, never global cleanup.
+  Future<void> discardReportVisualJob(String jobId) async {
+    final response = await _adapter
+        .delete(
+          Uri.parse(
+            '$_reportsBase/me/render_jobs/${Uri.encodeComponent(jobId)}',
+          ).replace(queryParameters: {'confirmed': 'true'}),
+        )
+        .timeout(const Duration(seconds: 8));
+    if (response.statusCode != 404 &&
+        (response.statusCode < 200 || response.statusCode >= 300)) {
+      throw _parseException(response);
+    }
+  }
+
   Future<List<Study>> list() async {
     final response = await _adapter.get(Uri.parse(_base));
     return _list(response.body, response.statusCode);
