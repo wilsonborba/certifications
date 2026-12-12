@@ -20,7 +20,9 @@ class _OnCertificatesScreenState extends State<OnCertificatesScreen> {
   late Future<CertificateCollectionPage> _future = _load();
   Future<CertificateCollectionPage> _load() =>
       _api.list(limit: _limit, offset: _offset);
-  void _reload() => setState(() => _future = _load());
+  void _reload() => setState(() {
+    _future = _load();
+  });
   @override
   Widget build(BuildContext context) => WorkspacePage(
     children: [
