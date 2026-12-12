@@ -105,6 +105,11 @@ class _LandingScaffoldState extends State<LandingScaffold> {
       onSignUp: _signUp,
       onSection: section,
     ),
+    endDrawer: MobileSideMenu(
+      onLogin: _login,
+      onSignUp: _signUp,
+      onSection: section,
+    ),
     body: SingleChildScrollView(child: widget.child),
   );
 }
