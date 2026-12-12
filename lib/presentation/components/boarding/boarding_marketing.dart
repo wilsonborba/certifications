@@ -57,12 +57,12 @@ class BoardingMarketing extends StatelessWidget {
         const SizedBox(height: 12),
         _MvpPanel(isDesktop: isDesktop),
         const SizedBox(height: 28),
-        Divider(color: scheme.outlineVariant.withOpacity(0.5)),
+        Divider(color: scheme.outlineVariant.withValues(alpha: 0.5)),
         const SizedBox(height: 12),
         Text(
           context.tr('shareAnywhere'),
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: scheme.onSurface.withOpacity(0.75),
+            color: scheme.onSurface.withValues(alpha: 0.75),
             fontSize: isDesktop ? 16 : 13,
           ),
         ),
@@ -70,7 +70,7 @@ class BoardingMarketing extends StatelessWidget {
         Text(
           context.tr('verifyBeforePublish'),
           style: Theme.of(context).textTheme.bodySmall?.copyWith(
-            color: scheme.onSurface.withOpacity(0.6),
+            color: scheme.onSurface.withValues(alpha: 0.6),
             fontSize: isDesktop ? 14 : 12,
           ),
         ),
@@ -109,7 +109,7 @@ class _SectionHeader extends StatelessWidget {
         Text(
           subtitle,
           style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: scheme.onSurface.withOpacity(0.7),
+            color: scheme.onSurface.withValues(alpha: 0.7),
             fontSize: subtitleSize,
           ),
         ),
@@ -130,12 +130,12 @@ class _HeroCard extends StatelessWidget {
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [scheme.primary.withOpacity(0.16), scheme.surface],
+          colors: [scheme.primary.withValues(alpha: 0.16), scheme.surface],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: scheme.primary.withOpacity(0.2)),
+        border: Border.all(color: scheme.primary.withValues(alpha: 0.2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -151,7 +151,7 @@ class _HeroCard extends StatelessWidget {
           Text(
             context.tr('heroSub'),
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: scheme.onSurface.withOpacity(0.7),
+              color: scheme.onSurface.withValues(alpha: 0.7),
               fontSize: isDesktop ? 16 : 13,
             ),
           ),
@@ -248,7 +248,7 @@ class _StepCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: scheme.primary.withOpacity(0.12)),
+        border: Border.all(color: scheme.primary.withValues(alpha: 0.12)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -263,7 +263,7 @@ class _StepCard extends StatelessWidget {
           Text(
             content.body,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: scheme.onSurface.withOpacity(0.7),
+              color: scheme.onSurface.withValues(alpha: 0.7),
             ),
           ),
         ],
@@ -332,7 +332,7 @@ class _BulletsList extends StatelessWidget {
                       bullet,
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         fontSize: isDesktop ? 15 : 13,
-                        color: scheme.onSurface.withOpacity(0.85),
+                        color: scheme.onSurface.withValues(alpha: 0.85),
                       ),
                     ),
                   ),
@@ -358,7 +358,7 @@ class _TrustPanel extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: scheme.outlineVariant.withOpacity(0.4)),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.4)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -373,7 +373,7 @@ class _TrustPanel extends StatelessWidget {
           Text(
             context.tr('trustBody'),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: scheme.onSurface.withOpacity(0.7),
+              color: scheme.onSurface.withValues(alpha: 0.7),
               fontSize: isDesktop ? 14 : 12,
             ),
           ),
@@ -388,7 +388,7 @@ class _TrustPanel extends StatelessWidget {
           Text(
             context.tr('privacyBody'),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: scheme.onSurface.withOpacity(0.7),
+              color: scheme.onSurface.withValues(alpha: 0.7),
               fontSize: isDesktop ? 14 : 12,
             ),
           ),
@@ -411,7 +411,7 @@ class _MvpPanel extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: scheme.outlineVariant.withOpacity(0.4)),
+        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.4)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -426,7 +426,7 @@ class _MvpPanel extends StatelessWidget {
           Text(
             context.tr('pdfDocuments'),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: scheme.onSurface.withOpacity(0.7),
+              color: scheme.onSurface.withValues(alpha: 0.7),
               fontSize: isDesktop ? 14 : 12,
             ),
           ),
@@ -441,7 +441,7 @@ class _MvpPanel extends StatelessWidget {
           Text(
             context.tr('youtubeGeneration'),
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              color: scheme.onSurface.withOpacity(0.7),
+              color: scheme.onSurface.withValues(alpha: 0.7),
               fontSize: isDesktop ? 14 : 12,
             ),
           ),
@@ -465,7 +465,7 @@ class _CtaChip extends StatelessWidget {
       decoration: BoxDecoration(
         color: filled ? scheme.primary : Colors.transparent,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: scheme.primary.withOpacity(0.4)),
+        border: Border.all(color: scheme.primary.withValues(alpha: 0.4)),
       ),
       child: Text(
         label,
@@ -490,14 +490,14 @@ class _TagChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: scheme.surfaceVariant.withOpacity(0.25),
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.25),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: scheme.surfaceVariant),
+        border: Border.all(color: scheme.surfaceContainerHighest),
       ),
       child: Text(
         label,
         style: Theme.of(context).textTheme.labelMedium?.copyWith(
-          color: scheme.onSurface.withOpacity(0.85),
+          color: scheme.onSurface.withValues(alpha: 0.85),
           fontSize: fontSize,
         ),
       ),
