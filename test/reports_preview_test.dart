@@ -291,4 +291,39 @@ void main() {
       },
     );
   }
+  testWidgets('closed picker ignores a late public descriptor', (t) async {
+    t.view.physicalSize = const Size(1400, 1100);
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.resetPhysicalSize);
+    addTearDown(t.view.resetDevicePixelRatio);
+    final studies = PreviewStudies();
+    var opens = 0;
+    await t.pumpWidget(
+      fixture.host(
+        studies,
+        fixture.Authoring(),
+        openReports: (_) async {
+          opens++;
+          return true;
+        },
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.text('Open'));
+    await t.pumpAndSettle();
+    await fixture.chooseDataset(t);
+    await t.ensureVisible(find.text('Check compact preview'));
+    await t.tap(find.text('Check compact preview'));
+    await t.pump();
+    await t.pumpWidget(const SizedBox());
+    await t.pump();
+    studies.gate.complete(
+      Uri.parse(
+        'https://reports.asodya.com/v1/embed/certifications/exam-catalog/counts',
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(opens, 0);
+    expect(t.takeException(), isNull);
+  });
 }

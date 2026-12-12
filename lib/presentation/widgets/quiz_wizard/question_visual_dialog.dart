@@ -43,6 +43,7 @@ class QuestionVisualDialogState extends State<QuestionVisualDialog> {
   int _epoch = 0;
   int _previewEpoch = 0;
   Uri? _validatedCompactUri;
+  Uri? _validatedSourceUri;
   bool _openingReports = false;
   Completer<void>? _previewCancel;
   List<ReportProject> _projects = const [];
@@ -385,6 +386,15 @@ class QuestionVisualDialogState extends State<QuestionVisualDialog> {
     setState(() => _openingReports = true);
     try {
       final theme = Theme.of(context).brightness.name;
+      final sourceUri = reportsSourcePreviewUri(
+        dataset,
+        language: _language,
+        theme: theme,
+        filters: Map.of(_filters),
+      );
+      if (_validatedSourceUri != sourceUri) {
+        _validatedCompactUri = null;
+      }
       final uri = compact
           ? _validatedCompactUri ??
                 await widget.studies.publicReportEmbedPreview(
@@ -407,7 +417,10 @@ class QuestionVisualDialogState extends State<QuestionVisualDialog> {
         return;
       }
       if (compact && _validatedCompactUri == null) {
-        setState(() => _validatedCompactUri = uri);
+        setState(() {
+          _validatedCompactUri = uri;
+          _validatedSourceUri = sourceUri;
+        });
         return;
       }
       final opened =
@@ -497,14 +510,18 @@ class QuestionVisualDialogState extends State<QuestionVisualDialog> {
     }
   }
 
-  void _discardPendingVisualUpload() {
+  void _invalidateReportsPreview() {
     _previewEpoch++;
     _validatedCompactUri = null;
     if (_previewCancel?.isCompleted == false) {
       _previewCancel!.complete();
     }
     _openingReports = false;
+    _validatedSourceUri = null;
+  }
 
+  void _discardPendingVisualUpload() {
+    _invalidateReportsPreview();
     final job = _pendingVisualJob;
     if (job != null) {
       unawaited(
@@ -957,6 +974,7 @@ class QuestionVisualDialogState extends State<QuestionVisualDialog> {
                             } else {
                               _filters['f.${filter.field}'] = value;
                             }
+                            _invalidateReportsPreview();
                             _filtersDirty = true;
                           });
                         },
@@ -989,6 +1007,7 @@ class QuestionVisualDialogState extends State<QuestionVisualDialog> {
                                 _filters['f.${filter.field}.$bound'] = value
                                     .trim();
                               }
+                              _invalidateReportsPreview();
                               _filtersDirty = true;
                             });
                           },
