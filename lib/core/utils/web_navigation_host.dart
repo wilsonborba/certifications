@@ -1,5 +1,4 @@
-import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+part of '../../app.dart';
 
 /// Lets Router own browser history while retaining the existing imperative
 /// Navigator and named route factory. Browser back/forward replaces the visible
