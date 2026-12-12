@@ -46,6 +46,60 @@ class ReportVisualSelection {
     );
   }
 
+  /// The native renderer derives dimensions from descriptor order. Project the
+  /// explicit binding into that order so an unrelated source column cannot
+  /// silently become the X axis, KPI, or table column.
+  static reports.DatasetPage project(
+    reports.DatasetPage page,
+    reports.VisualTemplate template,
+    reports.CardVisualBinding binding,
+  ) {
+    final fields = <reports.FieldInfo>[];
+    final seen = <String>{};
+    for (final slot in template.slots) {
+      for (final name in binding.mapping[slot.slotName] ?? const <String>[]) {
+        final field = page.descriptor.field(name);
+        if (field == null || !seen.add(name)) continue;
+        fields.add(
+          reports.FieldInfo(
+            name: field.name,
+            label: field.label,
+            type: field.type,
+            role: slot.role == 'measure' || slot.role == 'value'
+                ? 'measure'
+                : 'dimension',
+            unit: field.unit,
+            decimals: field.decimals,
+            denominatorField: field.denominatorField,
+            denominatorText: field.denominatorText,
+            missingMeans: field.missingMeans,
+          ),
+        );
+      }
+    }
+    final descriptor = page.descriptor;
+    return reports.DatasetPage(
+      descriptor: reports.DatasetDescriptor(
+        datasetId: descriptor.datasetId,
+        title: descriptor.title,
+        description: descriptor.description,
+        equation: descriptor.equation,
+        fields: fields,
+        filters: descriptor.filters,
+        dataTier: descriptor.dataTier,
+        canView: descriptor.canView,
+        visibility: descriptor.visibility,
+        meta: descriptor.meta,
+      ),
+      rows: page.rows,
+      offset: page.offset,
+      limit: page.limit,
+      totalRows: page.totalRows,
+      lineage: page.lineage,
+      visual: binding,
+    );
+  }
+
   static bool validOptions(
     reports.VisualTemplate template,
     reports.CardVisualBinding binding,
