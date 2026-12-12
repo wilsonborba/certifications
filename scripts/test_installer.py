@@ -43,7 +43,9 @@ shutil.copyfile(source,output)
   with tarfile.open(self.archive,'w:gz') as tar:
    files={'certifications/certifications':b'#!/bin/sh\nexit 0\n',
     'certifications/icon.png':b'private fixture icon',
-    'certifications/install.sh':(ROOT/'scripts/install_linux.sh').read_bytes()}
+    'certifications/install.sh':(ROOT/'scripts/install_linux.sh').read_bytes(),
+    'certifications/linux_installer.py':(ROOT/'scripts/linux_installer.py').read_bytes(),
+    'certifications/data/flutter_assets/version.json':json.dumps({'version':'2.1.0','build_number':'5'}).encode()}
    if elf:files['certifications/certifications']=b'\x7fELFdependency-check-fixture'
    for name,data in files.items():
     entry=tarfile.TarInfo(name);entry.size=len(data);entry.mode=0o755 if not name.endswith('.png') else 0o644;tar.addfile(entry,io.BytesIO(data))

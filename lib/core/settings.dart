@@ -31,6 +31,8 @@ class Settings {
     defaultValue: '2.0.0',
   );
 
+  static const int buildNumber = int.fromEnvironment('BUILD_NUMBER');
+
   /// The build label of the footer, as Annotations shows it.
   static String get buildLabel => '$buildName ($buildVersion)';
 
