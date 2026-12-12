@@ -214,10 +214,56 @@ class _GenerationProgressScreenState extends State<GenerationProgressScreen> {
   Future<void> _takeQuiz(GenerationJob job) async {
     final quizId = job.quizId;
     if (quizId == null || quizId.isEmpty || _busy) return;
-    await Navigator.pushReplacementNamed(
-      context,
-      '/v1/quizzes/${Uri.encodeComponent(quizId)}?take=true',
-    );
+    setState(() => _busy = true);
+    try {
+      final service = widget.studyApi ?? StudyApiService();
+      var study = await service.get(job.studyId);
+      if (!mounted || _activeJobId != job.id) return;
+      if (study.quizId != quizId) {
+        throw const FormatException('Quiz identity changed');
+      }
+      if (!study.isQuizActive) {
+        final version = study.quizVersionId;
+        if (!study.canFinalizeQuiz || version == null) {
+          throw const FormatException('Quiz is not ready');
+        }
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: Text(context.tr('quizFinishTitle')),
+            content: Text(context.tr('quizFinishNotice')),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: Text(context.tr('cancel')),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(context.tr('quizFinishTake')),
+              ),
+            ],
+          ),
+        );
+        if (confirmed != true || !mounted || _activeJobId != job.id) return;
+        study = await service.finalizeQuiz(
+          job.studyId,
+          expectedQuizVersionId: version,
+        );
+        if (!mounted || _activeJobId != job.id) return;
+        if (!study.isQuizActive || study.quizId != quizId) {
+          throw const FormatException('Quiz is not finalized');
+        }
+      }
+      if (!mounted) return;
+      Navigator.pushReplacementNamed(
+        context,
+        '/v1/quizzes/${Uri.encodeComponent(quizId)}?take=true',
+      );
+    } catch (error) {
+      if (mounted) setState(() => _loadError = error);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _continue() async {
@@ -547,7 +593,7 @@ class _GenerationProgressScreenState extends State<GenerationProgressScreen> {
                                 ? null
                                 : () => _reviewQuestions(job),
                             icon: const Icon(Icons.rate_review_outlined),
-                            label: Text(context.tr('questionReviewTitle')),
+                            label: Text(context.tr('quizContinueDraft')),
                           ),
                         if (job.status == 'failed' &&
                             const {

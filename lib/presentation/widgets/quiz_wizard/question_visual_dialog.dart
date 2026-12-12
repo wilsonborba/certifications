@@ -136,6 +136,7 @@ class QuestionVisualDialogState extends State<QuestionVisualDialog> {
     final epoch = ++_epoch;
     setState(() {
       _loading = true;
+      _results = null;
       _error = null;
       _denied = false;
     });
@@ -163,6 +164,20 @@ class QuestionVisualDialogState extends State<QuestionVisualDialog> {
       setState(() {});
       return;
     }
+    _discardPendingVisualUpload();
+    setState(() {
+      _results = null;
+      _loading = true;
+      _error = null;
+      _denied = false;
+      _report = null;
+      _datasets = [];
+      _dataset = null;
+      _page = null;
+      _template = null;
+      _binding = null;
+      _filters.clear();
+    });
     _debounce = Timer(const Duration(milliseconds: 350), _searchReports);
   }
 
@@ -202,7 +217,7 @@ class QuestionVisualDialogState extends State<QuestionVisualDialog> {
     try {
       final datasets = await widget.studies
           .listReportDatasets(report)
-          .timeout(const Duration(seconds: 15));
+          .timeout(widget.studies.reportsReadTimeout);
       if (_current(epoch)) setState(() => _datasets = datasets);
     } catch (error) {
       if (_current(epoch)) setState(() => _failure(error));
@@ -680,12 +695,17 @@ class QuestionVisualDialogState extends State<QuestionVisualDialog> {
                 ? null
                 : (value) {
                     setState(() => _tier = value);
+                    _queryChanged(_search.text);
                     _searchReports();
                   },
           ),
         ],
         const SizedBox(height: 16),
-        if (_loading) const LinearProgressIndicator(),
+        if (_loading) ...[
+          const LinearProgressIndicator(),
+          const SizedBox(height: 8),
+          Semantics(liveRegion: true, child: Text(context.tr('loading'))),
+        ],
         if (_project == null)
           for (final project in projects)
             Padding(

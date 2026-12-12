@@ -86,6 +86,7 @@ class Attempts extends AttemptReviewApiService {
 
 class Studies extends StudyHistoryApiService {
   String? intent = 'authoring';
+  String? lifecycle;
   String jobStatus = 'running';
   Object? error;
   bool empty = false;
@@ -105,6 +106,17 @@ class Studies extends StudyHistoryApiService {
                 'quiz_id': 'polygon-quiz',
                 'created_at': 1760000000,
                 'launch_intent': intent,
+                'quiz_lifecycle':
+                    lifecycle ?? (intent == 'authoring' ? 'draft' : 'active'),
+                'can_edit':
+                    (lifecycle ??
+                        (intent == 'authoring' ? 'draft' : 'active')) ==
+                    'draft',
+                'can_finalize':
+                    (lifecycle ??
+                        (intent == 'authoring' ? 'draft' : 'active')) ==
+                    'draft',
+                'quiz_version_id': 'v1',
                 'latest_generation': {
                   'id': 'job-own',
                   'study_id': 'own-study',
@@ -212,6 +224,43 @@ Future<void> open(
 }
 
 void main() {
+  testWidgets(
+    'active quiz or pending attempt outranks failed and cancelled generation history',
+    (t) async {
+      addTearDown(t.view.reset);
+      for (final status in ['failed', 'cancelled']) {
+        for (final pending in [false, true]) {
+          await open(
+            t,
+            OnStudyDashboardScreen(
+              historyApi: Studies()
+                ..lifecycle = 'active'
+                ..jobStatus = status,
+              attemptApi: Attempts()..empty = !pending,
+            ),
+          );
+          final button = find.widgetWithText(
+            FilledButton,
+            pending ? 'Resume attempt' : 'Open assessment',
+          );
+          await t.ensureVisible(button);
+          await t.pumpAndSettle();
+          await t.tap(button);
+          await t.pumpAndSettle();
+          expect(
+            find.text(
+              pending
+                  ? 'Destination /v1/attempts/own-attempt'
+                  : 'Destination /v1/quizzes/polygon-quiz?take=true',
+            ),
+            findsOneWidget,
+          );
+          await t.pumpWidget(const SizedBox());
+        }
+      }
+    },
+  );
+
   setUpAll(() async {
     await loadFonts();
     await initializeDateFormatting();
@@ -258,8 +307,8 @@ void main() {
       expect(find.text('Completed Metrics'), findsNothing);
       expect(find.text('Your Certificates'), findsNothing);
       expect(find.text('Polygon source material'), findsOneWidget);
-      expect(find.text('Create assessment'), findsOneWidget);
-      expect(find.text('Author questions'), findsOneWidget);
+      expect(find.text('Create quiz'), findsOneWidget);
+      expect(find.text('Author questions'), findsNothing);
       expect(attempts.queries.single.status, AttemptHistoryStatus.inProgress);
       expect(attempts.queries.single.limit, 5);
       await t.ensureVisible(find.text('Generation progress'));
@@ -299,15 +348,15 @@ void main() {
           'authoring',
           false,
           'completed',
-          'Review questions',
+          'Continue draft',
           '/v1/studies/own-study/questions',
         ),
         (
           'assessment',
           false,
           'failed',
-          'Generation progress',
-          '/v1/generations/job-own',
+          'Open assessment',
+          '/v1/quizzes/polygon-quiz?take=true',
         ),
       ]) {
         await open(
