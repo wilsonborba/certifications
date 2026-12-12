@@ -1,3 +1,6 @@
+import 'package:certifications/presentation/components/workspace/authenticated_shell.dart';
+import 'package:certifications/core/utils/my_nagivation.dart';
+import 'package:certifications/presentation/components/workspace/workspace_content.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/domain/models/attempt_review.dart';
 import 'package:certifications/domain/services/attempt_review_api_service.dart';
@@ -39,6 +42,7 @@ class _AttemptHistoryScreenState extends State<AttemptHistoryScreen> {
   DateTime? _startedFrom;
   DateTime? _startedTo;
   bool _invalidDateRange = false;
+  bool _advanced = false;
   late Future<AttemptHistoryPage> _future = _load();
 
   Future<AttemptHistoryPage> _load() => _api.listAttempts(
@@ -115,165 +119,319 @@ class _AttemptHistoryScreenState extends State<AttemptHistoryScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AttachmentAppBar(
-      title: context.tr('attemptHistory'),
-      currentTab: 'history',
-    ),
-    endDrawer: const AttachmentSideMenu(),
-    body: SafeArea(
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 1100),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              children: [
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 10,
-                  children: [
-                    FilterChip(
-                      label: Text(context.tr('completedAttempts')),
-                      selected: _status == AttemptHistoryStatus.completed,
-                      onSelected: _setCompletedFilter,
-                    ),
-                    SizedBox(
-                      width: 220,
-                      child: TextField(
-                        controller: _search,
-                        decoration: InputDecoration(
-                          labelText: context.tr('searchHistory'),
-                        ),
-                      ),
-                    ),
-                    SizedBox(
-                      width: 180,
-                      child: TextField(
-                        controller: _quiz,
-                        decoration: InputDecoration(
-                          labelText: context.tr('quizIdFilter'),
-                        ),
-                      ),
-                    ),
-                    SizedBox(
-                      width: 150,
-                      child: TextField(
-                        controller: _tag,
-                        decoration: InputDecoration(
-                          labelText: context.tr('tagFilter'),
-                        ),
-                      ),
-                    ),
-                    _HistoryDateFilter(
-                      label: context.tr('historyFrom'),
-                      value: _startedFrom,
-                      onPick: () => _pickDate(isStart: true),
-                      onClear: () => setState(() {
-                        _startedFrom = null;
-                        _invalidDateRange = false;
-                      }),
-                    ),
-                    _HistoryDateFilter(
-                      label: context.tr('historyThrough'),
-                      value: _startedTo,
-                      onPick: () => _pickDate(isStart: false),
-                      onClear: () => setState(() {
-                        _startedTo = null;
-                        _invalidDateRange = false;
-                      }),
-                    ),
-                    FilledButton(
-                      onPressed: _apply,
-                      child: Text(context.tr('applyFilters')),
-                    ),
-                  ],
-                ),
-                if (_invalidDateRange)
-                  Align(
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(context.tr('invalidDateRange')),
-                    ),
+  Widget build(BuildContext context) => WorkspacePage(
+    children: [
+      WorkspaceHeading(
+        title: context.tr('attemptHistory'),
+        subtitle: context.tr('workspaceHistoryIntro'),
+      ),
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: _search,
+                onSubmitted: (_) => _apply(),
+                decoration: InputDecoration(
+                  labelText: context.tr('searchHistory'),
+                  prefixIcon: const Icon(Icons.search),
+                  suffixIcon: IconButton(
+                    tooltip: context.tr('applyFilters'),
+                    onPressed: _apply,
+                    icon: const Icon(Icons.arrow_forward),
                   ),
-                const SizedBox(height: 16),
-                Expanded(
-                  child: FutureBuilder<AttemptHistoryPage>(
-                    future: _future,
-                    builder: (context, snapshot) {
-                      if (snapshot.connectionState != ConnectionState.done) {
-                        return const Center(child: CircularProgressIndicator());
-                      }
-                      if (snapshot.hasError) {
-                        return Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(context.tr('errorGeneric')),
-                              TextButton(
-                                onPressed: () => setState(() {
-                                  _future = _load();
-                                }),
-                                child: Text(context.tr('retry')),
-                              ),
-                            ],
-                          ),
-                        );
-                      }
-                      final page = snapshot.data!;
-                      if (page.items.isEmpty) {
-                        return Center(child: Text(context.tr('noAttempts')));
-                      }
-                      return Column(
-                        children: [
-                          Expanded(
-                            child: ListView.separated(
-                              itemCount: page.items.length,
-                              separatorBuilder: (_, __) =>
-                                  const Divider(height: 1),
-                              itemBuilder: (context, index) =>
-                                  _HistoryRow(item: page.items[index]),
-                            ),
-                          ),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              TextButton(
-                                onPressed: _offset == 0
-                                    ? null
-                                    : () => _move(-1),
-                                child: Text(context.tr('previousPage')),
-                              ),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                ),
-                                child: Text(
-                                  '${_localizedCount(context, page.offset + 1)}–${_localizedCount(context, page.offset + page.items.length)} / ${_localizedCount(context, page.total)}',
-                                ),
-                              ),
-                              TextButton(
-                                onPressed:
-                                    page.offset + page.items.length >=
-                                        page.total
-                                    ? null
-                                    : () => _move(1),
-                                child: Text(context.tr('nextPage')),
-                              ),
-                            ],
-                          ),
-                        ],
-                      );
+                ),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 12,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  FilterChip(
+                    label: Text(context.tr('attemptInProgress')),
+                    selected: _status == AttemptHistoryStatus.inProgress,
+                    onSelected: (selected) => setState(() {
+                      _status = selected
+                          ? AttemptHistoryStatus.inProgress
+                          : null;
+                      _offset = 0;
+                      _future = _load();
+                    }),
+                  ),
+                  FilterChip(
+                    label: Text(context.tr('completedAttempts')),
+                    selected: _status == AttemptHistoryStatus.completed,
+                    onSelected: _setCompletedFilter,
+                  ),
+                  TextButton.icon(
+                    onPressed: () => setState(() => _advanced = !_advanced),
+                    icon: Icon(_advanced ? Icons.expand_less : Icons.tune),
+                    label: Text(context.tr('workspaceMoreFilters')),
+                  ),
+                  TextButton(
+                    onPressed: () {
+                      _search.clear();
+                      _quiz.clear();
+                      _tag.clear();
+                      setState(() {
+                        _startedFrom = _startedTo = null;
+                        _status = null;
+                      });
+                      _apply();
                     },
+                    child: Text(context.tr('workspaceClearFilters')),
+                  ),
+                ],
+              ),
+              if (_advanced) ...[
+                const SizedBox(height: 16),
+                LayoutBuilder(
+                  builder: (context, bounds) => Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      SizedBox(
+                        width: bounds.maxWidth < 480 ? bounds.maxWidth : 220,
+                        child: TextField(
+                          controller: _quiz,
+                          decoration: InputDecoration(
+                            labelText: context.tr('quizIdFilter'),
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        width: bounds.maxWidth < 480 ? bounds.maxWidth : 220,
+                        child: TextField(
+                          controller: _tag,
+                          decoration: InputDecoration(
+                            labelText: context.tr('tagFilter'),
+                          ),
+                        ),
+                      ),
+                      _HistoryDateFilter(
+                        label: context.tr('historyFrom'),
+                        value: _startedFrom,
+                        onPick: () => _pickDate(isStart: true),
+                        onClear: () => setState(() => _startedFrom = null),
+                      ),
+                      _HistoryDateFilter(
+                        label: context.tr('historyThrough'),
+                        value: _startedTo,
+                        onPick: () => _pickDate(isStart: false),
+                        onClear: () => setState(() => _startedTo = null),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: FilledButton(
+                    onPressed: _apply,
+                    child: Text(context.tr('applyFilters')),
                   ),
                 ),
               ],
-            ),
+              if (_invalidDateRange)
+                Padding(
+                  padding: const EdgeInsets.only(top: 12),
+                  child: Text(
+                    context.tr('invalidDateRange'),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       ),
-    ),
+      const SizedBox(height: 16),
+      FutureBuilder<AttemptHistoryPage>(
+        future: _future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const WorkspaceLoading();
+          }
+          if (snapshot.hasError) {
+            return WorkspaceFailure(
+              currentPath: '/v1/history',
+              error: snapshot.error,
+              onRetry: () => setState(() => _future = _load()),
+            );
+          }
+          final page = snapshot.data!;
+          if (page.items.isEmpty) {
+            return WorkspaceMessage(
+              icon: Icons.history,
+              title: context.tr(
+                _search.text.isEmpty &&
+                        _status == null &&
+                        _quiz.text.isEmpty &&
+                        _tag.text.isEmpty &&
+                        _startedFrom == null &&
+                        _startedTo == null
+                    ? 'workspaceNoAttempts'
+                    : 'workspaceNoMatches',
+              ),
+              body: context.tr('workspaceNoAttemptsBody'),
+              actions: [
+                OutlinedButton(
+                  onPressed: () => NavigationService.go('/v1/catalog'),
+                  child: Text(context.tr('workspaceBrowseQuizzes')),
+                ),
+              ],
+            );
+          }
+          return Column(
+            children: [
+              LayoutBuilder(
+                builder: (context, bounds) {
+                  if (bounds.maxWidth < 900) {
+                    return Column(
+                      children: [
+                        for (final item in page.items)
+                          Card(
+                            margin: const EdgeInsets.only(bottom: 12),
+                            child: _HistoryRow(item: item),
+                          ),
+                      ],
+                    );
+                  }
+                  return Card(
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: DataTable(
+                          dataRowMinHeight: 72,
+                          dataRowMaxHeight: double.infinity,
+                          columns: [
+                            DataColumn(label: Text(context.tr('quizTitle'))),
+                            DataColumn(label: Text(context.tr('historyFrom'))),
+                            DataColumn(
+                              label: Text(context.tr('createdHistoryStatus')),
+                            ),
+                            DataColumn(label: Text(context.tr('score'))),
+                            const DataColumn(label: Text('')),
+                          ],
+                          rows: [
+                            for (final item in page.items)
+                              DataRow(
+                                cells: [
+                                  DataCell(
+                                    SizedBox(
+                                      width: 240,
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            item.quizTitle,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                          if (item.attemptSequence != null)
+                                            Text(
+                                              context.trParams(
+                                                'attemptSequenceNumber',
+                                                {
+                                                  'sequence': _localizedCount(
+                                                    context,
+                                                    item.attemptSequence!,
+                                                  ),
+                                                },
+                                              ),
+                                            ),
+                                          if (item.previousAttemptScorePct !=
+                                              null)
+                                            Text(
+                                              context.trParams(
+                                                'attemptPreviousScore',
+                                                {
+                                                  'score': _localizedDecimal(
+                                                    context,
+                                                    item.previousAttemptScorePct!,
+                                                  ),
+                                                },
+                                              ),
+                                            ),
+                                          if (item.scoreChangePercentagePoints !=
+                                              null)
+                                            Text(
+                                              context.trParams(
+                                                'attemptScoreChangePoints',
+                                                {
+                                                  'change': _localizedDecimal(
+                                                    context,
+                                                    item.scoreChangePercentagePoints!,
+                                                  ),
+                                                },
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                  DataCell(
+                                    Text(
+                                      workspaceDate(
+                                        context,
+                                        DateTime.fromMillisecondsSinceEpoch(
+                                          item.startedAt * 1000,
+                                          isUtc: true,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  DataCell(
+                                    Text(
+                                      context.tr(
+                                        item.status == 'completed'
+                                            ? 'attemptCompleted'
+                                            : item.status == 'in_progress'
+                                            ? 'attemptInProgress'
+                                            : item.status == 'abandoned'
+                                            ? 'workspaceAttemptAbandoned'
+                                            : 'unavailable',
+                                      ),
+                                    ),
+                                  ),
+                                  DataCell(
+                                    Text(
+                                      item.scorePct == null
+                                          ? context.tr('unavailable')
+                                          : '${_localizedDecimal(context, item.scorePct!)}%',
+                                    ),
+                                  ),
+                                  DataCell(_AttemptAction(item: item)),
+                                ],
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+              WorkspacePagination(
+                offset: page.offset,
+                count: page.items.length,
+                total: page.total,
+                onPrevious: _offset == 0 ? null : () => _move(-1),
+                onNext: page.offset + page.items.length >= page.total
+                    ? null
+                    : () => _move(1),
+              ),
+            ],
+          );
+        },
+      ),
+    ],
   );
 }
 
@@ -321,23 +479,80 @@ class _HistoryDateFilter extends StatelessWidget {
   }
 }
 
+class _AttemptAction extends StatelessWidget {
+  const _AttemptAction({required this.item});
+  final AttemptHistoryItem item;
+  @override
+  Widget build(BuildContext context) =>
+      item.status == 'completed' || item.status == 'in_progress'
+      ? TextButton(
+          onPressed: () => NavigationService.go(
+            '/v1/attempts/${Uri.encodeComponent(item.id)}${item.status == 'completed' ? '/results' : ''}',
+          ),
+          child: Text(
+            context.tr(
+              item.status == 'completed'
+                  ? 'workspaceReviewResults'
+                  : 'workspaceResumeAttempt',
+            ),
+          ),
+        )
+      : const SizedBox.shrink();
+}
+
 class _HistoryRow extends StatelessWidget {
   const _HistoryRow({required this.item});
   final AttemptHistoryItem item;
   @override
-  Widget build(BuildContext context) => ListTile(
-    title: Text(item.quizTitle),
-    subtitle: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(16),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          '${DateTime.fromMillisecondsSinceEpoch(item.startedAt * 1000).toLocal()} · ${_localizedStatus(context, item.status)}',
+          item.quizTitle,
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 16,
+          runSpacing: 6,
+          children: [
+            Text(
+              workspaceDate(
+                context,
+                DateTime.fromMillisecondsSinceEpoch(
+                  item.startedAt * 1000,
+                  isUtc: true,
+                ),
+              ),
+            ),
+            Text(
+              context.tr(
+                item.status == 'completed'
+                    ? 'attemptCompleted'
+                    : item.status == 'in_progress'
+                    ? 'attemptInProgress'
+                    : 'unavailable',
+              ),
+            ),
+            Text(
+              item.scorePct == null
+                  ? context.tr('unavailable')
+                  : '${_localizedDecimal(context, item.scorePct!)}%',
+            ),
+          ],
         ),
         if (item.attemptSequence != null)
-          Text(
-            context.trParams('attemptSequenceNumber', {
-              'sequence': _localizedCount(context, item.attemptSequence!),
-            }),
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              context.trParams('attemptSequenceNumber', {
+                'sequence': _localizedCount(context, item.attemptSequence!),
+              }),
+            ),
           ),
         if (item.previousAttemptScorePct != null)
           Text(
@@ -357,26 +572,13 @@ class _HistoryRow extends StatelessWidget {
               ),
             }),
           ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: _AttemptAction(item: item),
+        ),
       ],
     ),
-    trailing: Text(
-      item.scorePct == null
-          ? context.tr('unavailable')
-          : '${_localizedDecimal(context, item.scorePct!)}%',
-    ),
-    onTap: item.status == 'completed'
-        ? () => Navigator.of(
-            context,
-          ).pushNamed('/v1/attempts/${Uri.encodeComponent(item.id)}/results')
-        : null,
   );
-
-  String _localizedStatus(BuildContext context, String status) =>
-      switch (status) {
-        'completed' => context.tr('attemptCompleted'),
-        'in_progress' => context.tr('attemptInProgress'),
-        _ => status,
-      };
 }
 
 class AttemptResultsScreen extends StatefulWidget {
@@ -400,7 +602,9 @@ class _AttemptResultsScreenState extends State<AttemptResultsScreen> {
       (widget.api ?? AttemptReviewApiService()).getResults(widget.attemptId);
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AttachmentAppBar(title: context.tr('resultsReview')),
+    appBar: WorkspaceShellScope.contains(context)
+        ? null
+        : AttachmentAppBar(title: context.tr('resultsReview')),
     endDrawer: const AttachmentSideMenu(),
     body: FutureBuilder<AttemptResults>(
       future: _future,
@@ -627,107 +831,257 @@ class _ResultStats extends StatelessWidget {
 }
 
 class AttemptDashboardScreen extends StatefulWidget {
-  const AttemptDashboardScreen({super.key});
+  const AttemptDashboardScreen({this.api, super.key});
+  final AttemptReviewApiService? api;
   @override
   State<AttemptDashboardScreen> createState() => _AttemptDashboardScreenState();
 }
 
 class _AttemptDashboardScreenState extends State<AttemptDashboardScreen> {
-  late final Future<AttemptOverview> _future = AttemptReviewApiService()
-      .getOverview();
+  late final _api = widget.api ?? AttemptReviewApiService();
+  late Future<AttemptOverview> _overview = _api.getOverview();
+  late Future<AttemptHistoryPage> _activity = _api.listAttempts(
+    const AttemptHistoryQuery(limit: 5),
+  );
+  void _reload() => setState(() {
+    _overview = _api.getOverview();
+    _activity = _api.listAttempts(const AttemptHistoryQuery(limit: 5));
+  });
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: AttachmentAppBar(
-      title: context.tr('reviewDashboard'),
-      currentTab: 'dashboard',
-    ),
-    endDrawer: const AttachmentSideMenu(),
-    body: FutureBuilder<AttemptOverview>(
-      future: _future,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        if (snapshot.hasError) {
-          return Center(child: Text(context.tr('errorGeneric')));
-        }
-        final v = snapshot.data!;
-        final provenance = v.questionProvenance;
-        return Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 900),
-            child: ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                _Metric(
-                  label: context.tr('createdQuizzes'),
-                  value: _localizedCount(context, v.createdQuizCount),
+  Widget build(BuildContext context) => WorkspacePage(
+    children: [
+      WorkspaceHeading(
+        title: context.tr('reviewDashboard'),
+        subtitle: context.tr('workspaceDashboardIntro'),
+        actions: [
+          FilledButton.icon(
+            onPressed: () => NavigationService.go('/v1/catalog'),
+            icon: const Icon(Icons.play_arrow_outlined),
+            label: Text(context.tr('workspaceBrowseQuizzes')),
+          ),
+          OutlinedButton.icon(
+            onPressed: () => NavigationService.go('/v1/studies'),
+            icon: const Icon(Icons.folder_outlined),
+            label: Text(context.tr('workspaceManageStudies')),
+          ),
+        ],
+      ),
+      Text(
+        context.tr('workspaceOverview'),
+        style: Theme.of(context).textTheme.titleLarge,
+      ),
+      const SizedBox(height: 12),
+      FutureBuilder<AttemptOverview>(
+        future: _overview,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const WorkspaceLoading();
+          }
+          if (snapshot.hasError) {
+            return WorkspaceFailure(
+              currentPath: '/v1/dashboard',
+              error: snapshot.error,
+              onRetry: _reload,
+            );
+          }
+          final v = snapshot.data!;
+          return Column(
+            children: [
+              LayoutBuilder(
+                builder: (context, bounds) {
+                  final columns = bounds.maxWidth >= 1000
+                      ? 4
+                      : bounds.maxWidth >= 540
+                      ? 2
+                      : 1;
+                  final width =
+                      (bounds.maxWidth - 12 * (columns - 1)) / columns;
+                  return Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      _summary(
+                        context,
+                        width,
+                        'completedAttempts',
+                        workspaceCount(context, v.completedAttemptCount),
+                        Icons.check_circle_outline,
+                      ),
+                      _summary(
+                        context,
+                        width,
+                        'distinctQuizzesAttempted',
+                        workspaceCount(context, v.distinctQuizzesAttempted),
+                        Icons.layers_outlined,
+                      ),
+                      _summary(
+                        context,
+                        width,
+                        'averageScore',
+                        v.allAttemptMeanScorePct == null ||
+                                v.allAttemptScoreDenominator == 0
+                            ? context.tr('noScoreSample')
+                            : '${workspaceDecimal(context, v.allAttemptMeanScorePct!)}%',
+                        Icons.insights_outlined,
+                        detail:
+                            '${context.tr('workspaceBasedOn')} ${workspaceCount(context, v.allAttemptScoreDenominator)} ${context.tr('workspaceAttempts')}',
+                      ),
+                      _summary(
+                        context,
+                        width,
+                        'createdQuizzes',
+                        workspaceCount(context, v.createdQuizCount),
+                        Icons.edit_note,
+                      ),
+                    ],
+                  );
+                },
+              ),
+              const SizedBox(height: 16),
+              Card(
+                child: ExpansionTile(
+                  title: Text(context.tr('workspaceProgressDetails')),
+                  childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                  children: [
+                    ListTile(
+                      title: Text(context.tr('latestQuizAverage')),
+                      subtitle: Text(
+                        '${context.tr('workspaceBasedOn')} ${workspaceCount(context, v.latestAttemptPerQuizScoreDenominator)} ${context.tr('workspaceAttempts')}',
+                      ),
+                      trailing: Text(
+                        v.latestAttemptPerQuizMeanScorePct == null ||
+                                v.latestAttemptPerQuizScoreDenominator == 0
+                            ? context.tr('unavailable')
+                            : '${workspaceDecimal(context, v.latestAttemptPerQuizMeanScorePct!)}%',
+                      ),
+                    ),
+                    ListTile(
+                      title: Text(context.tr('averageCompletionTime')),
+                      subtitle: Text(
+                        '${context.tr('workspaceBasedOn')} ${workspaceCount(context, v.completionTimeDenominator)} ${context.tr('workspaceAttempts')}',
+                      ),
+                      trailing: Text(
+                        v.averageCompletionTimeSeconds == null ||
+                                v.completionTimeDenominator == 0
+                            ? context.tr('unavailable')
+                            : '${workspaceDecimal(context, v.averageCompletionTimeSeconds!)} s',
+                      ),
+                    ),
+                    const Divider(),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        context.tr('questionProvenance'),
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    for (final key in [
+                      'generated_from_current_selected_sources',
+                      'reused_public_question_version',
+                      'unclassified',
+                      'combined',
+                    ])
+                      _ProvenanceRow(
+                        name: key,
+                        values:
+                            (v.questionProvenance[key] as Map?)
+                                ?.cast<String, dynamic>() ??
+                            const {},
+                      ),
+                  ],
                 ),
-                _Metric(
-                  label: context.tr('completedAttempts'),
-                  value: _localizedCount(context, v.completedAttemptCount),
-                ),
-                _Metric(
-                  label: context.tr('distinctQuizzesAttempted'),
-                  value: _localizedCount(context, v.distinctQuizzesAttempted),
-                ),
-                _Metric(
-                  label: context.tr('averageScore'),
-                  value: _mean(
-                    v.allAttemptMeanScorePct,
-                    v.allAttemptScoreDenominator,
-                    context,
-                  ),
-                ),
-                _Metric(
-                  label: context.tr('latestQuizAverage'),
-                  value: _mean(
-                    v.latestAttemptPerQuizMeanScorePct,
-                    v.latestAttemptPerQuizScoreDenominator,
-                    context,
-                  ),
-                ),
-                _Metric(
-                  label: context.tr('averageCompletionTime'),
-                  value:
-                      v.completionTimeDenominator == 0 ||
-                          v.averageCompletionTimeSeconds == null
-                      ? context.tr('unavailable')
-                      : '${_localizedDecimal(context, v.averageCompletionTimeSeconds!)} s · n=${_localizedCount(context, v.completionTimeDenominator)}',
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  context.tr('questionProvenance'),
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-                for (final key in [
-                  'generated_from_current_selected_sources',
-                  'reused_public_question_version',
-                  'unclassified',
-                  'combined',
-                ])
-                  _ProvenanceRow(
-                    name: key,
-                    values:
-                        provenance[key] as Map<String, dynamic>? ?? const {},
-                  ),
-                TextButton(
-                  onPressed: () =>
-                      Navigator.of(context).pushNamed('/v1/history'),
-                  child: Text(context.tr('attemptHistory')),
-                ),
-              ],
+              ),
+            ],
+          );
+        },
+      ),
+      const SizedBox(height: 28),
+      Row(
+        children: [
+          Expanded(
+            child: Text(
+              context.tr('workspaceActivity'),
+              style: Theme.of(context).textTheme.titleLarge,
             ),
           ),
-        );
-      },
+          TextButton(
+            onPressed: () => NavigationService.go('/v1/history'),
+            child: Text(context.tr('attemptHistory')),
+          ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      FutureBuilder<AttemptHistoryPage>(
+        future: _activity,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const WorkspaceLoading();
+          }
+          if (snapshot.hasError) {
+            return WorkspaceFailure(
+              currentPath: '/v1/dashboard',
+              error: snapshot.error,
+              onRetry: _reload,
+            );
+          }
+          if (snapshot.data!.items.isEmpty) {
+            return WorkspaceMessage(
+              title: context.tr('workspaceNoActivity'),
+              body: context.tr('workspaceNoAttemptsBody'),
+              icon: Icons.play_circle_outline,
+            );
+          }
+          return Column(
+            children: [
+              for (final item in snapshot.data!.items)
+                Card(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  child: _HistoryRow(item: item),
+                ),
+            ],
+          );
+        },
+      ),
+    ],
+  );
+  Widget _summary(
+    BuildContext context,
+    double width,
+    String label,
+    String value,
+    IconData icon, {
+    String? detail,
+  }) => SizedBox(
+    width: width,
+    child: Card(
+      margin: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, color: Theme.of(context).colorScheme.primary),
+            const SizedBox(height: 16),
+            Text(
+              context.tr(label),
+              style: Theme.of(context).textTheme.bodyMedium,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              value,
+              style: Theme.of(
+                context,
+              ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+            ),
+            if (detail != null) ...[
+              const SizedBox(height: 8),
+              Text(detail, style: Theme.of(context).textTheme.bodySmall),
+            ],
+          ],
+        ),
+      ),
     ),
   );
-
-  String _mean(double? value, int denominator, BuildContext context) =>
-      denominator == 0 || value == null
-      ? context.tr('noScoreSample')
-      : '${_localizedDecimal(context, value)}% · n=${_localizedCount(context, denominator)}';
 }
 
 class _Metric extends StatelessWidget {
@@ -833,12 +1187,16 @@ class _QuizStatisticsScreenState extends State<_QuizStatisticsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AttachmentAppBar(
-      currentTab: 'statistics',
-      title: context.tr(
-        widget.ownerOnly ? 'ownedQuizStatisticsTitle' : 'scoreDistribution',
-      ),
-    ),
+    appBar: WorkspaceShellScope.contains(context)
+        ? null
+        : AttachmentAppBar(
+            currentTab: 'statistics',
+            title: context.tr(
+              widget.ownerOnly
+                  ? 'ownedQuizStatisticsTitle'
+                  : 'scoreDistribution',
+            ),
+          ),
     endDrawer: const AttachmentSideMenu(currentTab: 'statistics'),
     body: FutureBuilder<PublicQuizStatistics>(
       future: _future,
