@@ -100,6 +100,40 @@ class ReportVisualSelection {
     );
   }
 
+  static bool fitsSnapshot(
+    reports.DatasetPage page,
+    reports.VisualTemplate template,
+    reports.CardVisualBinding binding,
+  ) {
+    final displayed = project(page, template, binding);
+    final requested = template.visual == 'auto'
+        ? reports.VisualChooser.auto(displayed)
+        : reports.VisualChooser.visualFromName(template.visual);
+    final dimensions = <String>[], measures = <String>[];
+    for (final slot in template.slots) {
+      (slot.role == 'measure' || slot.role == 'value' ? measures : dimensions)
+          .addAll(binding.mapping[slot.slotName] ?? const []);
+    }
+    final resolved = reports.VisualChooser.resolve(
+      displayed,
+      reports.Slot(
+        page.descriptor.datasetId,
+        visual: requested,
+        dimensions: dimensions,
+        measures: measures,
+      ),
+    );
+    if (resolved != requested) return false;
+    if (requested == reports.Visual.kpi) {
+      return page.rows.length == 1 && displayed.descriptor.fields.length <= 6;
+    }
+    if (requested == reports.Visual.hbar) return page.rows.length <= 20;
+    if (requested == reports.Visual.bar || requested == reports.Visual.line) {
+      return page.rows.length <= 80;
+    }
+    return true;
+  }
+
   static bool validOptions(
     reports.VisualTemplate template,
     reports.CardVisualBinding binding,

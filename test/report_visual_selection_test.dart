@@ -159,6 +159,49 @@ void main() {
       expect(projected.rows, same(original.rows));
     },
   );
+  test('fixed image rejects omitted KPI rows and scrolling bar points', () {
+    const kpi = VisualTemplate(
+      templateId: 'kpi',
+      version: 1,
+      kind: 'chart',
+      visual: 'kpi',
+      title: 'KPI',
+      slots: [
+        TemplateSlot(
+          slotName: 'value',
+          role: 'value',
+          acceptedTypes: ['integer'],
+        ),
+      ],
+    );
+    final kpiBinding = ReportVisualSelection.initial(kpi, descriptor);
+    DatasetPage rows(int count) => DatasetPage(
+      descriptor: descriptor,
+      rows: [
+        for (var i = 0; i < count; i++) {'category': '$i', 'value': i},
+      ],
+      offset: 0,
+      limit: count,
+      totalRows: count,
+    );
+    expect(
+      ReportVisualSelection.fitsSnapshot(rows(1), kpi, kpiBinding),
+      isTrue,
+    );
+    expect(
+      ReportVisualSelection.fitsSnapshot(rows(2), kpi, kpiBinding),
+      isFalse,
+    );
+    final barBinding = ReportVisualSelection.initial(template, descriptor);
+    expect(
+      ReportVisualSelection.fitsSnapshot(rows(20), template, barBinding),
+      isTrue,
+    );
+    expect(
+      ReportVisualSelection.fitsSnapshot(rows(81), template, barBinding),
+      isFalse,
+    );
+  });
   test('bad typed option cannot reach save', () {
     const binding = CardVisualBinding(
       template: 'bar',
