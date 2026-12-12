@@ -51,17 +51,20 @@ class App extends StatefulWidget {
 
 class _AppState extends State<App> {
   final preferences = AppPreferences();
+  final titleObserver = _VisibleTitleObserver();
   SessionService get session =>
       widget.sessionService ?? SessionService.instance;
   @override
   void initState() {
     super.initState();
     preferences.load();
+    preferences.addListener(titleObserver.refresh);
     if (kIsWeb) SystemNavigator.selectMultiEntryHistory();
   }
 
   @override
   void dispose() {
+    preferences.removeListener(titleObserver.refresh);
     preferences.dispose();
     super.dispose();
   }
@@ -131,15 +134,19 @@ class _AppState extends State<App> {
         );
         break;
       case CertificationsScreen.learn:
-        content = LearnScreen(topicId: route.id!);
+        content = kIsWeb
+            ? LearnScreen(topicId: route.id!)
+            : _BrowserDestination(path: path);
         break;
       case CertificationsScreen.plans:
-        content = _PublicWorkspace(
-          titleKey: 'plans',
-          path: path,
-          session: session,
-          child: const OnPlansScreen(),
-        );
+        content = kIsWeb
+            ? _PublicWorkspace(
+                titleKey: 'plans',
+                path: path,
+                session: session,
+                child: const OnPlansScreen(),
+              )
+            : const _BrowserDestination(path: '/plans');
         break;
       case CertificationsScreen.catalog:
         title = 'workspaceCatalog';
@@ -180,7 +187,7 @@ class _AppState extends State<App> {
         );
         break;
       case CertificationsScreen.dashboard:
-        title = 'reviewDashboard';
+        title = 'workspaceOverview';
         content = const AttemptDashboardScreen();
         break;
       case CertificationsScreen.studies:
@@ -320,4 +327,78 @@ class _PublicWorkspaceState extends State<_PublicWorkspace> {
       );
     },
   );
+}
+
+/// The visible named page owns document.title, including browser back/forward.
+class _VisibleTitleObserver extends NavigatorObserver {
+  String path = '/';
+  @override
+  void didChangeTop(Route<dynamic> topRoute, Route<dynamic>? previousTopRoute) {
+    path = topRoute.settings.name ?? path;
+    refresh();
+  }
+
+  void refresh() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final context = NavigationService.navigatorKey.currentContext;
+      if (context == null) return;
+      final route = CertificationsRoute.parse(Uri.parse(path));
+      final key = switch (route.screen) {
+        CertificationsScreen.dashboard => 'workspaceOverview',
+        CertificationsScreen.studies => 'myStudiesTitle',
+        CertificationsScreen.history => 'attemptHistory',
+        CertificationsScreen.certificates => 'certificates',
+        CertificationsScreen.certificate => 'certificateVerification',
+        CertificationsScreen.generation => 'workspaceGenerating',
+        CertificationsScreen.attempt => 'attemptTitle',
+        CertificationsScreen.attemptResults => 'workspaceReviewResults',
+        CertificationsScreen.studyNew => 'newStudy',
+        CertificationsScreen.studyDetail => 'workspaceStudyWorkspace',
+        CertificationsScreen.studyQuestions => 'workspaceReviewQuestions',
+        CertificationsScreen.catalog => 'workspaceCatalog',
+        CertificationsScreen.quizDetail => 'workspaceOpenQuiz',
+        CertificationsScreen.ownedQuizStatistics ||
+        CertificationsScreen.publicQuizStatistics => 'workspaceQuizStatistics',
+        CertificationsScreen.plans => 'plans',
+        CertificationsScreen.syncAuth => 'loading',
+        _ => 'appName',
+      };
+      final section = context.tr(key);
+      SystemChrome.setApplicationSwitcherDescription(
+        ApplicationSwitcherDescription(
+          label: key == 'appName'
+              ? context.tr('appName')
+              : '$section · ${context.tr('appName')}',
+          primaryColor: Theme.of(context).colorScheme.surface.toARGB32(),
+        ),
+      );
+    });
+  }
+}
+
+class _BrowserDestination extends StatefulWidget {
+  const _BrowserDestination({required this.path});
+  final String path;
+  @override
+  State<_BrowserDestination> createState() => _BrowserDestinationState();
+}
+
+class _BrowserDestinationState extends State<_BrowserDestination> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      redirectToUrl(
+        Uri.parse(
+          'https://certifications.asodya.com',
+        ).resolve(widget.path).toString(),
+      );
+      NavigationService.go('/v1/dashboard', replace: true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      const Scaffold(body: Center(child: CircularProgressIndicator()));
 }

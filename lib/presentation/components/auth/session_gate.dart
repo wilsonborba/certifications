@@ -6,6 +6,7 @@ import 'package:certifications/domain/services/session_service.dart';
 import 'package:certifications/domain/services/native_auth_service.dart';
 import 'package:certifications/presentation/components/auth/login_redirect.dart';
 import 'package:certifications/presentation/widgets/auth/native_login_screen.dart';
+import 'package:certifications/presentation/components/workspace/authenticated_shell.dart';
 
 class SessionGate extends StatefulWidget {
   const SessionGate({
@@ -46,7 +47,15 @@ class _SessionGateState extends State<SessionGate> {
           );
         }
         if (session.status == SessionStatus.authenticated) {
-          return widget.authenticatedChild ?? CanonicalEntry(path: destination);
+          return KeyedSubtree(
+            key: ValueKey(session.revision),
+            child: WorkspaceSessionScope(
+              session: session,
+              child:
+                  widget.authenticatedChild ??
+                  CanonicalEntry(path: destination),
+            ),
+          );
         }
         if (session.status == SessionStatus.anonymous &&
             !kIsWeb &&
@@ -86,7 +95,12 @@ class _SessionGateState extends State<SessionGate> {
                       const SizedBox(height: 20),
                       FilledButton(
                         onPressed: unavailable
-                            ? () => setState(() => _check = session.refresh())
+                            ? () {
+                                final next = session.refresh();
+                                setState(() {
+                                  _check = next;
+                                });
+                              }
                             : () async => redirectToUrl(
                                 await urlRedirectionToAuth(
                                   returnTo: destination,
