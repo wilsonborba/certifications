@@ -211,6 +211,55 @@ Widget _app({required Widget home}) => MaterialApp(
 );
 
 void main() {
+  testWidgets(
+    'primary workspace shows only the selected question with accessible navigation',
+    (tester) async {
+      final service = _FakeQuestionAuthoringService();
+      service.questions = [
+        _question(),
+        AuthoringQuestion.fromJson({
+          'id': 'q2',
+          'version_id': 'qv2',
+          'version_num': 1,
+          'language': 'en',
+          'origin': 'supplied_by_creator',
+          'prompt': 'Second question',
+          'alternatives': [
+            {'id': 'a', 'text': 'A'},
+            {'id': 'b', 'text': 'B'},
+          ],
+          'correct_id': 'b',
+          'explanation': 'Second explanation',
+          'citation_ref': '',
+          'visuals': [],
+        }),
+      ];
+      await tester.pumpWidget(
+        _app(
+          home: QuestionAuthoringScreen(
+            studyId: 'study1',
+            studyTitle: 'Two questions',
+            onPublished: () {},
+            authoringService: service,
+            publicQuestionService: _FakePublicQuestionService(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('The first option is correct.'), findsOneWidget);
+      expect(find.text('Second explanation'), findsNothing);
+      expect(find.byKey(const Key('authoring-tools')), findsOneWidget);
+      expect(find.byKey(const Key('authoring-discovery')), findsOneWidget);
+      await tester.ensureVisible(
+        find.byKey(const Key('authoring-next-question')),
+      );
+      await tester.tap(find.byKey(const Key('authoring-next-question')));
+      await tester.pumpAndSettle();
+      expect(find.text('Second explanation'), findsOneWidget);
+      expect(find.text('The first option is correct.'), findsNothing);
+    },
+  );
+
   testWidgets('review shows correct choice and explanation before publish', (
     tester,
   ) async {
@@ -334,6 +383,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('authoring-tools')));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Import CSV'));
     await tester.pumpAndSettle();
     final csvField = find.byWidgetPredicate(
@@ -382,8 +433,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('authoring-discovery')));
+    await tester.pumpAndSettle();
     final searchIcon = find.byIcon(Icons.search);
-    await tester.drag(find.byType(ListView).first, const Offset(0, -500));
+    await tester.ensureVisible(searchIcon);
     await tester.pumpAndSettle();
     expect(tester.getRect(searchIcon).bottom, lessThanOrEqualTo(600));
     await tester.tap(searchIcon);
@@ -409,6 +462,8 @@ void main() {
         ),
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('authoring-tools')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Import CSV'));
     await tester.pumpAndSettle();

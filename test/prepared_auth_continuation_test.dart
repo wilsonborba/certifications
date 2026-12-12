@@ -14,7 +14,7 @@ void main() {
     expect(route.routeTemplate, '/v1/studies/:study_id');
     expect(
       CertificationsRoute.parse(Uri.parse('/studies/invalid%2Fstudy')).screen,
-      CertificationsScreen.landing,
+      CertificationsScreen.notFound,
     );
   });
 

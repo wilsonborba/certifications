@@ -29,6 +29,11 @@ const certificationsScreens = <TrailScreen>[
     label: 'Personal dashboard',
   ),
   TrailScreen(name: 'studies', route: '/v1/studies', label: 'My studies'),
+  TrailScreen(
+    name: 'certificates',
+    route: '/v1/certificates',
+    label: 'Certificates',
+  ),
   TrailScreen(name: 'study_new', route: '/v1/studies/new', label: 'New study'),
   TrailScreen(
     name: 'study_detail',

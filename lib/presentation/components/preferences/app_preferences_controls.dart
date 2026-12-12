@@ -11,6 +11,7 @@ class AppPreferencesButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final preferences = AppPreferencesScope.maybeOf(context);
     return IconButton(
       tooltip: context.tr('appearanceAndLanguage'),
       icon: Icon(Icons.tune_rounded, color: scheme.onSurface),
@@ -18,7 +19,12 @@ class AppPreferencesButton extends StatelessWidget {
         context: context,
         showDragHandle: true,
         backgroundColor: scheme.surface,
-        builder: (_) => const _PreferencesSheet(),
+        builder: (_) => preferences == null
+            ? const _PreferencesSheet()
+            : AppPreferencesScope(
+                preferences: preferences,
+                child: const _PreferencesSheet(),
+              ),
       ),
     );
   }
