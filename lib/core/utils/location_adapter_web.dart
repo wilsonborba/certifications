@@ -1,8 +1,8 @@
-import 'dart:html' as html;
+import 'package:web/web.dart' as web;
 
 String getLocationHref() {
   try {
-    return html.window.location.href;
+    return web.window.location.href;
   } catch (_) {
     return Uri.base.toString();
   }
@@ -11,7 +11,7 @@ String getLocationHref() {
 void redirectLocation(String url) {
   // will open in another tab
   try {
-    html.window.open(url, '_blank');
+    web.window.open(url, '_blank');
   } catch (_) {}
 }
 
@@ -19,7 +19,7 @@ void replaceLocation(String url, {bool removeSlash = false}) {
   try {
     final finalUrl = removeSlash ? _stripTrailingSlash(url) : url;
     // Use replace OR assign; but don't pushState afterwards.
-    html.window.location.replace(finalUrl);
+    web.window.location.replace(finalUrl);
   } catch (_) {}
 }
 
@@ -35,13 +35,16 @@ String _stripTrailingSlash(String url) {
 
 void updatePathWeb(String path) {
   try {
-    final currentHref = html.window.location.href;
+    final currentHref = web.window.location.href;
     final newUrl = Uri.parse(currentHref).replace(path: path).toString();
-    html.window.history.pushState(null, '', newUrl);
+    web.window.history.pushState(null, '', newUrl);
   } catch (_) {}
 }
 
-
 void replaceBrowserPath(String path) {
-  html.window.history.replaceState(null, '', '${html.window.location.origin}$path');
+  web.window.history.replaceState(
+    null,
+    '',
+    '${web.window.location.origin}$path',
+  );
 }
