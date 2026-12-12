@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [2.1.4] - 2026-12-12
 
+### Navigation
+
+- Dismiss the Android avatar flyout before its navigation drawer on system or predictive Back, without leaving the current page.
+
 ### Linux
 
 - Check and install verified Linux updates from the account avatar, with actual byte progress and English, Portuguese and Thai status messages.
