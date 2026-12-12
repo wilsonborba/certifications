@@ -169,9 +169,11 @@ class WorkspaceAccountMenu extends StatefulWidget {
     this.iconOnly = false,
     this.includePreferences = true,
     this.onLogout,
+    this.showDashboard = false,
+    this.onDashboard,
   });
-  final bool iconOnly, includePreferences;
-  final VoidCallback? onLogout;
+  final bool iconOnly, includePreferences, showDashboard;
+  final VoidCallback? onLogout, onDashboard;
   @override
   State<WorkspaceAccountMenu> createState() => _WorkspaceAccountMenuState();
 }
@@ -244,8 +246,16 @@ class _WorkspaceAccountMenuState extends State<WorkspaceAccountMenu> {
                 key: const ValueKey('account-email'),
               ),
             ),
+            if (widget.showDashboard)
+              MenuItemButton(
+                focusNode: _first,
+                onPressed:
+                    widget.onDashboard ??
+                    () => NavigationService.go('/v1/dashboard'),
+                child: Text(context.tr('workspaceDashboardNav')),
+              ),
             MenuItemButton(
-              focusNode: _first,
+              focusNode: widget.showDashboard ? null : _first,
               onPressed: () {
                 if (kIsWeb) {
                   NavigationService.go('/plans');
@@ -346,6 +356,7 @@ class WorkspaceAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     return AppBar(
+      centerTitle: false,
       automaticallyImplyLeading: false,
       leading: backPath == null
           ? null
@@ -361,6 +372,7 @@ class WorkspaceAppBar extends StatelessWidget implements PreferredSizeWidget {
               },
             ),
       title: InkWell(
+        key: const ValueKey('workspace-brand'),
         onTap: () => NavigationService.go('/v1/dashboard'),
         child: Row(
           mainAxisSize: MainAxisSize.min,
