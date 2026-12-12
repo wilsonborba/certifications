@@ -9,6 +9,8 @@ class AppLocalizations {
   static const supportedLocales = [Locale('en'), Locale('pt'), Locale('th')];
   static const _copy = {
     'en': {
+      "workspaceStudyWorkspace": "Study workspace",
+
       "certificateEligibilityNotice":
           "The server checks quiz eligibility before a certificate can be issued.",
       "certificatePrivateQuiz":
@@ -771,6 +773,8 @@ class AppLocalizations {
       'ticketReplyHint': 'Write a reply…',
     },
     'pt': {
+      "workspaceStudyWorkspace": "Espaço de estudo",
+
       "certificateEligibilityNotice":
           "O servidor verifica os requisitos do questionário antes de emitir um certificado.",
       "certificatePrivateQuiz":
@@ -1547,6 +1551,8 @@ class AppLocalizations {
       'ticketReplyHint': 'Escreva uma resposta…',
     },
     'th': {
+      "workspaceStudyWorkspace": "พื้นที่การเรียน",
+
       "certificateEligibilityNotice":
           "ระบบจะตรวจสอบสิทธิ์ของแบบทดสอบก่อนออกใบรับรอง",
       "certificatePrivateQuiz": "ไม่สามารถออกใบรับรองสำหรับแบบทดสอบส่วนตัวได้",

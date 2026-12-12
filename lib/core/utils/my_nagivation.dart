@@ -26,7 +26,7 @@ Future<void> clearSessionArtifacts() async {
 
 Future<void> defaultLogout() async {
   await clearSessionArtifacts();
-  NavigationService.go('/', replace: true);
+  NavigationService.reset('/');
 }
 
 void redirectToUrl(
@@ -63,6 +63,10 @@ class MyRedirectingWidget extends StatelessWidget {
 class NavigationService {
   static final GlobalKey<NavigatorState> navigatorKey =
       GlobalKey<NavigatorState>();
+
+  static void reset(String path) {
+    navigatorKey.currentState?.pushNamedAndRemoveUntil(path, (_) => false);
+  }
 
   static void requireSignIn(String path) {
     SessionService.instance.clear();

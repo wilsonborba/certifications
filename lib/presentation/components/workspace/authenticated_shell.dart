@@ -4,7 +4,21 @@ import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/core/utils/app_preferences.dart';
 import 'package:certifications/core/utils/my_nagivation.dart';
 import 'package:certifications/domain/services/session_service.dart';
+import 'package:certifications/core/settings.dart';
 import 'package:certifications/presentation/components/preferences/app_preferences_controls.dart';
+
+class WorkspaceSessionScope extends InheritedNotifier<SessionService> {
+  const WorkspaceSessionScope({
+    super.key,
+    required SessionService session,
+    required super.child,
+  }) : super(notifier: session);
+  static SessionService of(BuildContext context) =>
+      context
+          .dependOnInheritedWidgetOfExactType<WorkspaceSessionScope>()
+          ?.notifier ??
+      SessionService.instance;
+}
 
 class WorkspaceShellScope extends InheritedWidget {
   const WorkspaceShellScope({super.key, required super.child});
@@ -31,7 +45,7 @@ class AuthenticatedShell extends StatelessWidget {
   final String? backPath;
 
   static const destinations = <(String, String, IconData)>[
-    ('/v1/dashboard', 'reviewDashboard', Icons.dashboard_outlined),
+    ('/v1/dashboard', 'workspaceOverview', Icons.dashboard_outlined),
     ('/v1/studies', 'myStudiesTitle', Icons.folder_outlined),
     ('/v1/history', 'attemptHistory', Icons.history),
     ('/v1/certificates', 'certificates', Icons.workspace_premium_outlined),
@@ -129,19 +143,30 @@ class WorkspaceAccountMenu extends StatelessWidget {
   const WorkspaceAccountMenu({super.key});
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: SessionService.instance,
+    listenable: WorkspaceSessionScope.of(context),
     builder: (context, _) => PopupMenuButton<String>(
       tooltip: context.tr('workspaceAccount'),
       icon: const Icon(Icons.account_circle_outlined),
       onSelected: (value) {
         if (value == 'logout') defaultLogout();
-        if (value == 'plans') NavigationService.go('/plans');
+        if (value == 'plans') {
+          if (kIsWeb) {
+            NavigationService.go('/plans');
+          } else {
+            redirectToUrl(
+              Uri.parse(
+                app_settings.currentAppUrl,
+              ).resolve('/plans').toString(),
+            );
+          }
+        }
       },
       itemBuilder: (context) => [
         PopupMenuItem(
           enabled: false,
           child: Text(
-            SessionService.instance.email ?? context.tr('unavailable'),
+            WorkspaceSessionScope.of(context).email ??
+                context.tr('unavailable'),
           ),
         ),
         PopupMenuItem(value: 'plans', child: Text(context.tr('plans'))),
@@ -190,10 +215,12 @@ class WorkspaceAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.actions = const [],
     this.showMenu = true,
     this.expandedActions = true,
+    this.sectionTitle,
   });
   final String? backPath;
   final List<Widget> actions;
   final bool showMenu, expandedActions;
+  final String? sectionTitle;
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
   @override
@@ -239,11 +266,30 @@ class WorkspaceAppBar extends StatelessWidget implements PreferredSizeWidget {
             ),
             const SizedBox(width: 10),
             Flexible(
-              child: Text(
-                context.tr('appName'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+              child: sectionTitle == null || sectionTitle!.isEmpty
+                  ? Text(
+                      context.tr('appName'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    )
+                  : Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          context.tr('appName'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.labelSmall,
+                        ),
+                        Text(
+                          sectionTitle!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                      ],
+                    ),
             ),
           ],
         ),
