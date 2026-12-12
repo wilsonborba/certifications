@@ -139,6 +139,7 @@ class AppLocalizations {
       'about': 'About',
       'logIn': 'Log in',
       'signUp': 'Sign up',
+      'publicHeaderSignUp': 'Sign up',
       'close': 'Close',
       'certificates': 'Certificates',
       'certificateVerification': 'Certificate verification',
@@ -248,7 +249,14 @@ class AppLocalizations {
       'loadingAlmostReady': 'Almost ready, generating questions…',
       'inspectSources': 'Inspect sources (optional)',
       'sourceInspectionDescription':
-          'Checks available page, duration, and text metadata. It does not create a study summary; you can skip it and start.',
+          'Checks selected text/Reports character counts, PDF pages and WAV duration where available. Other measurements stay unknown. This is not an AI summary or generation. You can skip it and generate directly.',
+      'sourceInspectionCancel': 'Cancel check',
+      'sourceInspectionCancelled':
+          'Check cancelled. Your selections are kept; retry or generate when ready.',
+      'sourceInspectionTimeout':
+          'The check timed out. Your selections are kept; retry or generate when ready.',
+      'sourceInspectionPartialFailure':
+          'Some sources could not be checked. Available measurements are shown below.',
       'sourceInspectionStarting': 'Preparing sources for inspection…',
       'sourceInspectionRunning': 'Inspecting selected sources…',
       'sourceInspectionComplete': 'Inspected {count} source(s).',
@@ -277,6 +285,12 @@ class AppLocalizations {
       'generationEstimateUnavailable': 'No measured estimate is available yet',
       'generationEstimateAvailable':
           '{duration} processing time, based on {samples} completed jobs',
+      'generationUnusableOutput':
+          'Generation finished but returned unusable question data. Your study, sources and settings are still available.',
+      'generationNoQuizCreated': 'No quiz was created from this result.',
+      'generationProviderFailed':
+          'The provider could not complete generation. Your study, sources and settings are still available.',
+      'generationReturnStudy': 'Return to study',
       'generationUnknownOutcome':
           'The provider result is unknown. This job cannot be resumed safely.',
       'generationAlreadyActive':
@@ -909,6 +923,7 @@ class AppLocalizations {
       'about': 'Sobre',
       'logIn': 'Entrar',
       'signUp': 'Criar conta',
+      'publicHeaderSignUp': 'Cadastre-se',
       'close': 'Fechar',
       'certificates': 'Certificados',
       'certificateVerification': 'Verificação do certificado',
@@ -1018,7 +1033,14 @@ class AppLocalizations {
       'loadingAlmostReady': 'Quase pronto, gerando perguntas…',
       'inspectSources': 'Inspecionar fontes (opcional)',
       'sourceInspectionDescription':
-          'Verifica páginas, duração e metadados de texto disponíveis. Não cria um resumo do estudo; você pode pular e começar.',
+          'Verifica caracteres do texto/Reports selecionado, páginas de PDF e duração de WAV quando disponíveis. Outras medidas ficam desconhecidas. Não é resumo por IA nem geração. Você pode pular e gerar diretamente.',
+      'sourceInspectionCancel': 'Cancelar inspeção',
+      'sourceInspectionCancelled':
+          'Inspeção cancelada. Suas seleções foram mantidas; tente novamente ou gere quando quiser.',
+      'sourceInspectionTimeout':
+          'A inspeção excedeu o tempo limite. Suas seleções foram mantidas; tente novamente ou gere quando quiser.',
+      'sourceInspectionPartialFailure':
+          'Não foi possível inspecionar algumas fontes. As medições disponíveis aparecem abaixo.',
       'sourceInspectionStarting': 'Preparando fontes para inspeção…',
       'sourceInspectionRunning': 'Inspecionando fontes selecionadas…',
       'sourceInspectionComplete': '{count} fonte(s) inspecionada(s).',
@@ -1048,6 +1070,13 @@ class AppLocalizations {
       'generationEstimateUnavailable': 'Ainda não há uma estimativa medida',
       'generationEstimateAvailable':
           '{duration} de processamento, com base em {samples} tarefas concluídas',
+      'generationUnusableOutput':
+          'A geração terminou, mas retornou dados de questões que não podem ser usados. Seu estudo, fontes e configurações continuam disponíveis.',
+      'generationNoQuizCreated':
+          'Nenhum questionário foi criado a partir deste resultado.',
+      'generationProviderFailed':
+          'O provedor não conseguiu concluir a geração. Seu estudo, fontes e configurações continuam disponíveis.',
+      'generationReturnStudy': 'Voltar ao estudo',
       'generationUnknownOutcome':
           'O resultado do provedor é desconhecido. Esta tarefa não pode ser retomada com segurança.',
       'generationAlreadyActive':
@@ -1682,6 +1711,7 @@ class AppLocalizations {
       'about': 'เกี่ยวกับ',
       'logIn': 'เข้าสู่ระบบ',
       'signUp': 'สมัครใช้งาน',
+      'publicHeaderSignUp': 'สมัครใช้งาน',
       'close': 'ปิด',
       'certificates': 'ใบรับรอง',
       'certificateVerification': 'การตรวจสอบใบรับรอง',
@@ -1787,7 +1817,14 @@ class AppLocalizations {
       'loadingAlmostReady': 'เกือบพร้อมแล้ว กำลังสร้างคำถาม…',
       'inspectSources': 'ตรวจสอบแหล่งข้อมูล (ไม่บังคับ)',
       'sourceInspectionDescription':
-          'ตรวจสอบจำนวนหน้า ระยะเวลา และข้อมูลข้อความที่มีอยู่ การตรวจนี้ไม่สร้างสรุปการศึกษา คุณข้ามและเริ่มได้',
+          'ตรวจจำนวนอักขระข้อความ/Reports ที่เลือก หน้า PDF และระยะเวลา WAV เมื่อวัดได้ ค่าอื่นยังไม่ทราบ ไม่ใช่สรุปด้วย AI หรือการสร้างคำถาม คุณข้ามและสร้างได้ทันที',
+      'sourceInspectionCancel': 'ยกเลิกการตรวจสอบ',
+      'sourceInspectionCancelled':
+          'ยกเลิกแล้ว การเลือกยังอยู่ ลองใหม่หรือสร้างเมื่อพร้อม',
+      'sourceInspectionTimeout':
+          'การตรวจสอบหมดเวลา การเลือกยังอยู่ ลองใหม่หรือสร้างเมื่อพร้อม',
+      'sourceInspectionPartialFailure':
+          'ตรวจสอบบางแหล่งไม่ได้ แสดงค่าที่ตรวจวัดได้ด้านล่าง',
       'sourceInspectionStarting': 'กำลังเตรียมแหล่งข้อมูลเพื่อตรวจสอบ…',
       'sourceInspectionRunning': 'กำลังตรวจสอบแหล่งข้อมูลที่เลือก…',
       'sourceInspectionComplete': 'ตรวจสอบแล้ว {count} แหล่ง',
@@ -1816,6 +1853,12 @@ class AppLocalizations {
       'generationEstimateUnavailable': 'ยังไม่มีค่าประมาณจากงานที่วัดได้',
       'generationEstimateAvailable':
           'เวลาประมวลผล {duration} อ้างอิงจากงานที่เสร็จแล้ว {samples} รายการ',
+      'generationUnusableOutput':
+          'การสร้างเสร็จสิ้น แต่ข้อมูลคำถามที่ส่งกลับมาใช้งานไม่ได้ ยังมีการศึกษา แหล่งข้อมูล และการตั้งค่าของคุณอยู่',
+      'generationNoQuizCreated': 'ไม่ได้สร้างแบบทดสอบจากผลลัพธ์นี้',
+      'generationProviderFailed':
+          'ผู้ให้บริการไม่สามารถสร้างให้เสร็จได้ ยังมีการศึกษา แหล่งข้อมูล และการตั้งค่าของคุณอยู่',
+      'generationReturnStudy': 'กลับไปที่การศึกษา',
       'generationUnknownOutcome':
           'ไม่ทราบผลจากผู้ให้บริการ จึงไม่สามารถเริ่มงานนี้ต่อได้อย่างปลอดภัย',
       'generationAlreadyActive': 'มีงานสร้างสำหรับการศึกษานี้อยู่แล้ว',
