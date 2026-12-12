@@ -50,7 +50,7 @@ void deleteCookies(Iterable<String> names) {
 
 String? readCookie(String name) {
   final cookies = web.document.cookie; // e.g. "foo=bar; baz=qux"
-  if (cookies == null || cookies.isEmpty) return null;
+  if (cookies.isEmpty) return null;
 
   for (final cookie in cookies.split(';')) {
     final parts = cookie.trim().split('=');
@@ -70,9 +70,6 @@ class LocalSourceAdapter {
 
   web.Storage get _store {
     final storage = web.window.localStorage;
-    if (storage == null) {
-      throw StateError('localStorage is not available.');
-    }
     return storage;
   }
 

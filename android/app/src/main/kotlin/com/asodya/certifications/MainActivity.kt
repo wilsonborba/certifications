@@ -1,4 +1,4 @@
-package com.example.lazycopy
+package com.asodya.certifications
 
 import io.flutter.embedding.android.FlutterActivity
 

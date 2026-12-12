@@ -1,6 +1,3 @@
-import 'dart:js_interop';
-import 'dart:typed_data';
-
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/domain/models/certificate_verification.dart';
 import 'package:certifications/domain/services/certificate_verification_api_service.dart';
@@ -8,7 +5,7 @@ import 'package:certifications/presentation/components/attachment/app_bar.dart';
 import 'package:certifications/presentation/components/premium_hover_card.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
-import 'package:web/web.dart' as web;
+import 'package:certifications/dal/local/save_download.dart';
 
 /// Public, factual certificate lookup. Activity details are shown online only;
 /// downloads are server-rendered artifacts without the activity projection.
@@ -68,20 +65,12 @@ class _CertificateVerificationScreenState
       final file = format == 'pdf'
           ? await _service.downloadPdf(widget.code)
           : await _service.downloadImage(widget.code);
-      final blob = web.Blob(
-        [Uint8List.fromList(file.bytes).toJS].toJS,
-        web.BlobPropertyBag(type: file.contentType),
-      );
-      final url = web.URL.createObjectURL(blob);
       final extension = format == 'image' ? 'svg' : format;
-      final anchor = web.HTMLAnchorElement()
-        ..href = url
-        ..download =
-            'certificate-${Uri.encodeComponent(widget.code)}.$extension';
-      web.document.body?.append(anchor);
-      anchor.click();
-      anchor.remove();
-      web.URL.revokeObjectURL(url);
+      await saveDownload(
+        file.bytes,
+        'certificate-${Uri.encodeComponent(widget.code)}.$extension',
+        file.contentType,
+      );
     } catch (_) {
       if (mounted) setState(() => _downloadError = context.tr('errorGeneric'));
     } finally {
