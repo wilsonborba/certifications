@@ -10,6 +10,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Navigation
 
 - Dismiss the Android avatar flyout before its navigation drawer on system or predictive Back, without leaving the current page.
+- Center public desktop navigation and order visitor actions as Language, Theme, Sign up and Log in; signed-in visitors use Language, Theme and their account avatar, with Dashboard inside its menu.
+- Keep the authenticated workspace brand aligned to the leading edge across widths and platform themes.
+
+### Study preparation
+
+- Fit the four wizard stages naturally on desktop, with one vertical scroll for longer content and readable stage navigation on narrow screens or enlarged text.
+- Open the optional Reports source chooser on request and remove the empty local-file strip from prepared-only studies.
+- Explain optional structural source checks, distinguish upload/preparation from inspection, and provide cancellation, timeout, partial-failure and retry states while preserving selections. Generation can start without running a check.
+
+### Generation feedback
+
+- Distinguish unusable output and confirmed provider failure from an unknown generation outcome, and say when no quiz was created.
+- Offer a return to the originating study for confirmed failures while preserving authoring intent; do not automatically replay an uncertain generation request.
 
 ### Linux
 
