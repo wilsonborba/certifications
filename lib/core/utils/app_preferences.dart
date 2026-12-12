@@ -2,8 +2,10 @@ import 'package:certifications/dal/local/local_source_adapter.dart';
 import 'package:flutter/material.dart';
 
 class AppPreferences extends ChangeNotifier {
-  AppPreferences()
-    : _storage = LocalSourceAdapter(namespace: 'certifications.preferences');
+  AppPreferences({LocalSourceAdapter? storage})
+    : _storage =
+          storage ??
+          LocalSourceAdapter(namespace: 'certifications.preferences');
   final LocalSourceAdapter _storage;
   ThemeMode themeMode = ThemeMode.system;
   Locale? locale;

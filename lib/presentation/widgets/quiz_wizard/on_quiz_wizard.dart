@@ -15,6 +15,7 @@ import 'package:certifications/presentation/components/quiz/futuristic_loading.d
 import 'package:certifications/presentation/widgets/quiz_wizard/desktop_quiz_wizard.dart';
 import 'package:certifications/presentation/widgets/quiz_wizard/mobile_quiz_wizard.dart';
 import 'package:flutter/material.dart';
+import 'package:certifications/presentation/components/workspace/authenticated_shell.dart';
 import 'package:intl/intl.dart';
 
 class OnQuizWizardScreen extends StatefulWidget {
@@ -22,6 +23,7 @@ class OnQuizWizardScreen extends StatefulWidget {
     super.key,
     required this.onGenerate,
     this.studyId,
+    this.launchIntent = 'assessment',
     this.initialName,
     this.initialStep = 0,
     this.apiService,
@@ -39,6 +41,7 @@ class OnQuizWizardScreen extends StatefulWidget {
   /// navigates, so a later "Resume" lands back on the same step.
   /// When set, study creation is skipped — we upload directly to this id.
   final String? studyId;
+  final String launchIntent;
 
   /// Pre-fills the topic step, e.g. when resuming a draft study.
   final String? initialName;
@@ -98,6 +101,8 @@ class _OnQuizWizardScreenState extends State<OnQuizWizardScreen> {
         ..name = widget.initialName ?? ''
         ..currentStep = widget.initialStep.clamp(0, 3));
 
+  GenerationJob? _serverGeneration;
+  String? _existingQuizId;
   bool _generating = false;
   bool _analyzingSources = false;
   bool _analysisComplete = false;
@@ -149,6 +154,8 @@ class _OnQuizWizardScreenState extends State<OnQuizWizardScreen> {
     _studyLoadGeneration++;
     _selectionSyncGeneration++;
     _ownerStudyConfirmed = false;
+    _serverGeneration = null;
+    _existingQuizId = null;
     _createdDraftInThisSession = false;
     _activeStudyId = widget.studyId;
     _hydratedSelectionFiles.clear();
@@ -259,6 +266,8 @@ class _OnQuizWizardScreenState extends State<OnQuizWizardScreen> {
         return;
       }
       _ownerStudyConfirmed = true;
+      _serverGeneration = study.latestGeneration;
+      _existingQuizId = study.quizId.isEmpty ? null : study.quizId;
       if (wizardData.name.isEmpty && study.name.isNotEmpty) {
         wizardData.name = study.name;
       }
@@ -684,14 +693,24 @@ class _OnQuizWizardScreenState extends State<OnQuizWizardScreen> {
       final studyId = await _ensureStudyDraft();
       if (studyId == null) return;
 
+      // Server discovery wins over a local pointer on another device. No POST on resume.
+      if (_serverGeneration?.isActive == true) {
+        await _openGeneration(studyId, _serverGeneration!.id);
+        return;
+      }
       // A browser refresh or navigation back must resume the existing server
       // job instead of creating a second generation request.
       final savedJobId = await _progressStore.getGenerationJobId(studyId);
       if (savedJobId != null && savedJobId.isNotEmpty) {
         try {
-          await _generationApi.get(savedJobId);
-          await _openGeneration(studyId, savedJobId);
-          return;
+          final existing = await _generationApi.get(savedJobId);
+          if (existing.status != 'completed' ||
+              widget.launchIntent != 'authoring') {
+            await _openGeneration(studyId, savedJobId);
+            return;
+          }
+          // An explicit author request after completion appends to the owned private quiz.
+          await _progressStore.clearGenerationJobId(studyId);
         } on GenerationApiException catch (error) {
           if (error.statusCode != 404) rethrow;
           await _progressStore.clearGenerationJobId(studyId);
@@ -725,6 +744,8 @@ class _OnQuizWizardScreenState extends State<OnQuizWizardScreen> {
         StartGenerationRequest(
           language: language,
           count: wizardData.questionCount,
+          launchIntent: widget.launchIntent,
+          quizId: widget.launchIntent == 'authoring' ? _existingQuizId : null,
           idempotencyKey: idempotencyKey,
         ),
       );
@@ -757,6 +778,7 @@ class _OnQuizWizardScreenState extends State<OnQuizWizardScreen> {
 
   Future<void> _openGeneration(String studyId, String jobId) async {
     if (!mounted) return;
+    await _progressStore.saveGenerationJobId(studyId, jobId);
     await _progressStore.touch(studyId);
     if (!mounted) return;
     widget.onGenerate();
@@ -802,8 +824,12 @@ class _OnQuizWizardScreenState extends State<OnQuizWizardScreen> {
     // (create study → upload files → ingest → navigate to session) is running.
     if (_generating) {
       return Scaffold(
-        appBar: AttachmentAppBar(title: context.tr('wizardTitle')),
-        endDrawer: const AttachmentSideMenu(),
+        appBar: WorkspaceShellScope.contains(context)
+            ? null
+            : AttachmentAppBar(title: context.tr('wizardTitle')),
+        endDrawer: WorkspaceShellScope.contains(context)
+            ? null
+            : const AttachmentSideMenu(),
         body: SafeArea(
           child: FuturisticLoading(
             currentStep: _generateStep,
@@ -821,8 +847,12 @@ class _OnQuizWizardScreenState extends State<OnQuizWizardScreen> {
     }
 
     return Scaffold(
-      appBar: AttachmentAppBar(title: context.tr('wizardTitle')),
-      endDrawer: const AttachmentSideMenu(),
+      appBar: WorkspaceShellScope.contains(context)
+          ? null
+          : AttachmentAppBar(title: context.tr('wizardTitle')),
+      endDrawer: WorkspaceShellScope.contains(context)
+          ? null
+          : const AttachmentSideMenu(),
       body: SafeArea(
         child: Padding(
           padding: const EdgeInsets.all(16.0),

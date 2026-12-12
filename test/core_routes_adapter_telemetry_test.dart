@@ -145,7 +145,7 @@ void main() {
       '/certificates/ASODYA-FIXTURE-CODE/extra',
     ]) {
       final route = CertificationsRoute.parse(Uri.parse(path));
-      expect(route.screen, CertificationsScreen.landing, reason: path);
+      expect(route.screen, CertificationsScreen.notFound, reason: path);
     }
   });
 
