@@ -254,6 +254,21 @@ class CertificationsApiClient {
   Future<http.Response> listStudyQuestions(String studyId) =>
       _apiRequest(method: 'GET', url: endpoint('/studies/$studyId/questions'));
 
+  Future<http.Response> listStudyQuestionPreviews(String studyId) =>
+      _apiRequest(
+        method: 'GET',
+        url: endpoint('/studies/$studyId/questions'),
+        queryParams: const {'view': 'preview'},
+      );
+
+  Future<http.Response> getStudyQuestionForEdit(
+    String studyId,
+    String questionId,
+  ) => _apiRequest(
+    method: 'GET',
+    url: endpoint('/studies/$studyId/questions/$questionId'),
+  );
+
   Future<http.Response> createStudyQuestion(
     String studyId,
     Map<String, dynamic> body,
