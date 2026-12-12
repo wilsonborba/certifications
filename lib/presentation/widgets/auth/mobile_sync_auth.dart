@@ -5,8 +5,7 @@ import 'package:certifications/core/utils/app_localizations.dart';
 ///  renders the topics grid for mobile layout
 /// and wires up search/pagination via BaseSyncAuthState (no duplication).
 class MobileSyncAuth extends BaseSyncAuth {
-  const MobileSyncAuth({super.key, String? authExchangeToken})
-    : super(authExchangeToken: authExchangeToken);
+  const MobileSyncAuth({super.key, super.authExchangeToken});
 
   @override
   State<MobileSyncAuth> createState() => _MobileSyncAuthState();
