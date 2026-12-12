@@ -24,6 +24,74 @@ void main() {
     'visuals': [],
   };
 
+  test(
+    'composition reads neutral view; explicit Edit reads only its question',
+    () async {
+      final requests = <String>[];
+      final preview = Map<String, dynamic>.from(question)
+        ..remove('correct_id')
+        ..remove('explanation')
+        ..remove('citation_ref');
+      final service = QuestionAuthoringService(
+        client: CertificationsApiClient(
+          baseUrl: 'https://example.invalid/apps/certifications/v1',
+          request:
+              ({
+                required method,
+                required url,
+                headers,
+                body,
+                queryParams,
+              }) async {
+                requests.add('$method ${url.path} ${queryParams ?? {}}');
+                return http.Response(
+                  jsonEncode(
+                    url.path.endsWith('/question-1')
+                        ? question
+                        : {
+                            'items': [preview],
+                          },
+                  ),
+                  200,
+                );
+              },
+        ),
+      );
+      final page = await service.listPreview('study-1');
+      expect(page.single.versionId, 'version-2');
+      expect(requests.single, contains('view: preview'));
+      expect(requests.length, 1);
+      final full = await service.getForEdit('study-1', 'question-1');
+      expect(full.correctId, 'a');
+      expect(requests.last, contains('/questions/question-1'));
+      expect(
+        () => AuthoringQuestionPreview.fromJson(question),
+        throwsFormatException,
+      );
+    },
+  );
+
+  test(
+    'legacy neutral strings remain unnumbered; full editing cannot invent identities',
+    () {
+      final legacy = Map<String, dynamic>.from(question)
+        ..remove('correct_id')
+        ..remove('explanation')
+        ..remove('citation_ref');
+      legacy['alternatives'] = ['First', 'Second'];
+      final safe = AuthoringQuestionPreview.fromJson(legacy);
+      expect(safe.alternatives.map((a) => a.id), [null, null]);
+      expect(safe.alternatives.map((a) => a.text), ['First', 'Second']);
+      expect(
+        () => AuthoringQuestion.fromJson({
+          ...question,
+          'alternatives': ['First', 'Second'],
+        }),
+        throwsFormatException,
+      );
+    },
+  );
+
   test('manual create and update use the Rust authoring DTOs', () async {
     final calls = <({String method, String path, Object? body})>[];
     final service = QuestionAuthoringService(
@@ -85,6 +153,7 @@ void main() {
     });
     expect((calls.first.body as Map).containsKey('origin'), isFalse);
     expect(calls.last.body, {
+      'expected_version_id': 'version-2',
       'language': 'en',
       'prompt': 'Choose a correct statement',
       'alternatives': [
