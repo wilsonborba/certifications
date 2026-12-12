@@ -9,6 +9,14 @@ class AppLocalizations {
   static const supportedLocales = [Locale('en'), Locale('pt'), Locale('th')];
   static const _copy = {
     'en': {
+      "attemptVisualPrevious": "Previous reference image",
+      "attemptVisualNext": "Next reference image",
+      "attemptVisualPosition": "Reference image {current} of {total}",
+      "attemptVisualLoading": "Loading reference image",
+      "attemptVisualUnavailable":
+          "This reference image is unavailable. Retry to load it.",
+      "attemptVisualEnlarge": "Enlarge reference image",
+
       "certificateKnownAnswersPractice":
           "This attempt is practice-only because answers were known before completion. It cannot issue a certificate.",
       "quizCreateAiAction": "Start with AI",
@@ -896,6 +904,14 @@ class AppLocalizations {
       'ticketReplyHint': 'Write a reply…',
     },
     'pt': {
+      "attemptVisualPrevious": "Imagem de referência anterior",
+      "attemptVisualNext": "Próxima imagem de referência",
+      "attemptVisualPosition": "Imagem de referência {current} de {total}",
+      "attemptVisualLoading": "Carregando imagem de referência",
+      "attemptVisualUnavailable":
+          "Esta imagem de referência está indisponível. Tente carregá-la novamente.",
+      "attemptVisualEnlarge": "Ampliar imagem de referência",
+
       "certificateKnownAnswersPractice":
           "Esta tentativa é apenas para prática porque as respostas eram conhecidas antes da conclusão. Ela não permite emitir um certificado.",
       "quizCreateAiAction": "Começar com IA",
@@ -1799,6 +1815,14 @@ class AppLocalizations {
       'ticketReplyHint': 'Escreva uma resposta…',
     },
     'th': {
+      "attemptVisualPrevious": "ภาพประกอบก่อนหน้า",
+      "attemptVisualNext": "ภาพประกอบถัดไป",
+      "attemptVisualPosition": "ภาพประกอบที่ {current} จาก {total}",
+      "attemptVisualLoading": "กำลังโหลดภาพประกอบ",
+      "attemptVisualUnavailable":
+          "ภาพประกอบนี้ไม่พร้อมใช้งาน โปรดลองโหลดอีกครั้ง",
+      "attemptVisualEnlarge": "ขยายภาพประกอบ",
+
       "certificateKnownAnswersPractice":
           "ครั้งนี้ใช้ฝึกฝนเท่านั้น เนื่องจากทราบคำตอบก่อนทำเสร็จ จึงออกใบรับรองไม่ได้",
       "quizCreateAiAction": "เริ่มด้วย AI",
