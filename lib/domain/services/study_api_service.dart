@@ -212,6 +212,34 @@ class StudyApiService {
   Future<Study> get(String id) async =>
       _study(await _adapter.get(Uri.parse('$_base/$id')));
 
+  Future<Study> adoptDraft(
+    String id, {
+    required String? expectedQuizVersionId,
+  }) async {
+    _data(
+      await _adapter.post(
+        Uri.parse('$_base/$id/draft-adoption'),
+        headers: const {'Content-Type': 'application/json'},
+        body: jsonEncode({'expected_quiz_version_id': expectedQuizVersionId}),
+      ),
+    );
+    return get(id);
+  }
+
+  Future<Study> finalizeQuiz(
+    String id, {
+    required String expectedQuizVersionId,
+  }) async {
+    _data(
+      await _adapter.post(
+        Uri.parse('$_base/$id/finalization'),
+        headers: const {'Content-Type': 'application/json'},
+        body: jsonEncode({'expected_quiz_version_id': expectedQuizVersionId}),
+      ),
+    );
+    return get(id);
+  }
+
   /// Lists only Reports entries the authenticated caller may read.
   Future<List<ReportPickerItem>> listReports() async {
     final response = await _adapter.get(
