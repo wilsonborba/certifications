@@ -222,6 +222,9 @@ class _GenerationProgressScreenState extends State<GenerationProgressScreen> {
       await Navigator.pushReplacement(
         context,
         MaterialPageRoute<void>(
+          settings: RouteSettings(
+            name: '/v1/studies/${Uri.encodeComponent(job.studyId)}/questions',
+          ),
           builder: (_) => QuestionAuthoringScreen(
             studyId: job.studyId,
             studyTitle: study.name,
