@@ -40,18 +40,22 @@ class App extends StatefulWidget {
     this.initialRoute,
     this.certificateService,
     this.sessionService,
+    this.preferences,
     super.key,
   });
   final String? initialRoute;
   final CertificateVerificationApiService? certificateService;
   final SessionService? sessionService;
+  final AppPreferences? preferences;
   @override
   State<App> createState() => _AppState();
 }
 
 class _AppState extends State<App> {
-  final preferences = AppPreferences();
-  final titleObserver = _VisibleTitleObserver();
+  late final preferences = widget.preferences ?? AppPreferences();
+  late final titleObserver = _VisibleTitleObserver(
+    locale: () => preferences.locale,
+  );
   SessionService get session =>
       widget.sessionService ?? SessionService.instance;
   @override
@@ -105,6 +109,7 @@ class _AppState extends State<App> {
       navigatorKey: NavigationService.navigatorKey,
       navigatorObservers: [
         ScreenTrailObserver(ClientTelemetryService.instance.tracker),
+        titleObserver,
       ],
       // One concrete initial page: no hidden intermediate study screen beneath a QR/deep link.
       onGenerateInitialRoutes: (name) => [_route(RouteSettings(name: name))],
@@ -177,6 +182,14 @@ class _AppState extends State<App> {
           code: route.id!,
           service: widget.certificateService,
         );
+        if (session.status == SessionStatus.authenticated) {
+          content = _PublicWorkspace(
+            titleKey: 'certificateVerification',
+            path: path,
+            session: session,
+            child: content,
+          );
+        }
         break;
       case CertificationsScreen.publicQuizStatistics:
         content = _PublicWorkspace(
@@ -187,11 +200,11 @@ class _AppState extends State<App> {
         );
         break;
       case CertificationsScreen.dashboard:
-        title = 'workspaceOverview';
+        title = 'workspaceDashboardNav';
         content = const AttemptDashboardScreen();
         break;
       case CertificationsScreen.studies:
-        title = 'myStudiesTitle';
+        title = 'workspaceStudiesNav';
         content = const OnStudyDashboardScreen();
         break;
       case CertificationsScreen.certificates:
@@ -331,6 +344,8 @@ class _PublicWorkspaceState extends State<_PublicWorkspace> {
 
 /// The visible named page owns document.title, including browser back/forward.
 class _VisibleTitleObserver extends NavigatorObserver {
+  _VisibleTitleObserver({required this.locale});
+  final Locale? Function() locale;
   String path = '/';
   @override
   void didChangeTop(Route<dynamic> topRoute, Route<dynamic>? previousTopRoute) {
@@ -340,12 +355,15 @@ class _VisibleTitleObserver extends NavigatorObserver {
 
   void refresh() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final context = NavigationService.navigatorKey.currentContext;
-      if (context == null) return;
+      final context = navigator?.context;
+      if (context == null || !context.mounted) return;
+      final copy = AppLocalizations(
+        locale() ?? Localizations.localeOf(context),
+      );
       final route = CertificationsRoute.parse(Uri.parse(path));
       final key = switch (route.screen) {
-        CertificationsScreen.dashboard => 'workspaceOverview',
-        CertificationsScreen.studies => 'myStudiesTitle',
+        CertificationsScreen.dashboard => 'workspaceDashboardNav',
+        CertificationsScreen.studies => 'workspaceStudiesNav',
         CertificationsScreen.history => 'attemptHistory',
         CertificationsScreen.certificates => 'certificates',
         CertificationsScreen.certificate => 'certificateVerification',
@@ -363,12 +381,12 @@ class _VisibleTitleObserver extends NavigatorObserver {
         CertificationsScreen.syncAuth => 'loading',
         _ => 'appName',
       };
-      final section = context.tr(key);
+      final section = copy.text(key);
       SystemChrome.setApplicationSwitcherDescription(
         ApplicationSwitcherDescription(
           label: key == 'appName'
-              ? context.tr('appName')
-              : '$section · ${context.tr('appName')}',
+              ? copy.text('appName')
+              : '$section · ${copy.text('appName')}',
           primaryColor: Theme.of(context).colorScheme.surface.toARGB32(),
         ),
       );
