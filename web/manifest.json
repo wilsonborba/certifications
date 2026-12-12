@@ -1,12 +1,12 @@
 {
-  "name": "Certification",
-  "short_name": "Certification",
+  "name": "Certifications",
+  "short_name": "Certifications",
   "description": "Turn what you learn into quizzes and shareable certifications.",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#FFFFFF",
   "theme_color": "#FFFFFF",
-  "orientation": "portrait-primary",
+  "orientation": "any",
   "prefer_related_applications": false,
   "icons": [
     {

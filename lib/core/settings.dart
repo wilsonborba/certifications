@@ -28,7 +28,7 @@ class Settings {
   /// Build name, such as `1.0.0`, set by the build script.
   static const String buildName = String.fromEnvironment(
     'BUILD_NAME',
-    defaultValue: '1.0.0',
+    defaultValue: '2.0.0',
   );
 
   /// The build label of the footer, as Annotations shows it.
