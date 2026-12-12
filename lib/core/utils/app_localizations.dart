@@ -249,7 +249,14 @@ class AppLocalizations {
       'loadingAlmostReady': 'Almost ready, generating questions…',
       'inspectSources': 'Inspect sources (optional)',
       'sourceInspectionDescription':
-          'Checks available page, duration, and text metadata. It does not create a study summary; you can skip it and start.',
+          'Checks selected text/Reports character counts, PDF pages and WAV duration where available. Other measurements stay unknown. This is not an AI summary or generation. You can skip it and generate directly.',
+      'sourceInspectionCancel': 'Cancel check',
+      'sourceInspectionCancelled':
+          'Check cancelled. Your selections are kept; retry or generate when ready.',
+      'sourceInspectionTimeout':
+          'The check timed out. Your selections are kept; retry or generate when ready.',
+      'sourceInspectionPartialFailure':
+          'Some sources could not be checked. Available measurements are shown below.',
       'sourceInspectionStarting': 'Preparing sources for inspection…',
       'sourceInspectionRunning': 'Inspecting selected sources…',
       'sourceInspectionComplete': 'Inspected {count} source(s).',
@@ -1026,7 +1033,14 @@ class AppLocalizations {
       'loadingAlmostReady': 'Quase pronto, gerando perguntas…',
       'inspectSources': 'Inspecionar fontes (opcional)',
       'sourceInspectionDescription':
-          'Verifica páginas, duração e metadados de texto disponíveis. Não cria um resumo do estudo; você pode pular e começar.',
+          'Verifica caracteres do texto/Reports selecionado, páginas de PDF e duração de WAV quando disponíveis. Outras medidas ficam desconhecidas. Não é resumo por IA nem geração. Você pode pular e gerar diretamente.',
+      'sourceInspectionCancel': 'Cancelar inspeção',
+      'sourceInspectionCancelled':
+          'Inspeção cancelada. Suas seleções foram mantidas; tente novamente ou gere quando quiser.',
+      'sourceInspectionTimeout':
+          'A inspeção excedeu o tempo limite. Suas seleções foram mantidas; tente novamente ou gere quando quiser.',
+      'sourceInspectionPartialFailure':
+          'Não foi possível inspecionar algumas fontes. As medições disponíveis aparecem abaixo.',
       'sourceInspectionStarting': 'Preparando fontes para inspeção…',
       'sourceInspectionRunning': 'Inspecionando fontes selecionadas…',
       'sourceInspectionComplete': '{count} fonte(s) inspecionada(s).',
@@ -1803,7 +1817,14 @@ class AppLocalizations {
       'loadingAlmostReady': 'เกือบพร้อมแล้ว กำลังสร้างคำถาม…',
       'inspectSources': 'ตรวจสอบแหล่งข้อมูล (ไม่บังคับ)',
       'sourceInspectionDescription':
-          'ตรวจสอบจำนวนหน้า ระยะเวลา และข้อมูลข้อความที่มีอยู่ การตรวจนี้ไม่สร้างสรุปการศึกษา คุณข้ามและเริ่มได้',
+          'ตรวจจำนวนอักขระข้อความ/Reports ที่เลือก หน้า PDF และระยะเวลา WAV เมื่อวัดได้ ค่าอื่นยังไม่ทราบ ไม่ใช่สรุปด้วย AI หรือการสร้างคำถาม คุณข้ามและสร้างได้ทันที',
+      'sourceInspectionCancel': 'ยกเลิกการตรวจสอบ',
+      'sourceInspectionCancelled':
+          'ยกเลิกแล้ว การเลือกยังอยู่ ลองใหม่หรือสร้างเมื่อพร้อม',
+      'sourceInspectionTimeout':
+          'การตรวจสอบหมดเวลา การเลือกยังอยู่ ลองใหม่หรือสร้างเมื่อพร้อม',
+      'sourceInspectionPartialFailure':
+          'ตรวจสอบบางแหล่งไม่ได้ แสดงค่าที่ตรวจวัดได้ด้านล่าง',
       'sourceInspectionStarting': 'กำลังเตรียมแหล่งข้อมูลเพื่อตรวจสอบ…',
       'sourceInspectionRunning': 'กำลังตรวจสอบแหล่งข้อมูลที่เลือก…',
       'sourceInspectionComplete': 'ตรวจสอบแล้ว {count} แหล่ง',
