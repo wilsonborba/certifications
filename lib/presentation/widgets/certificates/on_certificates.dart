@@ -1,231 +1,175 @@
-import 'package:certifications/core/utils/app_localizations.dart';
-import 'package:certifications/domain/models/quiz.dart';
-import 'package:certifications/domain/services/quiz_api_service.dart';
-import 'package:certifications/presentation/components/attachment/app_bar.dart';
-import 'package:certifications/presentation/components/certificates/quiz_master_detail_list.dart';
-import 'package:certifications/presentation/components/quiz/quiz_leaderboard_view.dart';
-import 'package:certifications/presentation/components/quiz/quiz_share_modal.dart';
-import 'package:certifications/presentation/components/search/live_search_field.dart';
 import 'package:flutter/material.dart';
+import 'package:certifications/core/utils/app_localizations.dart';
+import 'package:certifications/core/utils/my_nagivation.dart';
+import 'package:certifications/domain/services/certificate_collection_api_service.dart';
+import 'package:certifications/presentation/components/workspace/workspace_content.dart';
 
-/// The Certificates tab, rebuilt on the real (backed by a live database)
-/// completed-quizzes contract: no more direct deep link with a single id
-/// and nothing to browse from, dead scaffolding, or unreachable screen.
-///
-/// Public/Private is an in-body sub-tab switcher (a TabBar in the body, not
-/// another app bar item), each reusing the bespoke master/detail list built
-/// for the dashboard (#37) so a certificate's detail (or, for Public, its
-/// leaderboard) shows inline with no extra navigation.
+/// The authenticated certificate collection contains issued certificates only.
+/// It never derives certificates from quizzes and never issues one on a read.
 class OnCertificatesScreen extends StatefulWidget {
-  const OnCertificatesScreen({super.key});
-
+  const OnCertificatesScreen({this.api, super.key});
+  final CertificateCollectionApiService? api;
   @override
   State<OnCertificatesScreen> createState() => _OnCertificatesScreenState();
 }
 
-class _OnCertificatesScreenState extends State<OnCertificatesScreen>
-    with SingleTickerProviderStateMixin {
-  late final TabController _tabController = TabController(length: 2, vsync: this);
-  final _quizApi = QuizApiService();
-  late final Future<List<Quiz>> _future = _quizApi.listCompleted();
-  String _searchQuery = '';
-
+class _OnCertificatesScreenState extends State<OnCertificatesScreen> {
+  late final _api = widget.api ?? CertificateCollectionApiService();
+  static const _limit = 20;
+  int _offset = 0;
+  late Future<CertificateCollectionPage> _future = _load();
+  Future<CertificateCollectionPage> _load() =>
+      _api.list(limit: _limit, offset: _offset);
+  void _reload() => setState(() => _future = _load());
   @override
-  void dispose() {
-    _tabController.dispose();
-    super.dispose();
-  }
-
-  List<Quiz> _filter(List<Quiz> quizzes) {
-    if (_searchQuery.isEmpty) return quizzes;
-    final query = _searchQuery.toLowerCase();
-    return quizzes.where((q) => q.title.toLowerCase().contains(query)).toList();
-  }
-
-  void _openShareModal(BuildContext context, Quiz quiz) {
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (_) => QuizShareModal(
-        quizId: quiz.id,
-        quizTitle: quiz.title.isEmpty ? quiz.id : quiz.title,
-      ),
-    );
-  }
-
-  Widget _buildPrivateDetail(BuildContext context, Quiz quiz) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        buildQuizStatDetail(context, quiz),
-        const SizedBox(height: 12),
-        OutlinedButton.icon(
-          onPressed: () => _openShareModal(context, quiz),
-          icon: const Icon(Icons.share_outlined, size: 18),
-          label: Text(context.tr('shareAction')),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildPublicDetail(BuildContext context, Quiz quiz, bool isDesktop) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.25),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.3)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  quiz.title.isEmpty ? quiz.id : quiz.title,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ),
-              Icon(Icons.emoji_events_outlined, color: scheme.primary, size: 20),
-            ],
-          ),
-          const SizedBox(height: 14),
-          QuizLeaderboardScreen(
-            quizId: quiz.id,
-            quizTitle: quiz.title,
-            isDesktop: isDesktop,
-            embedded: true,
-          ),
-        ],
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final width = MediaQuery.of(context).size.width;
-    final isDesktop = width >= 768;
-
-    return Scaffold(
-      appBar: AttachmentAppBar(
+  Widget build(BuildContext context) => WorkspacePage(
+    children: [
+      WorkspaceHeading(
         title: context.tr('certificates'),
-        currentTab: 'certificates',
+        subtitle: context.tr('workspaceCertificatesIntro'),
       ),
-      endDrawer: const AttachmentSideMenu(currentTab: 'certificates'),
-      body: SafeArea(
-        child: FutureBuilder<List<Quiz>>(
-          future: _future,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState != ConnectionState.done) {
-              return const Center(child: CircularProgressIndicator());
-            }
-            if (snapshot.hasError) {
-              return Center(child: Text(context.tr('errorGeneric')));
-            }
-
-            final all = snapshot.data ?? const [];
-            final privateQuizzes = _filter(
-              all.where((q) => q.visibility == QuizVisibility.private).toList(),
+      FutureBuilder<CertificateCollectionPage>(
+        future: _future,
+        builder: (context, snapshot) {
+          if (snapshot.connectionState != ConnectionState.done) {
+            return const WorkspaceLoading();
+          }
+          if (snapshot.hasError) {
+            return WorkspaceFailure(
+              currentPath: '/v1/certificates',
+              error: snapshot.error,
+              onRetry: _reload,
             );
-            final publicQuizzes = _filter(
-              all.where((q) => q.visibility == QuizVisibility.public).toList(),
+          }
+          final page = snapshot.data!;
+          if (page.items.isEmpty) {
+            return WorkspaceMessage(
+              icon: Icons.workspace_premium_outlined,
+              title: context.tr('workspaceNoCertificates'),
+              body: context.tr('workspaceNoCertificatesBody'),
+              actions: [
+                OutlinedButton(
+                  onPressed: () =>
+                      NavigationService.go('/v1/history?status=completed'),
+                  child: Text(context.tr('attemptHistory')),
+                ),
+              ],
             );
-
-            return Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 1100),
-                child: Padding(
-                  padding: EdgeInsets.all(isDesktop ? 24 : 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        context.tr('certificates'),
-                        style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: -0.5,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        context.tr('certificatesSubtitle'),
-                        style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                          color: scheme.onSurface.withValues(alpha: 0.72),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      Container(
-                        decoration: BoxDecoration(
-                          color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        child: TabBar(
-                          controller: _tabController,
-                          indicatorSize: TabBarIndicatorSize.tab,
-                          dividerColor: Colors.transparent,
-                          indicator: BoxDecoration(
-                            color: scheme.primary,
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          labelColor: scheme.onPrimary,
-                          unselectedLabelColor: scheme.onSurface.withValues(alpha: 0.7),
-                          tabs: [
-                            Tab(
-                              icon: const Icon(Icons.lock_outline, size: 18),
-                              text: context.tr('visibilityPrivate'),
-                            ),
-                            Tab(
-                              icon: const Icon(Icons.public, size: 18),
-                              text: context.tr('visibilityPublic'),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      LiveSearchField(
-                        hintText: context.tr('searchCertificatesHint'),
-                        onChanged: (value) => setState(() => _searchQuery = value),
-                      ),
-                      const SizedBox(height: 16),
-                      Expanded(
-                        child: TabBarView(
-                          controller: _tabController,
+          }
+          return Column(
+            children: [
+              for (final certificate in page.items)
+                Card(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: LayoutBuilder(
+                      builder: (context, bounds) {
+                        final info = Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            SingleChildScrollView(
-                              child: QuizMasterDetailList(
-                                quizzes: privateQuizzes,
-                                detailBuilder: _buildPrivateDetail,
-                                emptyIcon: Icons.lock_outline,
-                                emptyMessage: context.tr('noPrivateCertificatesYet'),
-                                isDesktop: isDesktop,
-                              ),
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  certificate.status == 'active'
+                                      ? Icons.workspace_premium_outlined
+                                      : Icons.block_outlined,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    certificate.quizTitle,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.titleLarge,
+                                  ),
+                                ),
+                              ],
                             ),
-                            SingleChildScrollView(
-                              child: QuizMasterDetailList(
-                                quizzes: publicQuizzes,
-                                detailBuilder: (context, quiz) =>
-                                    _buildPublicDetail(context, quiz, isDesktop),
-                                emptyIcon: Icons.public_off_outlined,
-                                emptyMessage: context.tr('noPublicCertificatesYet'),
-                                isDesktop: isDesktop,
-                              ),
+                            const SizedBox(height: 12),
+                            Text(certificate.holderName),
+                            const SizedBox(height: 6),
+                            Wrap(
+                              spacing: 16,
+                              runSpacing: 6,
+                              children: [
+                                Text(
+                                  context.tr(
+                                    certificate.status == 'active'
+                                        ? 'workspaceActive'
+                                        : certificate.status == 'revoked'
+                                        ? 'workspaceRevoked'
+                                        : 'unavailable',
+                                  ),
+                                ),
+                                Text(
+                                  '${context.tr('workspaceIssued')} ${workspaceDate(context, DateTime.fromMillisecondsSinceEpoch(certificate.issuedAt * 1000, isUtc: true))}',
+                                ),
+                                Text(
+                                  certificate.scoreTotal <= 0
+                                      ? context.tr('unavailable')
+                                      : '${workspaceCount(context, certificate.scoreCorrect)} / ${workspaceCount(context, certificate.scoreTotal)}',
+                                ),
+                              ],
                             ),
+                            if (certificate.status == 'revoked' &&
+                                certificate.revocationReason.isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              Text(certificate.revocationReason),
+                            ],
                           ],
-                        ),
-                      ),
-                    ],
+                        );
+                        final button = OutlinedButton.icon(
+                          onPressed: () => NavigationService.go(
+                            '/v1/certificates/${Uri.encodeComponent(certificate.verificationCode)}',
+                          ),
+                          icon: const Icon(Icons.open_in_new),
+                          label: Text(context.tr('workspaceVerify')),
+                        );
+                        if (bounds.maxWidth < 720) {
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              info,
+                              const SizedBox(height: 16),
+                              button,
+                            ],
+                          );
+                        }
+                        return Row(
+                          children: [
+                            Expanded(child: info),
+                            const SizedBox(width: 20),
+                            button,
+                          ],
+                        );
+                      },
+                    ),
                   ),
                 ),
+              WorkspacePagination(
+                offset: page.offset,
+                count: page.items.length,
+                total: page.total,
+                onPrevious: _offset == 0
+                    ? null
+                    : () {
+                        _offset = (_offset - _limit).clamp(0, 1 << 30);
+                        _reload();
+                      },
+                onNext: page.offset + page.items.length >= page.total
+                    ? null
+                    : () {
+                        _offset += _limit;
+                        _reload();
+                      },
               ),
-            );
-          },
-        ),
+            ],
+          );
+        },
       ),
-    );
-  }
+    ],
+  );
 }
