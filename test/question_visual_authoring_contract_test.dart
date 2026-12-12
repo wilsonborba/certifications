@@ -87,13 +87,21 @@ void main() {
         'y': ['count'],
       },
       config: const {'title': 'Monthly counts'},
-      rows: const [
-        {'month': 'Jan', 'count': 3},
-      ],
+      source: const ReportRenderSource(
+        project: 'project-a',
+        report: 'report-a',
+        dataset: 'counts',
+        filters: {'f.region': 'west'},
+        language: 'pt-BR',
+      ),
     );
 
     expect(prepared.questionVersionId, question.versionId);
     expect(prepared.jobId, 'render-123');
+    expect(prepared.rows, [
+      {'month': 'Jan', 'count': 3},
+    ]);
+    expect((jsonDecode(requests.first.body) as Map).containsKey('rows'), false);
     expect(prepared.width * prepared.scale, 1600);
     expect(
       requests.first.url.path,
@@ -107,9 +115,13 @@ void main() {
         'y': ['count'],
       },
       'config': {'title': 'Monthly counts'},
-      'rows': [
-        {'month': 'Jan', 'count': 3},
-      ],
+      'source': {
+        'project': 'project-a',
+        'report': 'report-a',
+        'dataset': 'counts',
+        'filters': {'f.region': 'west'},
+        'lang': 'pt-BR',
+      },
       'width': 800,
       'height': 480,
       'scale': 2,
@@ -157,6 +169,11 @@ void main() {
               'height': 480,
               'scale': 2,
               'expires_at': 1760000900,
+              'rows': [
+                {'month': 'Jan', 'count': 3},
+              ],
+              'mapping': {},
+              'config': {},
             },
           }),
           201,
@@ -177,7 +194,11 @@ void main() {
           templateVersion: 3,
           mapping: const {},
           config: const {},
-          rows: const [],
+          source: const ReportRenderSource(
+            project: 'project-a',
+            report: 'report-a',
+            dataset: 'counts',
+          ),
         ),
         throwsFormatException,
       );
