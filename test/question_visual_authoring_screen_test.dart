@@ -93,6 +93,13 @@ class _FakeAuthoring extends QuestionAuthoringService {
   }
 
   @override
+  Future<AuthoringQuestion> revealForEdit({
+    required String studyId,
+    required String questionId,
+    required String expectedVersionId,
+  }) => getForEdit(studyId, questionId);
+
+  @override
   Future<AuthoringQuestion> getForEdit(
     String studyId,
     String questionId,
@@ -259,7 +266,16 @@ class _FakeStudyApi extends StudyApiService {
   }) => listReportVisualTemplates(language: language);
   @override
   Future<Study> get(String id) async => Study.fromJson({
-    'study': {'id': id},
+    'study': {
+      'id': id,
+      'quiz_id': 'quiz1',
+      'quiz_version_id': 'v1',
+      'quiz_lifecycle': 'draft',
+      'can_edit': true,
+      'can_finalize': true,
+      'can_publish': true,
+      'answer_knowledge_known': true,
+    },
     'sources': [
       {
         'id': 'report-source',

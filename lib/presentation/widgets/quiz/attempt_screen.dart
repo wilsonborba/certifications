@@ -4,16 +4,24 @@ import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/domain/models/attempt.dart';
 import 'package:certifications/domain/services/attempt_api_service.dart';
 import 'package:flutter/material.dart';
+import 'package:certifications/domain/services/attempt_visual_service.dart';
+import 'package:certifications/presentation/components/quiz/attempt_question_visuals.dart';
 import 'package:certifications/presentation/components/workspace/authenticated_shell.dart';
 
 /// A taking view backed only by the server's answer-key-free attempt DTO.
 /// Opening this route resumes with GET; only the quiz preview's explicit
 /// Start action calls POST to create an attempt.
 class AttemptScreen extends StatefulWidget {
-  const AttemptScreen({super.key, required this.attemptId, this.api});
+  const AttemptScreen({
+    super.key,
+    required this.attemptId,
+    this.api,
+    this.visualService,
+  });
 
   final String attemptId;
   final AttemptApiService? api;
+  final AttemptVisualService? visualService;
 
   @override
   State<AttemptScreen> createState() => _AttemptScreenState();
@@ -22,6 +30,7 @@ class AttemptScreen extends StatefulWidget {
 class _AttemptScreenState extends State<AttemptScreen>
     with WidgetsBindingObserver {
   late final AttemptApiService _api = widget.api ?? AttemptApiService();
+  late final _visuals = widget.visualService ?? AttemptVisualService();
   AttemptView? _attempt;
   Map<String, String?> _answers = {};
   int _index = 0;
@@ -44,6 +53,7 @@ class _AttemptScreenState extends State<AttemptScreen>
 
   @override
   void dispose() {
+    if (widget.visualService == null) _visuals.close();
     WidgetsBinding.instance.removeObserver(this);
     _awayStopwatch?.stop();
     super.dispose();
@@ -307,6 +317,17 @@ class _AttemptScreenState extends State<AttemptScreen>
               style: Theme.of(context).textTheme.headlineSmall,
             ),
             const SizedBox(height: 16),
+            if (question.visuals.isNotEmpty) ...[
+              AttemptQuestionVisuals(
+                key: ValueKey('${attempt.id}/${question.questionVersionId}'),
+                attemptId: attempt.id,
+                questionVersionId: question.questionVersionId,
+                visuals: question.visuals,
+                service: _visuals,
+                returnPath: '/v1/attempts/${Uri.encodeComponent(attempt.id)}',
+              ),
+              const SizedBox(height: 16),
+            ],
             RadioGroup<String>(
               groupValue: _answers[question.questionId],
               onChanged: (value) {

@@ -107,6 +107,19 @@ class CertificationsApiClient {
     return Uri.parse('$_baseUrl$clean');
   }
 
+  Future<http.Response> revealStudyQuestionAnswer(
+    String studyId,
+    String questionId,
+    String expectedVersionId,
+  ) => _apiRequest(
+    method: 'POST',
+    url: endpoint('/studies/$studyId/questions/$questionId/answer-reveal'),
+    body: {
+      'expected_version_id': expectedVersionId,
+      'acknowledge_practice_only': true,
+    },
+  );
+
   // Preparations & sources
   Future<http.Response> listStudies({
     int? page,
