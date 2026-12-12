@@ -321,9 +321,9 @@ class _DesktopActions extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final isLoggedIn = readCsrfToken() != null && readCsrfToken()!.isNotEmpty;
 
-    void _defaultAbout() => redirectToUrl('https://${app_settings.ASODYA_MAIN_DOMAIN}', replace: false);
-    void _defaultHome() => NavigationService.pushReplacement(const SessionGate());
-    void _defaultPlans() => NavigationService.push(const OnPlansScreen());
+    void defaultAbout() => redirectToUrl('https://${app_settings.ASODYA_MAIN_DOMAIN}', replace: false);
+    void defaultHome() => NavigationService.pushReplacement(const SessionGate());
+    void defaultPlans() => NavigationService.push(const OnPlansScreen());
 
     final textStyle = TextStyle(
       color: scheme.onPrimary,
@@ -331,7 +331,7 @@ class _DesktopActions extends StatelessWidget {
       fontWeight: FontWeight.w500,
     );
 
-    ButtonStyle _textBtnStyle(Color purple) {
+    ButtonStyle textBtnStyle(Color purple) {
       return ButtonStyle(
         padding: WidgetStateProperty.all(
           const EdgeInsets.symmetric(horizontal: 16),
@@ -388,24 +388,24 @@ class _DesktopActions extends StatelessWidget {
           if (currentTab != 'studies')
             _HoverScale(
               child: TextButton(
-                style: _textBtnStyle(purple),
-                onPressed: onHome ?? _defaultHome,
+                style: textBtnStyle(purple),
+                onPressed: onHome ?? defaultHome,
                 child: Text(context.tr('studies')),
               ),
             ),
           if (currentTab != 'plans')
             _HoverScale(
               child: TextButton(
-                style: _textBtnStyle(purple),
-                onPressed: onPlans ?? _defaultPlans,
+                style: textBtnStyle(purple),
+                onPressed: onPlans ?? defaultPlans,
                 child: Text(context.tr('plans')),
               ),
             ),
           if (currentTab != 'about')
             _HoverScale(
               child: TextButton(
-                style: _textBtnStyle(purple),
-                onPressed: onAbout ?? _defaultAbout,
+                style: textBtnStyle(purple),
+                onPressed: onAbout ?? defaultAbout,
                 child: Text(context.tr('about')),
               ),
             ),
@@ -415,22 +415,22 @@ class _DesktopActions extends StatelessWidget {
           if (currentTab != 'plans')
             _HoverScale(
               child: TextButton(
-                style: _textBtnStyle(purple),
-                onPressed: onPlans ?? _defaultPlans,
+                style: textBtnStyle(purple),
+                onPressed: onPlans ?? defaultPlans,
                 child: Text(context.tr('plans')),
               ),
             ),
           if (currentTab != 'about')
             _HoverScale(
               child: TextButton(
-                style: _textBtnStyle(purple),
-                onPressed: onAbout ?? _defaultAbout,
+                style: textBtnStyle(purple),
+                onPressed: onAbout ?? defaultAbout,
                 child: Text(context.tr('about')),
               ),
             ),
           _HoverScale(
             child: TextButton(
-              style: _textBtnStyle(purple),
+              style: textBtnStyle(purple),
               onPressed: onLogin,
               child: Text(context.tr('logIn')),
             ),
@@ -506,13 +506,13 @@ class MobileSideMenu extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final isLoggedIn = readCsrfToken() != null && readCsrfToken()!.isNotEmpty;
 
-    void _defaultAbout() => redirectToUrl('https://${app_settings.ASODYA_MAIN_DOMAIN}', replace: false);
-    void _defaultHome() => NavigationService.pushReplacement(const SessionGate());
-    void _defaultPlans() => NavigationService.push(const OnPlansScreen());
+    void defaultAbout() => redirectToUrl('https://${app_settings.ASODYA_MAIN_DOMAIN}', replace: false);
+    void defaultHome() => NavigationService.pushReplacement(const SessionGate());
+    void defaultPlans() => NavigationService.push(const OnPlansScreen());
 
-    void _close() => Navigator.of(context).maybePop();
+    void close() => Navigator.of(context).maybePop();
 
-    ListTile _item({
+    ListTile item({
       required IconData icon,
       required String label,
       required VoidCallback? onTap,
@@ -526,7 +526,7 @@ class MobileSideMenu extends StatelessWidget {
           ).textTheme.titleMedium?.copyWith(color: scheme.onSurface),
         ),
         onTap: () {
-          _close();
+          close();
           onTap?.call();
         },
       );
@@ -543,42 +543,42 @@ class MobileSideMenu extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (isLoggedIn && currentTab != 'studies')
-                _item(
+                item(
                   icon: Icons.school_outlined,
                   label: context.tr('studies'),
-                  onTap: onHome ?? _defaultHome,
+                  onTap: onHome ?? defaultHome,
                 ),
               if (currentTab != 'plans')
-                _item(
+                item(
                   icon: Icons.view_carousel_outlined,
                   label: context.tr('plans'),
-                  onTap: onPlans ?? _defaultPlans,
+                  onTap: onPlans ?? defaultPlans,
                 ),
               if (currentTab != 'about')
-                _item(
+                item(
                   icon: Icons.info_outline,
                   label: context.tr('about'),
-                  onTap: onAbout ?? _defaultAbout,
+                  onTap: onAbout ?? defaultAbout,
                 ),
               if (isLoggedIn) ...[
                 const Divider(height: 1),
-                _item(
+                item(
                   icon: Icons.person_outline,
                   label: context.tr('profile'),
                   onTap: null,
                 ),
-                _item(
+                item(
                   icon: Icons.logout,
                   label: context.tr('logout'),
                   onTap: onLogout ?? () async => defaultLogout(),
                 ),
               ] else ...[
-                _item(
+                item(
                   icon: Icons.login,
                   label: context.tr('logIn'),
                   onTap: onLogin,
                 ),
-                _item(
+                item(
                   icon: Icons.person_add_alt_1,
                   label: context.tr('signUp'),
                   onTap: onSignUp,
@@ -600,7 +600,7 @@ class MobileSideMenu extends StatelessWidget {
                   ).textTheme.titleMedium?.copyWith(color: scheme.onSurface),
                 ),
 
-                onTap: _close, // explicit close
+                onTap: close, // explicit close
               ),
             ],
           ),
