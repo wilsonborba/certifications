@@ -67,7 +67,7 @@ abstract class BaseSyncAuthState<T extends BaseSyncAuth> extends State<T> {
       if (!mounted) return;
 
       if (resp.statusCode == 200) {
-        debug('Token exchange successful: ${resp.body}');
+        debug('Token exchange successful.');
 
         _navOnce(() async {
           // If you use MaterialApp.router, this avoids URL updates during the push:
