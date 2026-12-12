@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/dal/remote/certifications_api_client.dart';
 import 'package:certifications/domain/models/authoring.dart';
+import 'package:certifications/domain/models/study.dart';
+import 'package:certifications/domain/services/study_api_service.dart';
 import 'package:certifications/domain/models/public_question_catalog.dart';
 import 'package:certifications/domain/services/public_question_api_service.dart';
 import 'package:certifications/domain/services/question_authoring_service.dart';
@@ -47,6 +49,20 @@ AuthoringQuestionPreview _previewOf(AuthoringQuestion q) =>
       ],
     });
 
+class _LifecycleStudies extends StudyApiService {
+  @override
+  Future<Study> get(String id) async => Study.fromJson({
+    'id': id,
+    'quiz_id': 'quiz1',
+    'quiz_version_id': 'v1',
+    'quiz_lifecycle': 'draft',
+    'can_edit': true,
+    'can_finalize': true,
+    'can_publish': true,
+    'answer_knowledge_known': true,
+  });
+}
+
 class _FakeQuestionAuthoringService extends QuestionAuthoringService {
   _FakeQuestionAuthoringService()
     : super(
@@ -63,6 +79,12 @@ class _FakeQuestionAuthoringService extends QuestionAuthoringService {
         ),
       );
 
+  @override
+  Future<AuthoringQuestion> revealForEdit({
+    required String studyId,
+    required String questionId,
+    required String expectedVersionId,
+  }) => getForEdit(studyId, questionId);
   int confirms = 0;
   int publishes = 0;
   List<AuthoringAlternative>? updatedAlternatives;
@@ -169,7 +191,9 @@ class _FakeQuestionAuthoringService extends QuestionAuthoringService {
     required String studyId,
     required String title,
     required List<String> tags,
+    String? expectedQuizVersionId,
   }) async {
+    expect(expectedQuizVersionId, 'v1');
     publishes++;
     return PublishedQuiz.fromJson({
       'id': 'quiz1',
@@ -291,6 +315,7 @@ Future<void> _openPicker(
   await t.pumpWidget(
     _app(
       home: QuestionAuthoringScreen(
+        studyApiService: _LifecycleStudies(),
         studyId: 'study1',
         studyTitle: 'Study title',
         onPublished: () {},
@@ -309,6 +334,10 @@ void main() {
   testWidgets(
     'picker debounces, ignores stale results and retains selected immutable IDs',
     (t) async {
+      t.view.physicalSize = const Size(1000, 1200);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
       t.view.physicalSize = const Size(390, 900);
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
@@ -365,6 +394,10 @@ void main() {
   testWidgets(
     'picker Enter and clear cancel debounce and expose retry errors',
     (t) async {
+      t.view.physicalSize = const Size(1000, 1200);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
       final authoring = _FakeQuestionAuthoringService(),
           catalog = _FakePublicQuestionService();
       catalog.respond = (query, _) async {
@@ -424,6 +457,7 @@ void main() {
     await t.pumpAndSettle();
     final edit = find.byTooltip('Edit question');
     await t.ensureVisible(edit);
+    await t.pumpAndSettle();
     await t.tap(edit);
     await t.pumpAndSettle();
     expect(find.byType(Dialog), findsNothing);
@@ -437,11 +471,16 @@ void main() {
   testWidgets(
     'late explicit Edit response cannot open an answer dialog on a learner route',
     (t) async {
+      t.view.physicalSize = const Size(1000, 1200);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.resetPhysicalSize);
+      addTearDown(t.view.resetDevicePixelRatio);
       final service = _FakeQuestionAuthoringService()
         ..editGate = Completer<AuthoringQuestion>();
       await t.pumpWidget(
         _app(
           home: QuestionAuthoringScreen(
+            studyApiService: _LifecycleStudies(),
             studyId: 'study1',
             studyTitle: 'Study title',
             onPublished: () {},
@@ -453,8 +492,10 @@ void main() {
       await t.pumpAndSettle();
       final edit = find.byTooltip('Edit question');
       await t.ensureVisible(edit);
+      await t.pumpAndSettle();
       await t.tap(edit);
       await t.pump();
+      expect(service.editReads, 1);
       final nav = Navigator.of(t.element(find.byType(QuestionAuthoringScreen)));
       unawaited(
         nav.push(
@@ -476,6 +517,10 @@ void main() {
   testWidgets(
     'primary workspace shows only the selected question with accessible navigation',
     (tester) async {
+      tester.view.physicalSize = const Size(1000, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       final service = _FakeQuestionAuthoringService();
       service.questions = [
         _question(),
@@ -499,6 +544,7 @@ void main() {
       await tester.pumpWidget(
         _app(
           home: QuestionAuthoringScreen(
+            studyApiService: _LifecycleStudies(),
             studyId: 'study1',
             studyTitle: 'Two questions',
             onPublished: () {},
@@ -525,10 +571,15 @@ void main() {
   testWidgets(
     'composition never reads or displays answer keys before explicit Edit',
     (tester) async {
+      tester.view.physicalSize = const Size(1000, 1200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       final service = _FakeQuestionAuthoringService();
       await tester.pumpWidget(
         _app(
           home: QuestionAuthoringScreen(
+            studyApiService: _LifecycleStudies(),
             studyId: 'study1',
             studyTitle: 'Study title',
             onPublished: () {},
@@ -545,6 +596,8 @@ void main() {
       expect(service.editReads, 0);
       expect(find.byIcon(Icons.check_circle), findsNothing);
       await tester.ensureVisible(find.byTooltip('Edit question'));
+      await tester.ensureVisible(find.byTooltip('Edit question'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Edit question'));
       await tester.pumpAndSettle();
       expect(service.editReads, 1);
@@ -556,6 +609,10 @@ void main() {
   testWidgets('editing a question preserves all existing alternative IDs', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(1000, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final service = _FakeQuestionAuthoringService();
     final alternatives = [
       {'id': 'answer1', 'text': 'First'},
@@ -582,6 +639,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         home: QuestionAuthoringScreen(
+          studyApiService: _LifecycleStudies(),
           studyId: 'study1',
           studyTitle: 'Study title',
           onPublished: () {},
@@ -592,6 +650,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.byTooltip('Edit question'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Edit question'));
     await tester.pumpAndSettle();
     // Prompt, five preserved alternatives, explanation, and supporting source.
@@ -626,6 +686,10 @@ void main() {
   testWidgets('editing CSV during preview discards the stale result', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(1000, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final service = _FakeQuestionAuthoringService()
       ..preview = CsvImportResult.fromJson({
         'preview_only': true,
@@ -645,6 +709,7 @@ void main() {
     await tester.pumpWidget(
       _app(
         home: QuestionAuthoringScreen(
+          studyApiService: _LifecycleStudies(),
           studyId: 'study1',
           studyTitle: 'Study title',
           onPublished: () {},
@@ -692,9 +757,14 @@ void main() {
   testWidgets('empty public search shows no-results text, not a range', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(1000, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     await tester.pumpWidget(
       _app(
         home: QuestionAuthoringScreen(
+          studyApiService: _LifecycleStudies(),
           studyId: 'study1',
           studyTitle: 'Study title',
           onPublished: () {},
@@ -721,10 +791,15 @@ void main() {
   testWidgets('invalid CSV rows stay visible and block confirmation', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(1000, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final service = _FakeQuestionAuthoringService();
     await tester.pumpWidget(
       _app(
         home: QuestionAuthoringScreen(
+          studyApiService: _LifecycleStudies(),
           studyId: 'study1',
           studyTitle: 'Study title',
           onPublished: () {},
@@ -750,11 +825,16 @@ void main() {
   testWidgets('publishing requires a separate final confirmation', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(1000, 1200);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
     final service = _FakeQuestionAuthoringService();
     var publishedCallback = false;
     await tester.pumpWidget(
       _app(
         home: QuestionAuthoringScreen(
+          studyApiService: _LifecycleStudies(),
           studyId: 'study1',
           studyTitle: 'Study title',
           onPublished: () => publishedCallback = true,

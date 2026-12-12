@@ -5,6 +5,24 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.0] - 2026-12-12
+
+### Quiz creation and lifecycle
+
+- Start from one Create quiz entry with AI, manual and hybrid methods. Saving questions keeps an editable draft; explicitly finishing freezes its content without publishing it.
+- Confirm before revealing a draft answer key. The server records practice-only eligibility before returning the selected answer, while blind composition, reuse and visual additions remain answer-neutral.
+- Respect authoritative edit, adoption, finish and publication permissions. Active quizzes offer Take/Resume, and obsolete failed generation history no longer hides a finished quiz or saved attempt.
+- Preserve assessment intent through explicit Finish-and-take and ordinary Start consent, with no automatic attempt creation or author payload. Explain known-answer certificate denials while retaining existing issued certificates.
+
+### Reports and attempt references
+
+- Allow slower Reports discovery and dataset reads to finish, keep pending search responsive, and ignore stale results and selections.
+- Show saved reference snapshots in ongoing/resumed attempts and permitted results using their immutable question versions. Add authenticated bounded PNG reads, loading/error/retry, accessible enlargement and responsive reference navigation.
+
+### Installed applications
+
+- Ship the same draft, reference and continuation behavior on signed Android and packaged Linux applications, preserving native session and prepared-study handoff support.
+
 ## [2.1.5] - 2026-12-12
 
 ### Question composition and reuse
