@@ -105,6 +105,33 @@ class AuthoringQuestion implements QuestionRevision {
   };
 }
 
+class AuthoringPreviewAlternative {
+  const AuthoringPreviewAlternative({this.id, required this.text});
+  factory AuthoringPreviewAlternative.fromValue(Object? value) {
+    if (value is String) return AuthoringPreviewAlternative(text: value);
+    if (value is! Map<String, dynamic> ||
+        value.keys.any(
+          const {
+            'correct',
+            'is_correct',
+            'correct_id',
+            'answer',
+            'answer_key',
+            'explanation',
+          }.contains,
+        )) {
+      throw const FormatException('Unsafe composition alternative');
+    }
+    final item = AuthoringAlternative.fromJson(value);
+    if (item.id.isEmpty) {
+      throw const FormatException('Missing alternative identity');
+    }
+    return AuthoringPreviewAlternative(id: item.id, text: item.text);
+  }
+  final String? id;
+  final String text;
+}
+
 /// Owner-scoped composition data. This type cannot carry an answer key,
 /// explanation or citation text; those belong to explicit question editing.
 class AuthoringQuestionPreview implements QuestionRevision {
@@ -116,7 +143,7 @@ class AuthoringQuestionPreview implements QuestionRevision {
       origin = AuthoringQuestion._requiredString(json, 'origin'),
       sourceScope = AuthoringQuestion._optionalString(json, 'source_scope'),
       prompt = AuthoringQuestion._requiredString(json, 'prompt'),
-      alternatives = AuthoringQuestion._alternatives(json['alternatives']),
+      alternatives = _previewAlternatives(json['alternatives']),
       visuals = ((json['visuals'] as List?) ?? const [])
           .map(
             (v) => QuestionVisual.fromJson((v as Map).cast<String, dynamic>()),
@@ -154,8 +181,14 @@ class AuthoringQuestionPreview implements QuestionRevision {
   final String origin;
   final String sourceScope;
   final String prompt;
-  final List<AuthoringAlternative> alternatives;
+  final List<AuthoringPreviewAlternative> alternatives;
   final List<QuestionVisual> visuals;
+  static List<AuthoringPreviewAlternative> _previewAlternatives(Object? value) {
+    if (value is! List) {
+      throw const FormatException('Invalid preview alternatives');
+    }
+    return List.unmodifiable(value.map(AuthoringPreviewAlternative.fromValue));
+  }
 }
 
 /// A durable image attached to the current immutable question version.

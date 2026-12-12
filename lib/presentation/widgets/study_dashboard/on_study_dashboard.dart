@@ -144,7 +144,7 @@ class _OnStudyDashboardScreenState extends State<OnStudyDashboardScreen> {
     if (!author && generation != null && generation.status != 'completed') {
       _navigate('/v1/generations/${Uri.encodeComponent(generation.id)}');
     } else if (!author &&
-        study.launchIntent == 'assessment' &&
+        study.launchIntent != 'authoring' &&
         study.quizId.isNotEmpty) {
       _navigate(
         pending == null
@@ -163,7 +163,7 @@ class _OnStudyDashboardScreenState extends State<OnStudyDashboardScreen> {
         study.latestGeneration!.status != 'completed') {
       return 'generationProgressTitle';
     }
-    if (study.launchIntent == 'assessment' && study.quizId.isNotEmpty) {
+    if (study.launchIntent != 'authoring' && study.quizId.isNotEmpty) {
       return _pendingByQuiz.containsKey(study.quizId)
           ? 'workspaceResumeAttempt'
           : 'workspaceOpenAssessment';

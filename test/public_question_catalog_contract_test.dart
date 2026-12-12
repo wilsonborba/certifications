@@ -40,6 +40,23 @@ void main() {
     'alternatives': ['3', '4'],
   };
 
+  test(
+    'nested public choice flags fail closed rather than entering a preview',
+    () {
+      for (final key in ['correct', 'is_correct', 'answer_key']) {
+        expect(
+          () => PublicQuestionCatalogItem.fromJson({
+            ...item,
+            'alternatives': [
+              {'id': 'a', 'text': 'First', key: true},
+            ],
+          }),
+          throwsFormatException,
+        );
+      }
+    },
+  );
+
   test('catalog page accepts public fields and exact pagination values', () {
     final page = PublicQuestionCatalogPage.fromJson({
       'items': [item],
