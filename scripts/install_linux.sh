@@ -12,6 +12,6 @@ python3 - "$INSTALL_DIR" "$DESKTOP_DIR" <<'PYCODE'
 import pathlib,sys
 root=pathlib.Path(sys.argv[1]); desktop=pathlib.Path(sys.argv[2])
 escaped=str(root/'certifications').replace('\\','\\\\').replace('"','\\"').replace('`','\\`').replace('$','\\$')
-(desktop/'com.asodya.certifications.desktop').write_text('[Desktop Entry]\nType=Application\nName=Certifications\nComment=Create and take study quizzes\nExec="'+escaped+'"\nTerminal=false\nCategories=Education;\n')
+(desktop/'com.asodya.certifications.desktop').write_text('[Desktop Entry]\nType=Application\nName=Certifications\nComment=Create and take study quizzes\nExec="'+escaped+'"\nIcon='+str(root/'icon.png')+'\nTerminal=false\nCategories=Education;\n')
 PYCODE
 printf 'Installed Certifications. Start it from your applications menu.\n'
