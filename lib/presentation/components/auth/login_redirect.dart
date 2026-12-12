@@ -15,6 +15,12 @@ Future<String> urlRedirectionToAuth({
   bool isToLogin = true,
   String? returnTo,
 }) async {
+  if (returnTo != null) await PendingIntentStore.instance.saveReturnPath(returnTo);
+  final requestedLocation = Uri.tryParse(getLocationHref());
+  if (returnTo == null && requestedLocation != null) {
+    await PendingIntentStore.instance.saveReturnPath(Uri(path: requestedLocation.path,
+        query: requestedLocation.hasQuery ? requestedLocation.query : null).toString());
+  }
   if (!kIsWeb) return NativeAuthService.instance.loginUrl();
   // Preserve an Annotations handoff across the external authentication flow.
   final location = Uri.tryParse(getLocationHref());
