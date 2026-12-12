@@ -66,6 +66,7 @@ Widget headerApp({
             ),
           )
         : Scaffold(
+            endDrawer: MobileSideMenu(sessionAware: false, onLogin: onLogin),
             appBar: BoardingAppBar(
               logoAsset: 'lib/presentation/assets/img/temp_logo.png',
               sessionAware: false,
@@ -130,7 +131,7 @@ void main() {
                       Locale(locale),
                     ).text('appearanceAndLanguage'),
                   ),
-                  findsOneWidget,
+                  findsNothing,
                 );
               }
             }
@@ -139,7 +140,7 @@ void main() {
       );
     }
   }
-  testWidgets('public menu is anchored and its login action remains usable', (
+  testWidgets('public right drawer keeps its login action usable', (
     tester,
   ) async {
     tester.view.devicePixelRatio = 1;
@@ -189,9 +190,9 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('My Studies'), findsWidgets);
       expect(find.text('Workspace body'), findsOneWidget);
-      await tester.tap(find.byTooltip('Account'));
+      await tester.tap(find.byKey(const ValueKey('account-menu-button')));
       await tester.pumpAndSettle();
-      expect(find.text('learner@example.test'), findsOneWidget);
+      expect(find.text('learner@example.test'), findsNWidgets(2));
       expect(
         find.text(const AppLocalizations(Locale('en')).text('logout')),
         findsOneWidget,
