@@ -5,13 +5,253 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-12
+
+### 🚀 Features
+
+- *(study)* Use account quota and report upload progress ([`963bf72`](https://github.com/wilsonborba/certifications/commit/963bf729622f1c969d5a1209fc811d2d76790c0b))
+- Add selected source preparation flow (#54) ([`cfc1bf6`](https://github.com/wilsonborba/certifications/commit/cfc1bf6a9924986268b1e58d3bee8c540e16f1a0))
+- Add Reports dataset sources to study wizard (#54) ([`e7f0d62`](https://github.com/wilsonborba/certifications/commit/e7f0d62a3fb180a819f9e9ad0282000750f43e85))
+- Add generation progress screen (#55) ([`40fe5fd`](https://github.com/wilsonborba/certifications/commit/40fe5fd9b736e1fc3e1d50c51eb7702e271e8393))
+- Model public question reuse contract (#56) ([`fe7e214`](https://github.com/wilsonborba/certifications/commit/fe7e21449f55ceca61d0d8f96a4f3eca48985584))
+- Add Certifications question author review flow (#56) ([`05c3841`](https://github.com/wilsonborba/certifications/commit/05c3841378e2000ada17b7b1761c08611b55ed0f))
+- *(quiz)* Add saved attempt flow (#57) ([`11d25d9`](https://github.com/wilsonborba/certifications/commit/11d25d97675557203c048ecd87b0563708850cf5))
+- *(58)* Add results history and dashboard views ([`d7fd918`](https://github.com/wilsonborba/certifications/commit/d7fd918b0e9698ed75ad1f35d7ce469975325a5b))
+- *(59)* Add holder confirmation and verification UI ([`fab39e9`](https://github.com/wilsonborba/certifications/commit/fab39e94eeddfbffb251a6701693f8bb63f61ba1))
+- Connect saved attempt results and issuance ([`0135fd1`](https://github.com/wilsonborba/certifications/commit/0135fd1755bde03dcbf1deb48c36529bb390bd6a))
+- Render score chart from Reports template ([`5effb21`](https://github.com/wilsonborba/certifications/commit/5effb211f2e74bc4d9bbd488a95d1eaf115318b7))
+- *(58)* Complete reports and saved attempt UI paths ([`1c3f509`](https://github.com/wilsonborba/certifications/commit/1c3f5091ca2799f732d36e0f9125a7b88dd27f9f))
+- Make creation history filters compact on phones ([`3df0b2f`](https://github.com/wilsonborba/certifications/commit/3df0b2fadc69c2ee63f582d8fc3f26a79c3046a6))
+- *(certifications)* Show optional source inspection metadata ([`a2f70a5`](https://github.com/wilsonborba/certifications/commit/a2f70a59afe774268b87dd0fba9737fb1d16a3e1))
+- *(history)* Show repeat attempt score context ([`26ad4d7`](https://github.com/wilsonborba/certifications/commit/26ad4d7f07f1648d465e4fa991ab484f3d3a5ea6))
+- *(history)* Filter completed attempts on named route ([`46d40f6`](https://github.com/wilsonborba/certifications/commit/46d40f68f72118d0907e7364bb8c689f5a367202))
+- *(selection)* Preserve file ranges across draft refresh ([`80f102f`](https://github.com/wilsonborba/certifications/commit/80f102fb44d6e43510cd4a670ee33951cde606c2))
+- *(selection)* Apply and highlight selected text ranges ([`4cdb007`](https://github.com/wilsonborba/certifications/commit/4cdb0075f03494613a53d4e1808fac9fa82f0683))
+- *(certifications)* Add legal document links to preferences ([`4d09095`](https://github.com/wilsonborba/certifications/commit/4d09095a8cfdfb7908d87b35a17c09fd12d9814b))
+- *(release)* Integrate reviewed v2 frontend candidate ([`c1ae348`](https://github.com/wilsonborba/certifications/commit/c1ae348944f8df3c415cffd927bd22e091af32ec))
+- *(certifications)* Render Reports visuals in authoring ([`0245052`](https://github.com/wilsonborba/certifications/commit/02450527bb8d0a10a7132f9776ee54d92ed68674))
+- *(ui)* Redesign the Certifications landing, work in progress (#53) ([`41adeaa`](https://github.com/wilsonborba/certifications/commit/41adeaa6a8f31dedbff779edadea316c6f952676))
+- *(ui)* White calm sections and a readable hero over the bubbles (#53) ([`4df5a18`](https://github.com/wilsonborba/certifications/commit/4df5a186286bf1134a60a0b9c65dc42f4780af99))
+- *(landing)* Integrate responsive v2 landing review ([`7696565`](https://github.com/wilsonborba/certifications/commit/76965652e81dfa5145fc8eb5c84fdb8a6d3c5ea8))
+- *(delivery)* Prepare native apps and metadata-backed downloads ([`b6b8c73`](https://github.com/wilsonborba/certifications/commit/b6b8c7380ff1a464c8f1b666d508683c94e68f5b))
+- *(auth)* Persist installed sessions in OS secure storage ([`bbce664`](https://github.com/wilsonborba/certifications/commit/bbce6645aa8b05cd2c8981df4021ca5011849870))
+- *(platforms)* Integrate native portability into web review candidate ([`256dae7`](https://github.com/wilsonborba/certifications/commit/256dae7f541e11530961f9f05d19b1c3c1143c6b))
+- *(native)* Integrate verified Android and Linux delivery updates ([`b59521c`](https://github.com/wilsonborba/certifications/commit/b59521c691295dfe251d4fa9dda2607f8bf6d1c4))
+- *(landing)* Expose platform downloads and retain prepared titles ([`756f52c`](https://github.com/wilsonborba/certifications/commit/756f52cfbe5703105e3bf30d08919c9d712e9c39))
+
+### 🐛 Bug Fixes
+
+- *(study)* Keep audio selection on whole source ([`ca1b48b`](https://github.com/wilsonborba/certifications/commit/ca1b48b5158ad857bf8abc1c9212b7acec57fa31))
+- Resume generation jobs without duplicate starts (#55) ([`fce45a5`](https://github.com/wilsonborba/certifications/commit/fce45a51e9ad6a68f04ce810faf9efba9482f4f5))
+- Reload statistics for the active locale ([`112c8ac`](https://github.com/wilsonborba/certifications/commit/112c8acb4dd8d5ef8372b59b171aa972fa385a8a))
+- Render Reports charts and complete certificate UI states ([`698aeb5`](https://github.com/wilsonborba/certifications/commit/698aeb5e04b96f846a464ec0d0c62e40fac00b4d))
+- Improve quiz statistics layout ([`c33a3bc`](https://github.com/wilsonborba/certifications/commit/c33a3bce7448f48885191226bb84ce24586009f5))
+- Preserve responsive statistics navigation ([`bc1d3cd`](https://github.com/wilsonborba/certifications/commit/bc1d3cdc0dec6fb66e6f8fe32d425a1629fc367d))
+- Bound expanded phone history filters ([`af9bc8c`](https://github.com/wilsonborba/certifications/commit/af9bc8ca637267173c044cd29f0ac7decc504f72))
+- *(certifications)* Preserve history filters across keyboard resize ([`9bb7d8b`](https://github.com/wilsonborba/certifications/commit/9bb7d8b0dd70258958c237d805e3cf64accf6e4c))
+- *(certificates)* Accept public QR verification route ([`7930d19`](https://github.com/wilsonborba/certifications/commit/7930d19ccc308d3caa1c3e90d4f804b88c252925))
+- *(certificates)* Include year and time in verification dates ([`d8dd951`](https://github.com/wilsonborba/certifications/commit/d8dd951b3b096e031d56c4af5cc4e49c6208684c))
+- *(certificates)* Localize verification activity details ([`e304ac7`](https://github.com/wilsonborba/certifications/commit/e304ac722c6744d8653ea28e12269de722c75a49))
+- *(certificates)* Localize verification dates ([`2a991ff`](https://github.com/wilsonborba/certifications/commit/2a991ff510199046ced0b60d95991ea386773c3e))
+- Keep missing result counts unavailable ([`23c1825`](https://github.com/wilsonborba/certifications/commit/23c1825bec6c183b0c370573ca9e729de3809447))
+- *(certifications)* Guard generation refresh lifecycle ([`52d7cec`](https://github.com/wilsonborba/certifications/commit/52d7cecba795a1a269c00c6001d5d1c2ea5c7ec2))
+- *(certifications)* Guard stale generation actions ([`c3d657d`](https://github.com/wilsonborba/certifications/commit/c3d657d015ae26922dc4e88a31a1d2a98568eee2))
+- *(certifications)* Preserve question authoring data ([`2f76f38`](https://github.com/wilsonborba/certifications/commit/2f76f389c7575f44b5ee2edbe361392daed16b2f))
+- *(certifications)* Guard attempt lifecycle and answers ([`24273ef`](https://github.com/wilsonborba/certifications/commit/24273efbd2fbd7c7d6e0a95d3682a317f75c224c))
+- *(certifications)* Reuse pending study draft on start ([`6959abd`](https://github.com/wilsonborba/certifications/commit/6959abda35663c6d675f00798bf15ef2b203e4ef))
+- *(certifications)* Match source selection canonicalization ([`205bca7`](https://github.com/wilsonborba/certifications/commit/205bca75c95e8abfc390ff533fdbd61014877769))
+- *(certifications)* Reject invalid touching audio ranges ([`8664bdb`](https://github.com/wilsonborba/certifications/commit/8664bdbf676775424c4475c92d5fc6b6f5094495))
+- *(certifications)* Localize attempt activity summary ([`68ff4c9`](https://github.com/wilsonborba/certifications/commit/68ff4c9f6a3c620923b9b1195aa9a5b8a931f95c))
+- *(certifications)* Retain created draft after detail read failure ([`beb3fdd`](https://github.com/wilsonborba/certifications/commit/beb3fdd92476eba99ce63d18a469cc96fafdf157))
+- *(dashboard)* Preserve history when legacy quiz list fails ([`3207727`](https://github.com/wilsonborba/certifications/commit/3207727994b5a3e70fd7a675a38910e9178321ff))
+- *(dashboard)* Preserve attempt history with no studies ([`0bdd3cd`](https://github.com/wilsonborba/certifications/commit/0bdd3cd28e23c5425fd55cc7064d48cfb8560f79))
+- *(layout)* Prevent localized certification overflow ([`f285c56`](https://github.com/wilsonborba/certifications/commit/f285c564e0fb4932a0f5d4e3abaee0d5df79548c))
+- *(layout)* Wrap desktop navigation labels when needed ([`3501166`](https://github.com/wilsonborba/certifications/commit/3501166fcea7eabc9eedcbc3880e4606a34ca565))
+- *(selection)* Retain metadata until source rebind ([`a60de12`](https://github.com/wilsonborba/certifications/commit/a60de124ecf6cf81e0ab8df9b638e852e1648c15))
+- *(selection)* Replace transient text range on drag ([`5d2d2ad`](https://github.com/wilsonborba/certifications/commit/5d2d2ad546497cdb8125412553af01e2b18eeef4))
+- *(selection)* Commit selected passages explicitly ([`603ed01`](https://github.com/wilsonborba/certifications/commit/603ed01c58c2a803858569158a88a0bc64c9388c))
+- *(selection)* Describe explicit passage commit ([`74a65f4`](https://github.com/wilsonborba/certifications/commit/74a65f44d9381ac4c8623ffa28a6db1afaf99cff))
+- *(certifications)* Expose legal links from desktop app bars ([`6edf512`](https://github.com/wilsonborba/certifications/commit/6edf512672206b6152e52541efbe7b276b81e870))
+- *(certifications)* Add bundled emoji font fallback ([`9dbebf1`](https://github.com/wilsonborba/certifications/commit/9dbebf12086c7b342e0c97cd377fe7f715fdd2ff))
+- *(certifications)* Use ASCII emoji font asset path ([`444ff8a`](https://github.com/wilsonborba/certifications/commit/444ff8ad2578806f7d1a067a6aa7431a2a9b5ee2))
+- *(certifications)* Retry visual uploads with retained job and PNG ([`cd09e99`](https://github.com/wilsonborba/certifications/commit/cd09e99febabfa51cb3b8904268c67946cc043c1))
+- *(certifications)* Credential default API transport ([`4a2b555`](https://github.com/wilsonborba/certifications/commit/4a2b5556db412d102a67d2b7ca2775ec0cd14a42))
+- *(api)* Integrate credentialed typed transport and visual retries ([`e8782b0`](https://github.com/wilsonborba/certifications/commit/e8782b0f6465c814230c55d23840dcd9055dadd3))
+- *(auth)* Resume prepared studies after sign in and refresh ([`8466850`](https://github.com/wilsonborba/certifications/commit/8466850312f7f4d23b1a22a825f7ac2db6a32e5a))
+- *(routes)* Restore question review from persisted study URL ([`6e7ba12`](https://github.com/wilsonborba/certifications/commit/6e7ba12376c3b28ec00c648b7b2e6d08371a34ef))
+- *(web)* Preserve review URLs and select supported test platforms ([`b5cb2b0`](https://github.com/wilsonborba/certifications/commit/b5cb2b08893180ca2274d70d5e7996d164492460))
+- *(annotations)* Accept redeemed prepared study target URL ([`86105ec`](https://github.com/wilsonborba/certifications/commit/86105ec16c89c0cce7f7d1cd28f9d70770ad00cf))
+- *(ui)* Landing facts from the release, app name, build label, topic pages (#53) ([`2fb134e`](https://github.com/wilsonborba/certifications/commit/2fb134eca32036ef9b45711fe18155cf2c5c528f))
+- Remove cookie consent from landing branch ([`9b211e6`](https://github.com/wilsonborba/certifications/commit/9b211e679c0d46c4f4f8ab5b51238e6bb121840f))
+- *(landing)* Retain approved cookie-free experience ([`42622b7`](https://github.com/wilsonborba/certifications/commit/42622b7f9e1e904e34405caf2afc8f7af0f94dec))
+- *(auth)* Resume prepared studies after sign in and refresh ([`6ff5d57`](https://github.com/wilsonborba/certifications/commit/6ff5d5726ac2e4585b8c1657fae895855186ce85))
+- *(routes)* Restore question review from persisted study URL ([`7a5f1bf`](https://github.com/wilsonborba/certifications/commit/7a5f1bf159da6902ca2a04bb02594e90751d9bfa))
+- *(web)* Preserve review URLs and select supported test platforms ([`225dfdb`](https://github.com/wilsonborba/certifications/commit/225dfdbda52a9deb281bb04e44e4f63e02b9c0f5))
+- *(native)* Preserve draft writes and finish localized sign in ([`1f2a6db`](https://github.com/wilsonborba/certifications/commit/1f2a6dba573ce1b54e21e7d0db17afe339ada004))
+- *(branding)* Retain Ubuntu navigation and v2 web identity ([`a598842`](https://github.com/wilsonborba/certifications/commit/a5988422cd8107ef6455aa73412ddd7edd2853c9))
+- *(downloads)* Match the approved product theme and clear platform copy ([`35b0a71`](https://github.com/wilsonborba/certifications/commit/35b0a71a3e203e0569472d1c686dd7592ff65b43))
+- *(downloads)* Align platform chooser with Certifications design ([`3e8b7e4`](https://github.com/wilsonborba/certifications/commit/3e8b7e49a50ac65c9116984b25ba794f947304b3))
+- *(build)* Label native releases with the version and Bangkok build time ([`d4884e9`](https://github.com/wilsonborba/certifications/commit/d4884e9d7bce1770b515a97739ded5ffaccbe60a))
+- *(deploy)* Guard preview targets and record release identity ([`91f305c`](https://github.com/wilsonborba/certifications/commit/91f305c271741b217f945026fce86ef4eb8d6024))
+- *(build)* Accept the Flutter executable in bounded build units ([`eb45953`](https://github.com/wilsonborba/certifications/commit/eb459539ccd67f7e193e5855a7f8b5fdd6b1f24e))
+- *(auth)* Serialize secure session changes across logout and sign in ([`8c31fe6`](https://github.com/wilsonborba/certifications/commit/8c31fe616a3ee817ca382927ec2a1582db60613f))
+- *(auth)* Integrate serialized native session cleanup ([`1b1f9de`](https://github.com/wilsonborba/certifications/commit/1b1f9de348824379228182bb9e3e903da4f207ad))
+- *(android)* Align the toolchain and require native plugin registration ([`7c51f0b`](https://github.com/wilsonborba/certifications/commit/7c51f0b3fc2f21e7f237b5b4506f02149650b3c6))
+- *(android)* Replace the obsolete native PDF viewer plugin ([`246e9b9`](https://github.com/wilsonborba/certifications/commit/246e9b900e0907c5a3720eb52bd6db070aad6009))
+- *(authoring)* Request authorized Reports sources and render server rows ([`0fc1c2a`](https://github.com/wilsonborba/certifications/commit/0fc1c2ae03e0f813f00922eec10b8273638c67c3))
+- *(authoring)* Render authoritative Reports field metadata ([`dcd2b39`](https://github.com/wilsonborba/certifications/commit/dcd2b395362ca54160e0b0b61690a9de0c8bc05d))
+- *(web)* Render the shared logo in a sized browser image ([`2c96699`](https://github.com/wilsonborba/certifications/commit/2c96699abf7f2f565dff0a8491fc96a570df6b7f))
+
+### 💼 Other Changes
+
+- Implement Certifications study source flow ([`dbc13c2`](https://github.com/wilsonborba/certifications/commit/dbc13c28869171e47a8df7213cd53fa9a43e95b3))
+- Merge remote-tracking branch 'origin/feature/54-study-source-flow' into integration/54-59-saved-attempt-stack ([`b295036`](https://github.com/wilsonborba/certifications/commit/b295036b2e0978aaad2b0c63fd88cc124cf56851))
+- Preserve study and generation routes (#55) ([`d2db17b`](https://github.com/wilsonborba/certifications/commit/d2db17bebd028fee69fb7ec071d1e283cc277823))
+- Add public question reuse API hooks ([`ad5b77a`](https://github.com/wilsonborba/certifications/commit/ad5b77acb6f115e7e6710a76342580e571490fa2))
+- Preserve durable generation flow (#56) ([`b5a1c98`](https://github.com/wilsonborba/certifications/commit/b5a1c98338770f379396c57625717ecf8691a375))
+- Add durable attempt API hooks ([`1e9d48f`](https://github.com/wilsonborba/certifications/commit/1e9d48f1cf14b42a7c20c11148b9a6b8c8b654d6))
+- Preserve attempt and generation routes (#57) ([`f4d0f7b`](https://github.com/wilsonborba/certifications/commit/f4d0f7b72b37b6912c534aade0236c7275cea441))
+- Add public quiz statistics API hook ([`4414201`](https://github.com/wilsonborba/certifications/commit/441420117667dbca88f9e97f76fe6ac12259d6a3))
+- Combine attempt results and generation routes (#58) ([`73eb4a0`](https://github.com/wilsonborba/certifications/commit/73eb4a0309d3a0977717a17b3b3639ba88463505))
+- Add certificate verification API hooks ([`932b700`](https://github.com/wilsonborba/certifications/commit/932b700c3da673d6aa79050e1e45c8a780cc2581))
+- Preserve certificate verification route (#59) ([`7676f16`](https://github.com/wilsonborba/certifications/commit/7676f16494c95449b68680dd9a94a03a4e9b836f))
+- Add private quiz stats and created study history ([`5d9b0e2`](https://github.com/wilsonborba/certifications/commit/5d9b0e25eccef70e0b385ccb29c66a193a84488d))
+- Use plain separators in created history range ([`d34c641`](https://github.com/wilsonborba/certifications/commit/d34c64162a064690fbd27051463986c907d798ef))
+- Merge accepted cookie bar removal into certifications UI
+
+# Conflicts:
+#	CHANGELOG.md ([`e9405c4`](https://github.com/wilsonborba/certifications/commit/e9405c47a41736c5366ca4eca164445b87ed54b9))
+- Align expanded certificate activity facts ([`febb78f`](https://github.com/wilsonborba/certifications/commit/febb78f73019c7169fae07aa62934347a9541762))
+- Localize attempt review statistics values ([`6bb7b64`](https://github.com/wilsonborba/certifications/commit/6bb7b644bf4a980ca5fe27287236925c2049c059))
+- Merge branch 'fix/57-attempt-lifecycle-activity' into review/54-59-coherent-candidate ([`f5539e8`](https://github.com/wilsonborba/certifications/commit/f5539e8ec856e48016ddebb26621a2ab34bf08c3))
+- Merge branch 'fix/54-analysis-consumer' into review/54-59-coherent-candidate ([`93cd498`](https://github.com/wilsonborba/certifications/commit/93cd498530f27548ff802a0d09d64c33fa24941e))
+- Merge branch 'fix/54-study-selection-contract' into feature/54-59-coherent-integration ([`4d4c3c1`](https://github.com/wilsonborba/certifications/commit/4d4c3c19d29fbbcc7e6463f74759d79708108928))
+- Merge branch 'fix/54-study-selection-contract' into feature/54-59-coherent-integration ([`41eb66d`](https://github.com/wilsonborba/certifications/commit/41eb66d568f15fed50d8467375cafbad2b3ccb46))
+- Merge branch 'fix/59-attempt-activity-localization' into feature/54-59-coherent-integration ([`98db2cd`](https://github.com/wilsonborba/certifications/commit/98db2cd449db1057ee54eaf5e205482774afd4ea))
+- Merge branch 'fix/54-create-detail-retry' into feature/54-59-coherent-integration ([`344a4d3`](https://github.com/wilsonborba/certifications/commit/344a4d3e2bede22cbf62c4e764dfc18fe6a10922))
+- Merge dashboard history recovery into coherent review candidate ([`e810334`](https://github.com/wilsonborba/certifications/commit/e8103349e40d2d2394147ca36aa5b155a43a6db0))
+- Merge zero-study attempt history into coherent review candidate ([`aaa0942`](https://github.com/wilsonborba/certifications/commit/aaa09421a565ddb3fcc92f56890ada42d28c599d))
+- Merge dashboard history follow-up into attempt metadata topic ([`1da5051`](https://github.com/wilsonborba/certifications/commit/1da50512bc4a356ee642dec4c0a6d62b5426cb41))
+- Merge repeat-attempt metadata into coherent review candidate ([`8abb8bb`](https://github.com/wilsonborba/certifications/commit/8abb8bbdde88efa93185b5c93d36f47b1b40a99c))
+- Merge repeat metadata fixture correction ([`9b99867`](https://github.com/wilsonborba/certifications/commit/9b99867971fa70740d3f0f7811c193796633d76d))
+- Merge responsive app layout into V2 history work ([`6f70dfb`](https://github.com/wilsonborba/certifications/commit/6f70dfb97f859d3deff893577c8a3dcfe837902d))
+- Merge completed-attempt filter into coherent V2 review ([`5fe67f4`](https://github.com/wilsonborba/certifications/commit/5fe67f4824caabfbd2ef6336a7951e6b453d963b))
+- Merge commit '6edf512672206b6152e52541efbe7b276b81e870' into feature/54-59-coherent-final-review ([`ca102ea`](https://github.com/wilsonborba/certifications/commit/ca102ea1c3b9555fff3acc996680acae541517e3))
+- Merge commit '122f5857fa52e3ade3c595e6ea1b3cf6449274b6' into feature/54-59-coherent-final-review ([`8fadb89`](https://github.com/wilsonborba/certifications/commit/8fadb897e5b90ad3ad59b4140e002cfe962f5df6))
+- Merge commit 'e8782b0' into feature/65-native-delivery ([`68b661b`](https://github.com/wilsonborba/certifications/commit/68b661b4d306dcbc35e950127f89978da80a1cd4))
+
+### 🚜 Refactor
+
+- *(platform)* Isolate browser navigation and local storage ([`e050c7c`](https://github.com/wilsonborba/certifications/commit/e050c7c69ce5b49d59a37f249832f07b7f710b88))
+
+### 📚 Documentation
+
+- *(changelog)* Note saved attempt flow (#57) ([`dedab56`](https://github.com/wilsonborba/certifications/commit/dedab56762b5d0375284de0b1de090c70ede293f))
+- *(changelog)* Regenerate unreleased entries ([`f87ea6a`](https://github.com/wilsonborba/certifications/commit/f87ea6a5a5f8fdfe06a9a45000ee23b14216e920))
+- *(changelog)* Add #59 unreleased entry ([`1453f62`](https://github.com/wilsonborba/certifications/commit/1453f62698dec4bfea6ca37d036bc7ba06ef3ca5))
+- *(changelog)* Add CertUI follow-up entry ([`c8457a9`](https://github.com/wilsonborba/certifications/commit/c8457a96c6b6677a847293eb4c4150d32f61ae29))
+- Add issue 53 runtime review evidence ([`5ec1aa6`](https://github.com/wilsonborba/certifications/commit/5ec1aa694f862750a3424204eb6b055e9a492840))
+- *(native)* Keep signing credentials outside the frontend checkout ([`7bfe73b`](https://github.com/wilsonborba/certifications/commit/7bfe73b0e9923ffd377c81adc0c9db8d05029955))
+- *(native)* Keep private signing configuration outside the frontend ([`329b1ae`](https://github.com/wilsonborba/certifications/commit/329b1ae0bb091060bb13a9b257401bf229051048))
+- *(native)* State the Flutter SDK Android minimum accurately ([`50fc9de`](https://github.com/wilsonborba/certifications/commit/50fc9de7d9815ba8645b20017cf7ffaa816a39db))
+
+### 🎨 Styling
+
+- Format certificate client and trim test import ([`6edbe16`](https://github.com/wilsonborba/certifications/commit/6edbe163141d9bffedbe0ab2f4cca1c045945ead))
+
+### 🧪 Testing
+
+- Verify public question reuse service (#56) ([`7e00ed8`](https://github.com/wilsonborba/certifications/commit/7e00ed8f050747441c97385c017127eeaaa738e8))
+- Target certificate issue dialog actions ([`c77c7cb`](https://github.com/wilsonborba/certifications/commit/c77c7cb2be0d43e61bbe83fba4a43439ab66d55f))
+- Set the phone history viewport ([`a630f49`](https://github.com/wilsonborba/certifications/commit/a630f495fd99d2f7f7cffda19c0fd52781af4c36))
+- *(certificates)* Initialize locale data in app harnesses ([`802a221`](https://github.com/wilsonborba/certifications/commit/802a22107cf9102408dcd4adc143535fa3963fa6))
+- Verify expanded history actions are reachable ([`b4bdad0`](https://github.com/wilsonborba/certifications/commit/b4bdad02c4fa2622e63a5bed30d3ccb96331f1de))
+- *(history)* Use consistent repeat score fixtures ([`1685309`](https://github.com/wilsonborba/certifications/commit/1685309eefba32b6e544e1895d29808c2ba23928))
+- *(certifications)* Update emoji font asset references ([`122f585`](https://github.com/wilsonborba/certifications/commit/122f5857fa52e3ade3c595e6ea1b3cf6449274b6))
+- *(landing)* Run filesystem font checks on the VM ([`59feb5c`](https://github.com/wilsonborba/certifications/commit/59feb5c1e8a7f976a4511f2ddaaf086bd3afb23d))
+
+### ⚙️ Miscellaneous Tasks
+
+- *(gitflow)* Back-merge v1.0.1 into development ([`4b2ff59`](https://github.com/wilsonborba/certifications/commit/4b2ff59f31e8cf0fdcca293fdbd61cd499daae64))
+- *(gitflow)* Sync v1.0.1 into feature/main ([`96146cc`](https://github.com/wilsonborba/certifications/commit/96146ccf12fa03ebf18db19c5b407ca089e8a285))
+- Remove temporary review preview entrypoints ([`6f6f4af`](https://github.com/wilsonborba/certifications/commit/6f6f4afee73632e2c312ee38dc73a70adf4a37f7))
+- *(web)* Resolve Flutter analysis deprecations ([`bf66ffc`](https://github.com/wilsonborba/certifications/commit/bf66ffc18632cb24530af188175c409ad1316378))
+- *(changelog)* Record v2 frontend readiness changes ([`09b6a4f`](https://github.com/wilsonborba/certifications/commit/09b6a4fe35a37bb2edd113a523bdf89672470e5f))
+- *(review)* Remove generated screenshots from project ([`6b30af1`](https://github.com/wilsonborba/certifications/commit/6b30af1dd3177de40e713a1ba89a603e36ef2a82))
+- *(web)* Resolve Flutter analysis deprecations ([`a745bf5`](https://github.com/wilsonborba/certifications/commit/a745bf5f86bb38401114607416f887af49c69499))
+- *(changelog)* Include landing and native delivery updates ([`bb57af3`](https://github.com/wilsonborba/certifications/commit/bb57af32f5bd5d86515684fd33e69e44f32306d1))
+- *(native)* Retain versioned installed release build helper ([`35161ac`](https://github.com/wilsonborba/certifications/commit/35161acd659a5777a708248ae28c71969953eb97))
+- *(changelog)* Record preview deployment checks ([`a05d31f`](https://github.com/wilsonborba/certifications/commit/a05d31f87e4d86d4f7b83982897be060b4683a4a))
+- *(gitflow)* Integrate reviewed Certifications v2 web candidate (#60) ([`d228295`](https://github.com/wilsonborba/certifications/commit/d22829569a15e85b136de49f0b81cacdb448fb8e))
+- *(changelog)* Include session cleanup safeguards ([`eb3a320`](https://github.com/wilsonborba/certifications/commit/eb3a320926ea6dba251468a27d1feb97a8ad03a6))
+- *(gitflow)* Integrate verified native session correction (#60) ([`825b88f`](https://github.com/wilsonborba/certifications/commit/825b88f11ec16ce422483fb3ffa3a4757231f035))
+- *(gitflow)* Integrate reviewed v2 features into development ([`03be495`](https://github.com/wilsonborba/certifications/commit/03be4955584babff023152ff8c8d4bc5e9655f96))
+- *(gitflow)* Integrate reviewed Android toolchain and plugin checks (#65) ([`cff8bdf`](https://github.com/wilsonborba/certifications/commit/cff8bdfc0920113a474d398d27914ab0120dd339))
+- *(gitflow)* Integrate Android packaging safeguards into development ([`ce97bc8`](https://github.com/wilsonborba/certifications/commit/ce97bc86825e3d42d172a0aa1a1bbc1744044b6b))
+- *(gitflow)* Integrate verified Android PDF plugin compatibility (#65) ([`66467b7`](https://github.com/wilsonborba/certifications/commit/66467b753c59cb3fe96d9bd7ffaa6c7b36898f0d))
+- *(gitflow)* Integrate user-authorized chart content (#67) ([`c8bafb0`](https://github.com/wilsonborba/certifications/commit/c8bafb052a610fdae3914a36ca302fec04260be2))
+- *(gitflow)* Integrate source-based charts and native PDF compatibility ([`fdd023f`](https://github.com/wilsonborba/certifications/commit/fdd023f4685631044bb7d5d7b8d71b82cf6ac68f))
+- *(gitflow)* Integrate authoritative chart fields (#67) ([`5248845`](https://github.com/wilsonborba/certifications/commit/52488452f9d0fd8925eb1ed9d860b73ac926d2f0))
+- *(gitflow)* Integrate browser-verified brand logo (#66) ([`0d40f30`](https://github.com/wilsonborba/certifications/commit/0d40f307cf00010645a5cd6e51ba618cb710aff3))
+- *(gitflow)* Promote verified chart and browser fixes ([`46011c5`](https://github.com/wilsonborba/certifications/commit/46011c5cf67ff6492ec13185554e620297082fd0))
 ## [1.0.1] - 2026-12-09
 
-### Fixed
+### 🚀 Features
 
-- The session exchange sends the application as `app_id`, the gateway field name (#64).
-- The web release build: `image` stays below 4.11.0, because `pdf` allows only `archive` below 4.1 (#61).
+- *(scripts)* Add automated app_prod_deploy.sh with Bangkok timestamp calculation ([`1aee089`](https://github.com/wilsonborba/certifications/commit/1aee08976cad856d94b60369e504d9e2d929b1eb))
+- *(settings)* Standardize app_dev_run.sh and resolve dynamic app URL for development ([`db5c9c9`](https://github.com/wilsonborba/certifications/commit/db5c9c9409e08a676e0918189ab5bbdb04ed2832))
+- *(core)* Add Area 10 routes, Area 11 API client, and screen_trail telemetry (#51) ([`a656d1d`](https://github.com/wilsonborba/certifications/commit/a656d1dd79c989fdf36e5eed0f48204c2bb299d5))
+- *(ui)* Design system on Visa Nova tokens with Ubuntu Sans and optimized bubbles (#52) ([`2d7f07b`](https://github.com/wilsonborba/certifications/commit/2d7f07b61bcee5a60db832ab9c24832a551802a2))
 
+### 🐛 Bug Fixes
+
+- *(wizard)* Fix docx selection payload and detect docx page count ([`8c0b6db`](https://github.com/wilsonborba/certifications/commit/8c0b6dbd7a2bb70aad84b8233ec044bd26438c7f))
+- *(deploy)* Handle eventual consistency 404 in deployment status polling ([`82127c8`](https://github.com/wilsonborba/certifications/commit/82127c82d2cac5e30404725604f399bf2fad41c4))
+- Remove unlimited (Max) question count option ([`3561247`](https://github.com/wilsonborba/certifications/commit/35612475bc29aa93f35555252c46fe83cb1ad281))
+- *(build)* Keep image below 4.11.0 for the web build (#61) ([`b0daad0`](https://github.com/wilsonborba/certifications/commit/b0daad08da8f39b417bc5b5579715e0ec0e1ab06))
+- *(core)* Fix Area 12 privacy, ScreenTrailObserver, Area 11 routes, and pubspec.lock (#51) ([`4e3c23f`](https://github.com/wilsonborba/certifications/commit/4e3c23f57b248f5999147647c0aba8af9999098d))
+- Remove cookie consent snackbar ([`64ba6e2`](https://github.com/wilsonborba/certifications/commit/64ba6e211c0d516c47e9fddafa97763004c0720f))
+- *(ui)* Merge removal of acceptance bars (#62) ([`e4284b1`](https://github.com/wilsonborba/certifications/commit/e4284b1925499f69d547a1f5cfeaf212f7bbd10f))
+- *(auth)* Send the application as app_id in the session exchange (#64) ([`d1aabc2`](https://github.com/wilsonborba/certifications/commit/d1aabc25d3812452a7d9275472dcca8bda0b36f0))
+- *(build)* Keep image below 4.11.0 for the web build (#61) ([`984f4c3`](https://github.com/wilsonborba/certifications/commit/984f4c3ca73cc5f6276bb3d641b99cb898dee268))
+
+### 💼 Other Changes
+
+- Merge branch 'fix/docx-selection-payload' into feature/main ([`96002a4`](https://github.com/wilsonborba/certifications/commit/96002a44edcefc1487190ca3e4eb6afcac9f312d))
+- Merge branch 'fix/remove-max-question-count' into feature/main ([`5e7920e`](https://github.com/wilsonborba/certifications/commit/5e7920ec5bf78447b853a4cfa8fe8b2c6de86e30))
+- Keep image below 4.11.0 for the web build (#61) ([`3c40dcc`](https://github.com/wilsonborba/certifications/commit/3c40dcc12a26dd65ceffea292a7a2c22ecffcdb7))
+- *(ui)* Optimized moving bubbles (#52) ([`956b96c`](https://github.com/wilsonborba/certifications/commit/956b96c24d2171b422473c3381cb8f4bbf2dea65))
+- Merge feature/51-core into feature/main (#51) ([`f3c5292`](https://github.com/wilsonborba/certifications/commit/f3c5292cbd824558053ef7bf024712e21ab05bf0))
+- Merge fix/51-sendback into feature/main (#51) ([`57b7fd1`](https://github.com/wilsonborba/certifications/commit/57b7fd18e594d70a9ccff739862fea30f43520ce))
+- Merge remote-tracking branch 'origin/feature/main' into feature/52-design-system ([`3c31934`](https://github.com/wilsonborba/certifications/commit/3c319346f79438fdc876668510f1668c53ceacb5))
+- Design system on Visa Nova tokens with Ubuntu Sans and optimized bubbles (#52) ([`14abd1f`](https://github.com/wilsonborba/certifications/commit/14abd1f4e605ec1a2b3811cf4bbc5a5ecc36046a))
+- Merge branch 'feature/main' into development ([`2070b10`](https://github.com/wilsonborba/certifications/commit/2070b10a74e205b55f3fc52bd78110a0ad85667a))
+- Merge branch 'feature/main' into development ([`97a767e`](https://github.com/wilsonborba/certifications/commit/97a767e89bbf95210fa5c3752df7070b5d2b2fa2))
+- Merge branch 'feature/main' into development ([`594fab3`](https://github.com/wilsonborba/certifications/commit/594fab3eac3a8453e654c3a565e2d1582ed656aa))
+- Merge branch 'feature/main' into development ([`c88f840`](https://github.com/wilsonborba/certifications/commit/c88f840651c07b104bef5a4ed7aef2aa8760bbd5))
+- Merge branch 'feature/main' into development ([`bb5ebdf`](https://github.com/wilsonborba/certifications/commit/bb5ebdfc6b40287f75f0f942c35e2f3cfef90974))
+- Merge branch 'feature/main' into development ([`26f45f1`](https://github.com/wilsonborba/certifications/commit/26f45f1aad12bba1c773384b9a804ecd01775c4d))
+- Hotfix v1.0.1 into main ([`2078dcd`](https://github.com/wilsonborba/certifications/commit/2078dcd2fd1877be838e316e656ba51ed8ddbaa2))
+
+### 🚜 Refactor
+
+- *(telemetry)* Update client error reporting to /apps/api/v1/client-error ([`357cf02`](https://github.com/wilsonborba/certifications/commit/357cf02692e352355c39549421d98e927f353263))
+
+### 📚 Documentation
+
+- *(changelog)* Record acceptance bar removal (#62) ([`e4e0b14`](https://github.com/wilsonborba/certifications/commit/e4e0b14d119bf4d5ae6b71747b6d2f0af7745281))
+
+### ⚙️ Miscellaneous Tasks
+
+- *(release)* Sync release/v1.0.0 back to feature/main ([`689130b`](https://github.com/wilsonborba/certifications/commit/689130b27a11b02f5455f18ff6af556a7a619843))
+- *(settings)* Dynamically resolve build timestamp from environment ([`02ad3f1`](https://github.com/wilsonborba/certifications/commit/02ad3f102d65a59649ea8fd654f5dfaac4ce560d))
+- Remove deprecated legacy tokenized query parameter ([`d8e9cbc`](https://github.com/wilsonborba/certifications/commit/d8e9cbcbc1da3372c439699a3c5817f08ac3a567))
+- *(release)* Sync release/v1.0.0 back to development ([`e514c97`](https://github.com/wilsonborba/certifications/commit/e514c976afc6952c1c0462c101ab1b17641e0f3d))
+- *(release)* Merge release/v1.0.0 into main ([`63aa28e`](https://github.com/wilsonborba/certifications/commit/63aa28e566a5112bf190ee4b3526794dbbd1069b))
+- *(release)* Sync release/v1.0.0 back to release/main ([`667924f`](https://github.com/wilsonborba/certifications/commit/667924f509ea0f6936c3343a66adc6eec0b45216))
+- *(release)* Sync latest build timestamp and docx fixes ([`dc3a4d3`](https://github.com/wilsonborba/certifications/commit/dc3a4d343172be1e18c9a9a2c964efd23f3c94c9))
+- *(release)* Merge release/main into main ([`7c240ad`](https://github.com/wilsonborba/certifications/commit/7c240add5614718ad63c819d2f6aa948954db10c))
+- *(release)* V1.0.1 ([`31f64e6`](https://github.com/wilsonborba/certifications/commit/31f64e607e4862675b6baa2f20a019ee1477da2e))
 ## [1.0.0] - 2026-09-08
 
 ### 🚀 Features
@@ -291,6 +531,7 @@ merge and was not touched. ([`4ef4b40`](https://github.com/wilsonborba/certifica
 - *(auth)* Send app when redeeming auth exchange ([`d4a9f3f`](https://github.com/wilsonborba/certifications/commit/d4a9f3f17f47a44e282a9b099a9fcaa87593cf49))
 - *(web)* Remove custom loading shell from index.html ([`ea5ea01`](https://github.com/wilsonborba/certifications/commit/ea5ea0116518dc9f31607e0867956653b7c5eab2))
 - Update build timestamp to Bangkok time (+07) ([`0b6f16e`](https://github.com/wilsonborba/certifications/commit/0b6f16ef748192dd27d781d0eee8ad033b9e17c5))
+- *(release)* Prepare v1.0.0 release documentation and changelog ([`7925f0a`](https://github.com/wilsonborba/certifications/commit/7925f0add8787d9bf6413d5070a81cec7b8a73db))
 
 ### ◀️ Revert
 

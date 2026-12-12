@@ -7,6 +7,7 @@ import 'package:certifications/presentation/components/auth/verify_session.dart'
 import 'package:certifications/presentation/components/preferences/app_preferences_controls.dart';
 import 'package:certifications/presentation/widgets/plans/on_plans.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 
 /// ---------------------------------------------------------------------------
 /// BoardingAppBar + MobileSideMenu
@@ -96,13 +97,44 @@ class BoardingAppBar extends StatelessWidget implements PreferredSizeWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxHeight: 50,
-                ),
-                child: Image.asset(
-                  logoAsset,
-                  fit: BoxFit.contain,
-                  semanticLabel: logoSemanticLabel,
+                constraints: const BoxConstraints(maxHeight: 50),
+                // The shared Asodya logo with the application name
+                // (title rule 8bbf2e77), like Annotations.
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox.square(
+                      dimension: 50,
+                      child: kIsWeb
+                          ? Image.network(
+                              Uri.base.resolve('/assets/$logoAsset').toString(),
+                              width: 50,
+                              height: 50,
+                              fit: BoxFit.contain,
+                              semanticLabel: logoSemanticLabel,
+                              webHtmlElementStrategy:
+                                  WebHtmlElementStrategy.prefer,
+                            )
+                          : Image.asset(
+                              logoAsset,
+                              width: 50,
+                              height: 50,
+                              fit: BoxFit.contain,
+                              semanticLabel: logoSemanticLabel,
+                            ),
+                    ),
+                    if (MediaQuery.sizeOf(context).width >= 360) ...[
+                      const SizedBox(width: 10),
+                      Text(
+                        context.tr('appName'),
+                        key: const Key('bar-app-name'),
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: -.3,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ),
@@ -154,6 +186,7 @@ class _InlineDesktopPreferences extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
+        const AppPreferencesButton(),
         IconButton(
           tooltip: context.tr('darkTheme'),
           icon: Icon(
@@ -170,9 +203,7 @@ class _InlineDesktopPreferences extends StatelessWidget {
           decoration: BoxDecoration(
             color: scheme.surfaceContainerHighest.withValues(alpha: 0.5),
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(
-              color: scheme.outline.withValues(alpha: 0.3),
-            ),
+            border: Border.all(color: scheme.outline.withValues(alpha: 0.3)),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -230,7 +261,9 @@ class _LangChip extends StatelessWidget {
           style: TextStyle(
             fontSize: 13,
             fontWeight: selected ? FontWeight.bold : FontWeight.normal,
-            color: selected ? scheme.onPrimary : scheme.onSurface.withValues(alpha: 0.75),
+            color: selected
+                ? scheme.onPrimary
+                : scheme.onSurface.withValues(alpha: 0.75),
           ),
         ),
       ),
@@ -259,11 +292,16 @@ class _UserProfileButton extends StatelessWidget {
           value: 'profile',
           child: Row(
             children: [
-              Icon(Icons.person_outline, color: scheme.onSurface.withValues(alpha: 0.6)),
+              Icon(
+                Icons.person_outline,
+                color: scheme.onSurface.withValues(alpha: 0.6),
+              ),
               const SizedBox(width: 12),
               Text(
                 context.tr('profile'),
-                style: TextStyle(color: scheme.onSurface.withValues(alpha: 0.6)),
+                style: TextStyle(
+                  color: scheme.onSurface.withValues(alpha: 0.6),
+                ),
               ),
             ],
           ),
@@ -284,7 +322,10 @@ class _UserProfileButton extends StatelessWidget {
               const SizedBox(width: 12),
               Text(
                 context.tr('logout'),
-                style: TextStyle(color: scheme.error, fontWeight: FontWeight.bold),
+                style: TextStyle(
+                  color: scheme.error,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
             ],
           ),
@@ -320,17 +361,21 @@ class _DesktopActions extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final isLoggedIn = readCsrfToken() != null && readCsrfToken()!.isNotEmpty;
 
-    void _defaultAbout() => redirectToUrl('https://${app_settings.ASODYA_MAIN_DOMAIN}', replace: false);
-    void _defaultHome() => NavigationService.pushReplacement(const SessionGate());
-    void _defaultPlans() => NavigationService.push(const OnPlansScreen());
+    void defaultAbout() => redirectToUrl(
+      'https://${app_settings.ASODYA_MAIN_DOMAIN}',
+      replace: false,
+    );
+    void defaultHome() =>
+        NavigationService.pushReplacement(const SessionGate());
+    void defaultPlans() => NavigationService.push(const OnPlansScreen());
 
-    final textStyle = TextStyle(
+    final textStyle = Theme.of(context).textTheme.labelLarge!.copyWith(
       color: scheme.onPrimary,
       fontSize: 22,
       fontWeight: FontWeight.w500,
     );
 
-    ButtonStyle _textBtnStyle(Color purple) {
+    ButtonStyle textBtnStyle(Color purple) {
       return ButtonStyle(
         padding: WidgetStateProperty.all(
           const EdgeInsets.symmetric(horizontal: 16),
@@ -348,7 +393,7 @@ class _DesktopActions extends StatelessWidget {
               : scheme.onSurface.withValues(alpha: .72),
         ),
         textStyle: WidgetStateProperty.resolveWith(
-          (s) => TextStyle(
+          (s) => Theme.of(context).textTheme.labelLarge!.copyWith(
             fontSize: s.contains(WidgetState.hovered) ? 23 : 22,
             fontWeight: s.contains(WidgetState.hovered)
                 ? FontWeight.w600
@@ -387,24 +432,24 @@ class _DesktopActions extends StatelessWidget {
           if (currentTab != 'studies')
             _HoverScale(
               child: TextButton(
-                style: _textBtnStyle(purple),
-                onPressed: onHome ?? _defaultHome,
+                style: textBtnStyle(purple),
+                onPressed: onHome ?? defaultHome,
                 child: Text(context.tr('studies')),
               ),
             ),
           if (currentTab != 'plans')
             _HoverScale(
               child: TextButton(
-                style: _textBtnStyle(purple),
-                onPressed: onPlans ?? _defaultPlans,
+                style: textBtnStyle(purple),
+                onPressed: onPlans ?? defaultPlans,
                 child: Text(context.tr('plans')),
               ),
             ),
           if (currentTab != 'about')
             _HoverScale(
               child: TextButton(
-                style: _textBtnStyle(purple),
-                onPressed: onAbout ?? _defaultAbout,
+                style: textBtnStyle(purple),
+                onPressed: onAbout ?? defaultAbout,
                 child: Text(context.tr('about')),
               ),
             ),
@@ -414,22 +459,22 @@ class _DesktopActions extends StatelessWidget {
           if (currentTab != 'plans')
             _HoverScale(
               child: TextButton(
-                style: _textBtnStyle(purple),
-                onPressed: onPlans ?? _defaultPlans,
+                style: textBtnStyle(purple),
+                onPressed: onPlans ?? defaultPlans,
                 child: Text(context.tr('plans')),
               ),
             ),
           if (currentTab != 'about')
             _HoverScale(
               child: TextButton(
-                style: _textBtnStyle(purple),
-                onPressed: onAbout ?? _defaultAbout,
+                style: textBtnStyle(purple),
+                onPressed: onAbout ?? defaultAbout,
                 child: Text(context.tr('about')),
               ),
             ),
           _HoverScale(
             child: TextButton(
-              style: _textBtnStyle(purple),
+              style: textBtnStyle(purple),
               onPressed: onLogin,
               child: Text(context.tr('logIn')),
             ),
@@ -505,13 +550,17 @@ class MobileSideMenu extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final isLoggedIn = readCsrfToken() != null && readCsrfToken()!.isNotEmpty;
 
-    void _defaultAbout() => redirectToUrl('https://${app_settings.ASODYA_MAIN_DOMAIN}', replace: false);
-    void _defaultHome() => NavigationService.pushReplacement(const SessionGate());
-    void _defaultPlans() => NavigationService.push(const OnPlansScreen());
+    void defaultAbout() => redirectToUrl(
+      'https://${app_settings.ASODYA_MAIN_DOMAIN}',
+      replace: false,
+    );
+    void defaultHome() =>
+        NavigationService.pushReplacement(const SessionGate());
+    void defaultPlans() => NavigationService.push(const OnPlansScreen());
 
-    void _close() => Navigator.of(context).maybePop();
+    void close() => Navigator.of(context).maybePop();
 
-    ListTile _item({
+    ListTile item({
       required IconData icon,
       required String label,
       required VoidCallback? onTap,
@@ -525,7 +574,7 @@ class MobileSideMenu extends StatelessWidget {
           ).textTheme.titleMedium?.copyWith(color: scheme.onSurface),
         ),
         onTap: () {
-          _close();
+          close();
           onTap?.call();
         },
       );
@@ -542,42 +591,42 @@ class MobileSideMenu extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               if (isLoggedIn && currentTab != 'studies')
-                _item(
+                item(
                   icon: Icons.school_outlined,
                   label: context.tr('studies'),
-                  onTap: onHome ?? _defaultHome,
+                  onTap: onHome ?? defaultHome,
                 ),
               if (currentTab != 'plans')
-                _item(
+                item(
                   icon: Icons.view_carousel_outlined,
                   label: context.tr('plans'),
-                  onTap: onPlans ?? _defaultPlans,
+                  onTap: onPlans ?? defaultPlans,
                 ),
               if (currentTab != 'about')
-                _item(
+                item(
                   icon: Icons.info_outline,
                   label: context.tr('about'),
-                  onTap: onAbout ?? _defaultAbout,
+                  onTap: onAbout ?? defaultAbout,
                 ),
               if (isLoggedIn) ...[
                 const Divider(height: 1),
-                _item(
+                item(
                   icon: Icons.person_outline,
                   label: context.tr('profile'),
                   onTap: null,
                 ),
-                _item(
+                item(
                   icon: Icons.logout,
                   label: context.tr('logout'),
                   onTap: onLogout ?? () async => defaultLogout(),
                 ),
               ] else ...[
-                _item(
+                item(
                   icon: Icons.login,
                   label: context.tr('logIn'),
                   onTap: onLogin,
                 ),
-                _item(
+                item(
                   icon: Icons.person_add_alt_1,
                   label: context.tr('signUp'),
                   onTap: onSignUp,
@@ -599,7 +648,7 @@ class MobileSideMenu extends StatelessWidget {
                   ).textTheme.titleMedium?.copyWith(color: scheme.onSurface),
                 ),
 
-                onTap: _close, // explicit close
+                onTap: close, // explicit close
               ),
             ],
           ),
