@@ -1,232 +1,34 @@
 import 'dart:convert';
-
 import 'package:certifications/core/utils/app_localizations.dart';
+import 'package:certifications/core/utils/my_nagivation.dart';
 import 'package:certifications/dal/remote/api_adapter.dart';
 import 'package:certifications/domain/services/certificate_verification_api_service.dart';
+import 'package:certifications/domain/services/session_service.dart';
 import 'package:certifications/presentation/components/certificates/certificate_issue_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-void main() {
-  testWidgets('previews and explicitly confirms the exact holder name', (
-    tester,
-  ) async {
-    final requests = <http.Request>[];
-    final client = MockClient((request) async {
-      requests.add(request);
-      if (request.method == 'GET') {
-        return http.Response(
-          jsonEncode({
-            'holder_id': null,
-            'display_name': null,
-            'confirmed': false,
-          }),
-          200,
-        );
-      }
-      if (request.method == 'PUT') {
-        return http.Response(
-          jsonEncode({
-            'holder_id': 'holder-1',
-            'display_name': 'Ana Silva',
-            'confirmed': true,
-          }),
-          200,
-        );
-      }
-      return http.Response(
-        jsonEncode({
-          'id': 'certificate-id',
-          'verification_code': 'ASODYA-CODE123456',
-          'holder_public_id': 'public-holder-1',
-          'holder_name': 'Ana Silva',
-          'quiz_id': 'quiz-1',
-          'quiz_title': 'Sample quiz',
-          'attempt_id': 'attempt-1',
-          'score_correct': 0,
-          'score_total': 1,
-          'status': 'active',
-          'revocation_reason': '',
-          'issued_at': 1760000000,
-          'revoked_at': null,
-          'pdf_url': '/certificates/ASODYA-CODE123456/files/pdf',
-          'image_url': '/certificates/ASODYA-CODE123456/files/image',
-        }),
-        200,
-      );
-    });
-    final service = CertificateVerificationApiService(
-      adapter: ApiAdapter(client: client, csrfTokenProvider: () => null),
-    );
-
-    await tester.pumpWidget(
-      MaterialApp(
-        locale: const Locale('en'),
-        localizationsDelegates: const [
-          AppLocalizationsDelegate(),
-          FallbackMaterialLocalizationsDelegate(),
-          DefaultWidgetsLocalizations.delegate,
-          DefaultMaterialLocalizations.delegate,
-        ],
-        home: Scaffold(
-          body: ListView(
-            children: [
-              CertificateIssueCard(attemptId: 'attempt-1', service: service),
-            ],
-          ),
-        ),
-      ),
-    );
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), ' Ana   Silva ');
-    await tester.pump();
-    expect(find.text('Ana Silva'), findsOneWidget);
-    await tester.tap(find.text('Preview and confirm name'));
-    await tester.pumpAndSettle();
-    expect(find.text('Name preview'), findsNWidgets(2));
-    expect(find.text('Ana Silva'), findsNWidgets(2));
-    await tester.tap(
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.byType(FilledButton),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(find.textContaining('ASODYA-CODE123456'), findsOneWidget);
-    expect(requests.map((r) => '${r.method} ${r.url.path}'), [
-      'GET /apps/certifications/v1/me/identity',
-      'PUT /apps/certifications/v1/me/identity',
-      'POST /apps/certifications/v1/attempts/attempt-1/certificate',
-    ]);
-    expect(jsonDecode(requests[1].body), {'display_name': 'Ana Silva'});
-  });
-
-  testWidgets('server eligibility errors stop certificate issuance', (
-    tester,
-  ) async {
-    final client = MockClient((request) async {
-      if (request.method == 'GET') {
-        return http.Response(
-          jsonEncode({
-            'holder_id': 'holder-1',
-            'display_name': 'Ana Silva',
-            'confirmed': true,
-          }),
-          200,
-        );
-      }
-      return http.Response(
-        jsonEncode({
-          'error': 'private_quiz',
-          'message': 'Private quizzes do not issue certificates',
-        }),
-        422,
-      );
-    });
-    final service = CertificateVerificationApiService(
-      adapter: ApiAdapter(client: client, csrfTokenProvider: () => null),
-    );
-    await tester.pumpWidget(_issueCardApp(service));
-    await tester.pumpAndSettle();
-
-    final issueButton = find.descendant(
-      of: find.byType(CertificateIssueCard),
-      matching: find.widgetWithText(
-        FilledButton,
-        'Issue completion certificate',
-      ),
-    );
-    expect(issueButton, findsOneWidget);
-    await tester.tap(issueButton);
-    await tester.pumpAndSettle();
-
-    expect(
-      find.text('This attempt does not meet the certificate requirements.'),
-      findsOneWidget,
-    );
-    expect(
-      find.descendant(
-        of: find.byType(CertificateIssueCard),
-        matching: find.byType(FilledButton),
-      ),
-      findsNothing,
-    );
-  });
-
-  testWidgets('temporary issuance failure offers a retry', (tester) async {
-    var issueCalls = 0;
-    final client = MockClient((request) async {
-      if (request.method == 'GET') {
-        return http.Response(
-          jsonEncode({
-            'holder_id': null,
-            'display_name': null,
-            'confirmed': false,
-          }),
-          200,
-        );
-      }
-      if (request.method == 'PUT') {
-        return http.Response(
-          jsonEncode({
-            'holder_id': 'holder-1',
-            'display_name': 'Ana Silva',
-            'confirmed': true,
-          }),
-          200,
-        );
-      }
-      issueCalls++;
-      if (issueCalls == 1) {
-        return http.Response(
-          jsonEncode({
-            'error': 'service_unavailable',
-            'message': 'Required service is unavailable',
-          }),
-          503,
-        );
-      }
-      return http.Response(jsonEncode(_issuedCertificateDto()), 200);
-    });
-    final service = CertificateVerificationApiService(
-      adapter: ApiAdapter(client: client, csrfTokenProvider: () => null),
-    );
-    await tester.pumpWidget(_issueCardApp(service));
-    await tester.pumpAndSettle();
-
-    await tester.enterText(find.byType(TextField), 'Ana Silva');
-    await tester.pump();
-    await tester.tap(find.text('Preview and confirm name'));
-    await tester.pumpAndSettle();
-    expect(find.byType(AlertDialog), findsOneWidget);
-    await tester.tap(
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.byType(FilledButton),
-      ),
-    );
-    await tester.pumpAndSettle();
-    expect(
-      find.text('The certificate service is unavailable. Try again.'),
-      findsOneWidget,
-    );
-    await tester.tap(
-      find.descendant(
-        of: find.byType(CertificateIssueCard),
-        matching: find.widgetWithText(FilledButton, 'Retry certificate issue'),
-      ),
-    );
-    await tester.pumpAndSettle();
-
-    expect(issueCalls, 2);
-    expect(find.textContaining('ASODYA-CODE123456'), findsOneWidget);
-  });
-}
-
-Widget _issueCardApp(CertificateVerificationApiService service) => MaterialApp(
+Map<String, dynamic> issued() => {
+  'id': 'certificate-id',
+  'verification_code': 'QA-CODE',
+  'holder_public_id': 'public-holder',
+  'holder_name': 'Ana Silva',
+  'quiz_id': 'quiz-own',
+  'quiz_title': 'Polygon fixture',
+  'attempt_id': 'attempt-own',
+  'score_correct': 0,
+  'score_total': 1,
+  'status': 'active',
+  'revocation_reason': '',
+  'issued_at': 1760000000,
+  'revoked_at': null,
+  'pdf_url': '/certificates/QA-CODE/files/pdf',
+  'image_url': '/certificates/QA-CODE/files/image',
+};
+Widget app(CertificateVerificationApiService service) => MaterialApp(
+  navigatorKey: NavigationService.navigatorKey,
   locale: const Locale('en'),
   localizationsDelegates: const [
     AppLocalizationsDelegate(),
@@ -234,29 +36,227 @@ Widget _issueCardApp(CertificateVerificationApiService service) => MaterialApp(
     DefaultWidgetsLocalizations.delegate,
     DefaultMaterialLocalizations.delegate,
   ],
+  onGenerateRoute: (s) => MaterialPageRoute(
+    settings: s,
+    builder: (_) => Scaffold(body: Text('Destination ${s.name}')),
+  ),
   home: Scaffold(
     body: ListView(
       children: [
-        CertificateIssueCard(attemptId: 'attempt-1', service: service),
+        CertificateIssueCard(attemptId: 'attempt-own', service: service),
       ],
     ),
   ),
 );
+CertificateVerificationApiService service(
+  Future<http.Response> Function(http.Request) handle,
+) => CertificateVerificationApiService(
+  adapter: ApiAdapter(
+    client: MockClient(handle),
+    csrfTokenProvider: () => null,
+  ),
+);
+Future<void> request(WidgetTester t) async {
+  await t.tap(find.widgetWithText(FilledButton, 'Request certificate'));
+  await t.pumpAndSettle();
+}
 
-Map<String, dynamic> _issuedCertificateDto() => {
-  'id': 'certificate-id',
-  'verification_code': 'ASODYA-CODE123456',
-  'holder_public_id': 'holder-1',
-  'holder_name': 'Ana Silva',
-  'quiz_id': 'quiz-1',
-  'quiz_title': 'Sample quiz',
-  'attempt_id': 'attempt-1',
-  'score_correct': 0,
-  'score_total': 1,
-  'status': 'active',
-  'revocation_reason': '',
-  'issued_at': 1760000000,
-  'revoked_at': null,
-  'pdf_url': '/certificates/ASODYA-CODE123456/files/pdf',
-  'image_url': '/certificates/ASODYA-CODE123456/files/image',
-};
+void main() {
+  testWidgets(
+    'mount makes no request and eligibility is checked before holder identity',
+    (t) async {
+      final requests = <http.Request>[];
+      var confirmed = false;
+      final api = service((r) async {
+        requests.add(r);
+        if (r.method == 'GET') {
+          return http.Response(
+            jsonEncode({
+              'holder_id': null,
+              'display_name': null,
+              'confirmed': false,
+            }),
+            200,
+          );
+        }
+        if (r.method == 'PUT') {
+          confirmed = true;
+          return http.Response(
+            jsonEncode({
+              'holder_id': 'holder-own',
+              'display_name': 'Ana Silva',
+              'confirmed': true,
+            }),
+            200,
+          );
+        }
+        if (!confirmed) {
+          return http.Response(
+            '{"error":"identity_not_confirmed","message":"Confirm holder identity"}',
+            422,
+          );
+        }
+        return http.Response(jsonEncode(issued()), 200);
+      });
+      await t.pumpWidget(app(api));
+      await t.pumpAndSettle();
+      expect(requests, isEmpty);
+      expect(find.byType(TextField), findsNothing);
+      await request(t);
+      expect(requests.map((r) => r.method), ['POST', 'GET']);
+      expect(find.byType(TextField), findsOneWidget);
+      await t.enterText(find.byType(TextField), ' Ana   Silva ');
+      await t.pump();
+      await t.tap(find.text('Preview and confirm name'));
+      await t.pumpAndSettle();
+      expect(find.text('Ana Silva'), findsNWidgets(2));
+      await t.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(FilledButton),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(requests.map((r) => r.method), ['POST', 'GET', 'PUT']);
+      expect(jsonDecode(requests.last.body), {'display_name': 'Ana Silva'});
+      expect(find.textContaining('QA-CODE'), findsNothing);
+      await request(t);
+      expect(requests.map((r) => r.method), ['POST', 'GET', 'PUT', 'POST']);
+      expect(find.textContaining('QA-CODE'), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+    },
+  );
+  for (final item in [
+    (
+      422,
+      'private_quiz',
+      'Certificates are not available for private quizzes.',
+    ),
+    (
+      403,
+      'creator_practice_only',
+      'This creator practice attempt cannot issue a certificate.',
+    ),
+    (
+      422,
+      'attempt_not_completed',
+      'Complete this attempt before requesting a certificate.',
+    ),
+  ]) {
+    testWidgets('${item.$2} denial never asks for a permanent holder name', (
+      t,
+    ) async {
+      final requests = <http.Request>[];
+      final api = service((r) async {
+        requests.add(r);
+        return http.Response(
+          jsonEncode({'error': item.$2, 'message': 'Fixture denial'}),
+          item.$1,
+        );
+      });
+      await t.pumpWidget(app(api));
+      await t.pumpAndSettle();
+      await request(t);
+      expect(requests, hasLength(1));
+      expect(requests.single.method, 'POST');
+      expect(find.text(item.$3), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+      expect(find.byType(FilledButton), findsNothing);
+      expect(find.text('Retry certificate issue'), findsNothing);
+    });
+  }
+  testWidgets('canceling exact name confirmation performs no identity mutation', (
+    t,
+  ) async {
+    final requests = <http.Request>[];
+    final api = service((r) async {
+      requests.add(r);
+      return r.method == 'POST'
+          ? http.Response(
+              '{"error":"identity_not_confirmed","message":"Confirm identity"}',
+              422,
+            )
+          : http.Response(
+              '{"holder_id":null,"display_name":null,"confirmed":false}',
+              200,
+            );
+    });
+    await t.pumpWidget(app(api));
+    await t.pumpAndSettle();
+    await request(t);
+    await t.enterText(find.byType(TextField), 'Ana Silva');
+    await t.pump();
+    await t.tap(find.text('Preview and confirm name'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('Close'));
+    await t.pumpAndSettle();
+    expect(requests.map((r) => r.method), ['POST', 'GET']);
+    expect(find.textContaining('QA-CODE'), findsNothing);
+  });
+  testWidgets(
+    'temporary error retries the exact saved attempt without a score threshold',
+    (t) async {
+      final requests = <http.Request>[];
+      final api = service((r) async {
+        requests.add(r);
+        return requests.length == 1
+            ? http.Response(
+                '{"error":"service_unavailable","message":"Unavailable"}',
+                503,
+              )
+            : http.Response(jsonEncode(issued()), 200);
+      });
+      await t.pumpWidget(app(api));
+      await t.pumpAndSettle();
+      await request(t);
+      await t.tap(find.widgetWithText(FilledButton, 'Retry certificate issue'));
+      await t.pumpAndSettle();
+      expect(
+        requests.map((r) => r.url.path),
+        everyElement(
+          '/apps/certifications/v1/attempts/attempt-own/certificate',
+        ),
+      );
+      expect(requests.map((r) => r.method), everyElement('POST'));
+      expect(find.textContaining('QA-CODE'), findsOneWidget);
+    },
+  );
+  testWidgets(
+    '401 offers ordinary sign in while 403 preserves authenticated identity',
+    (t) async {
+      for (final status in [401, 403]) {
+        await t.pumpWidget(const SizedBox.shrink());
+        SessionService.instance.status = SessionStatus.authenticated;
+        await t.pumpWidget(
+          app(
+            service(
+              (_) async => http.Response(
+                '{"error":"access_denied","message":"Denied"}',
+                status,
+              ),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        await request(t);
+        expect(SessionService.instance.status, SessionStatus.authenticated);
+        expect(find.byType(TextField), findsNothing);
+        if (status == 401) {
+          await t.tap(find.text('Log in'));
+          await t.pumpAndSettle();
+          expect(SessionService.instance.status, SessionStatus.anonymous);
+          expect(
+            find.text('Destination /v1/attempts/attempt-own/results'),
+            findsOneWidget,
+          );
+        } else {
+          expect(
+            find.text('You cannot request a certificate for this attempt.'),
+            findsOneWidget,
+          );
+          expect(find.text('Log in'), findsNothing);
+        }
+      }
+    },
+  );
+}

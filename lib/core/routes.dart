@@ -15,6 +15,8 @@ enum CertificationsScreen {
   attemptResults,
   history,
   certificate,
+  certificates,
+  notFound,
   syncAuth,
   plans,
   sharedQuiz,
@@ -44,7 +46,8 @@ class CertificationsRoute {
     CertificationsScreen.studyQuestions ||
     CertificationsScreen.attempt ||
     CertificationsScreen.attemptResults ||
-    CertificationsScreen.history => true,
+    CertificationsScreen.history ||
+    CertificationsScreen.certificates => true,
     _ => false,
   };
 
@@ -146,6 +149,12 @@ class CertificationsRoute {
               routeTemplate: '/v1/studies',
               queryParameters: qp,
             );
+          case 'certificates':
+            return CertificationsRoute(
+              screen: CertificationsScreen.certificates,
+              routeTemplate: '/v1/certificates',
+              queryParameters: qp,
+            );
           case 'history':
             return CertificationsRoute(
               screen: CertificationsScreen.history,
@@ -239,8 +248,8 @@ class CertificationsRoute {
     }
 
     return CertificationsRoute(
-      screen: CertificationsScreen.landing,
-      routeTemplate: '/',
+      screen: CertificationsScreen.notFound,
+      routeTemplate: '/not-found',
       queryParameters: qp,
     );
   }
