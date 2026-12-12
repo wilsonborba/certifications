@@ -5,8 +5,7 @@ import 'package:certifications/core/utils/app_localizations.dart';
 ///  renders the topics grid for desktop layout
 /// and wires up search/pagination via BaseSyncAuthState (no duplication).
 class DesktopSyncAuth extends BaseSyncAuth {
-  const DesktopSyncAuth({super.key, String? authExchangeToken})
-    : super(authExchangeToken: authExchangeToken);
+  const DesktopSyncAuth({super.key, super.authExchangeToken});
 
   @override
   State<DesktopSyncAuth> createState() => _DesktopSyncAuthState();
