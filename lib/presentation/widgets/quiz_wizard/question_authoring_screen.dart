@@ -762,6 +762,16 @@ class _QuestionVisualDialogState extends State<_QuestionVisualDialog> {
         );
         if (!mounted) return;
         setState(() => _pendingVisualJob = job);
+        final authoritativePage = _preparedPage(page, job);
+        if (!reports.TemplateValidator.validate(
+          template,
+          authoritativePage.visual!,
+          authoritativePage.descriptor,
+        ).isValid) {
+          throw const FormatException(
+            'Prepared Reports fields do not match the template',
+          );
+        }
         await Future<void>.delayed(const Duration(milliseconds: 1800));
         await WidgetsBinding.instance.endOfFrame;
         final renderObject = _previewKey.currentContext?.findRenderObject();
@@ -831,6 +841,37 @@ class _QuestionVisualDialogState extends State<_QuestionVisualDialog> {
     }
   }
 
+  reports.DatasetPage _preparedPage(
+    reports.DatasetPage loadedPage,
+    PreparedQuestionVisualJob job,
+  ) => reports.DatasetPage(
+    descriptor: reports.DatasetDescriptor(
+      datasetId: loadedPage.descriptor.datasetId,
+      title: loadedPage.descriptor.title,
+      description: loadedPage.descriptor.description,
+      equation: loadedPage.descriptor.equation,
+      fields: job.fields
+          .map(reports.FieldInfo.fromJson)
+          .toList(growable: false),
+      filters: loadedPage.descriptor.filters,
+      dataTier: loadedPage.descriptor.dataTier,
+      canView: loadedPage.descriptor.canView,
+      visibility: loadedPage.descriptor.visibility,
+      meta: loadedPage.descriptor.meta,
+    ),
+    rows: job.rows,
+    offset: 0,
+    limit: job.rows.length,
+    totalRows: job.rows.length,
+    lineage: loadedPage.lineage,
+    visual: reports.CardVisualBinding(
+      template: job.templateId,
+      version: job.templateVersion,
+      mapping: job.mapping,
+      options: job.config.map((key, value) => MapEntry(key, '$value')),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final loadedPage = _page;
@@ -838,20 +879,7 @@ class _QuestionVisualDialogState extends State<_QuestionVisualDialog> {
     final template = _template;
     final page = loadedPage == null || job == null
         ? loadedPage
-        : reports.DatasetPage(
-            descriptor: loadedPage.descriptor,
-            rows: job.rows,
-            offset: 0,
-            limit: job.rows.length,
-            totalRows: job.rows.length,
-            lineage: loadedPage.lineage,
-            visual: reports.CardVisualBinding(
-              template: job.templateId,
-              version: job.templateVersion,
-              mapping: job.mapping,
-              options: job.config.map((key, value) => MapEntry(key, '$value')),
-            ),
-          );
+        : _preparedPage(loadedPage, job);
     final binding = page?.visual;
     final height = MediaQuery.sizeOf(context).height;
     return Dialog(
