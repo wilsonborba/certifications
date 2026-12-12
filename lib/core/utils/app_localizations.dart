@@ -2287,7 +2287,7 @@ class AppLocalizations {
       'reportsVisualTemplate': 'แผนภูมิ การ์ด หรือตาราง',
       'reportsVisualNoTemplates': 'โครงการนี้ยังไม่มีแม่แบบที่เผยแพร่',
       'reportsVisualMapping': 'เลือกฟิลด์สำหรับภาพ',
-      'reportsVisualSlotCount': 'เลือก {min} ถึง {max} ฟิลด์',
+      'reportsVisualSlotCount': 'เลือกตั้งแต่ {min} ถึง {max} ฟิลด์',
       'reportsVisualApplyFirst': 'ใช้ตัวกรองที่เปลี่ยนก่อนบันทึก',
       'reportsVisualNoRows': 'ไม่มีข้อมูลที่ตรงกับตัวกรองเหล่านี้',
       'reportsVisualTableLimit':
