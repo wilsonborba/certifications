@@ -5,6 +5,7 @@ import 'package:certifications/core/utils/app_preferences.dart';
 import 'package:certifications/core/utils/my_nagivation.dart';
 import 'package:certifications/domain/services/session_service.dart';
 import 'package:certifications/core/settings.dart';
+import 'package:certifications/core/routes.dart';
 import 'package:certifications/presentation/components/preferences/app_preferences_controls.dart';
 
 class WorkspaceSessionScope extends InheritedNotifier<SessionService> {
@@ -45,12 +46,34 @@ class AuthenticatedShell extends StatelessWidget {
   final String? backPath;
 
   static const destinations = <(String, String, IconData)>[
-    ('/v1/dashboard', 'workspaceOverview', Icons.dashboard_outlined),
-    ('/v1/studies', 'myStudiesTitle', Icons.folder_outlined),
+    ('/v1/dashboard', 'workspaceDashboardNav', Icons.dashboard_outlined),
+    ('/v1/studies', 'workspaceStudiesNav', Icons.folder_outlined),
     ('/v1/history', 'attemptHistory', Icons.history),
     ('/v1/certificates', 'certificates', Icons.workspace_premium_outlined),
     ('/v1/catalog', 'workspaceCatalog', Icons.search),
   ];
+
+  static String? selectedSection(String path) {
+    final screen = CertificationsRoute.parse(Uri.parse(path)).screen;
+    return switch (screen) {
+      CertificationsScreen.dashboard => '/v1/dashboard',
+      CertificationsScreen.studies ||
+      CertificationsScreen.studyNew ||
+      CertificationsScreen.studyDetail ||
+      CertificationsScreen.studyQuestions ||
+      CertificationsScreen.generation ||
+      CertificationsScreen.ownedQuizStatistics => '/v1/studies',
+      CertificationsScreen.history ||
+      CertificationsScreen.attempt ||
+      CertificationsScreen.attemptResults => '/v1/history',
+      CertificationsScreen.catalog ||
+      CertificationsScreen.quizDetail ||
+      CertificationsScreen.publicQuizStatistics => '/v1/catalog',
+      CertificationsScreen.certificates ||
+      CertificationsScreen.certificate => '/v1/certificates',
+      _ => null,
+    };
+  }
 
   Widget _navigation(BuildContext context, {bool drawer = false}) => ListView(
     padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
@@ -62,7 +85,7 @@ class AuthenticatedShell extends StatelessWidget {
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),
-            selected: Uri.parse(currentPath).path == destination.$1,
+            selected: selectedSection(currentPath) == destination.$1,
             leading: Icon(destination.$3),
             title: Text(context.tr(destination.$2)),
             onTap: () {
