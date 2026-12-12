@@ -141,7 +141,21 @@ class _OnStudyDashboardScreenState extends State<OnStudyDashboardScreen> {
     final id = Uri.encodeComponent(study.id);
     final generation = study.latestGeneration;
     final pending = _pendingByQuiz[study.quizId];
-    if (!author && generation != null && generation.status != 'completed') {
+    final terminalJob =
+        generation != null &&
+        !generation.isActive &&
+        generation.status != 'completed';
+    if (!author &&
+        study.quizId.isNotEmpty &&
+        (study.isQuizActive || (pending != null && terminalJob))) {
+      _navigate(
+        pending == null
+            ? '/v1/quizzes/${Uri.encodeComponent(study.quizId)}?take=true'
+            : '/v1/attempts/${Uri.encodeComponent(pending.id)}',
+      );
+    } else if (!author &&
+        generation != null &&
+        generation.status != 'completed') {
       _navigate('/v1/generations/${Uri.encodeComponent(generation.id)}');
     } else if (study.canAdoptDraft ||
         (study.canEditQuiz && (author || study.isQuizDraft))) {
@@ -158,6 +172,16 @@ class _OnStudyDashboardScreenState extends State<OnStudyDashboardScreen> {
   }
 
   String _primaryLabel(Study study) {
+    final generation = study.latestGeneration;
+    final pending = _pendingByQuiz.containsKey(study.quizId);
+    final terminalJob =
+        generation != null &&
+        !generation.isActive &&
+        generation.status != 'completed';
+    if (study.quizId.isNotEmpty &&
+        (study.isQuizActive || (pending && terminalJob))) {
+      return pending ? 'workspaceResumeAttempt' : 'workspaceOpenAssessment';
+    }
     if (study.latestGeneration != null &&
         study.latestGeneration!.status != 'completed') {
       return 'generationProgressTitle';
@@ -682,6 +706,11 @@ class _OnStudyDashboardScreenState extends State<OnStudyDashboardScreen> {
                   if (v == 'info') _info(study);
                   if (v == 'delete') _delete({study.id});
                   if (v == 'author') _open(study, author: true);
+                  if (v == 'generation' && study.latestGeneration != null) {
+                    _navigate(
+                      '/v1/generations/${Uri.encodeComponent(study.latestGeneration!.id)}',
+                    );
+                  }
                   if (v == 'take') {
                     NavigationService.go(
                       '/v1/quizzes/${Uri.encodeComponent(study.quizId)}?take=true',
@@ -694,10 +723,15 @@ class _OnStudyDashboardScreenState extends State<OnStudyDashboardScreen> {
                       value: 'author',
                       child: Text(context.tr('quizContinueDraft')),
                     ),
-                  if (study.quizId.isNotEmpty)
+                  if (study.isQuizActive && study.quizId.isNotEmpty)
                     PopupMenuItem(
                       value: 'take',
                       child: Text(context.tr('workspaceOpenQuiz')),
+                    ),
+                  if (study.latestGeneration != null)
+                    PopupMenuItem(
+                      value: 'generation',
+                      child: Text(context.tr('generationProgressTitle')),
                     ),
                   PopupMenuItem(
                     value: 'rename',

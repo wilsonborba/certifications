@@ -55,25 +55,29 @@ class PreparedStudyDestinationResolver {
         );
       }
       final job = study.latestGeneration;
-      if (job != null && job.status != 'completed') {
-        if (job.studyId != study.id || job.id.isEmpty) {
-          return const PreparedStudyDestination(
-            PreparedStudyDestinationKind.unavailable,
-          );
-        }
-        return PreparedStudyDestination(
-          PreparedStudyDestinationKind.generationProgress,
-          path: '/v1/generations/${Uri.encodeComponent(job.id)}',
+      if (job != null && (job.studyId != study.id || job.id.isEmpty)) {
+        return const PreparedStudyDestination(
+          PreparedStudyDestinationKind.unavailable,
         );
       }
+      final progress = job != null && job.status != 'completed'
+          ? PreparedStudyDestination(
+              PreparedStudyDestinationKind.generationProgress,
+              path: '/v1/generations/${Uri.encodeComponent(job.id)}',
+            )
+          : null;
       final quizId = study.quizId;
       final intent = job?.launchIntent ?? study.launchIntent;
       if (quizId.isEmpty) {
-        return PreparedStudyDestination(
-          PreparedStudyDestinationKind.configuration,
-          studyId: study.id,
-          launchIntent: intent == 'authoring' ? 'authoring' : 'assessment',
-        );
+        return progress ??
+            PreparedStudyDestination(
+              PreparedStudyDestinationKind.configuration,
+              studyId: study.id,
+              launchIntent: intent == 'authoring' ? 'authoring' : 'assessment',
+            );
+      }
+      if (progress != null && job!.isActive && !study.isQuizActive) {
+        return progress;
       }
       final pending = await _attempts
           .listAttempts(
@@ -97,6 +101,15 @@ class PreparedStudyDestinationResolver {
         );
       }
       final takePath = '/v1/quizzes/${Uri.encodeComponent(quizId)}?take=true';
+      if (study.isQuizActive) {
+        return PreparedStudyDestination(
+          PreparedStudyDestinationKind.assessment,
+          path: takePath,
+          quizId: quizId,
+        );
+      }
+      if (progress != null) return progress;
+
       if (study.isQuizDraft || study.canAdoptDraft) {
         return PreparedStudyDestination(
           PreparedStudyDestinationKind.choice,
@@ -111,7 +124,7 @@ class PreparedStudyDestinationResolver {
           canTake: false,
         );
       }
-      if (study.isQuizActive || intent == 'assessment') {
+      if (intent == 'assessment') {
         return PreparedStudyDestination(
           PreparedStudyDestinationKind.assessment,
           path: takePath,

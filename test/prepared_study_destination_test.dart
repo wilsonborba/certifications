@@ -73,6 +73,38 @@ class WaitingStudy extends StudyApiService {
 
 void main() {
   test(
+    'active quiz and existing attempt outrank terminal generation history on prepared links',
+    () async {
+      for (final status in ['failed', 'cancelled']) {
+        for (final pending in [false, true]) {
+          final studies = Studies({
+            'id': 'study-1',
+            'quiz_id': 'quiz-1',
+            'quiz_lifecycle': 'active',
+            'latest_generation': job(status),
+          });
+          final attempts = Attempts()..active = pending;
+          final value = await PreparedStudyDestinationResolver(
+            studies: studies,
+            attempts: attempts,
+          ).resolve('study-1');
+          expect(
+            value.kind,
+            pending
+                ? PreparedStudyDestinationKind.resumeAttempt
+                : PreparedStudyDestinationKind.assessment,
+          );
+          expect(
+            value.path,
+            pending ? '/v1/attempts/attempt-1' : '/v1/quizzes/quiz-1?take=true',
+          );
+          expect(studies.data['latest_generation'], job(status));
+        }
+      }
+    },
+  );
+
+  test(
     'server draft capabilities produce explicit choices without starting or revealing',
     () async {
       for (final sample in [
