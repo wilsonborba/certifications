@@ -87,6 +87,9 @@ class _CertificateVerificationScreenState
             logoAsset: 'lib/presentation/assets/img/temp_logo.png',
             sessionAware: false,
           ),
+    endDrawer: WorkspaceShellScope.contains(context)
+        ? null
+        : const MobileSideMenu(sessionAware: false),
     body: FutureBuilder<CertificateVerification>(
       future: _verification,
       builder: (context, snapshot) {

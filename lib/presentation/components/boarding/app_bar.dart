@@ -14,7 +14,7 @@ class BoardingAppBar extends StatelessWidget implements PreferredSizeWidget {
     super.key,
     required this.logoAsset,
     this.logoSemanticLabel = 'App logo',
-    this.maxActionLayoutWidth = 1100,
+    this.maxActionLayoutWidth = 1280,
     this.currentTab,
     this.onHome,
     this.onAbout,
@@ -66,54 +66,6 @@ class _PublicHeaderState extends State<_PublicHeader> {
     Uri.parse(app_settings.currentAppUrl).resolve('/downloads/').toString(),
   );
   void section(String key) => widget.config.onSection?.call(key);
-  List<Widget> menu(BuildContext context) {
-    return [
-      if (widget.config.onSection != null) ...[
-        MenuItemButton(
-          onPressed: () => section('features'),
-          child: Text(context.tr('landingNavFeatures')),
-        ),
-        MenuItemButton(
-          onPressed: () => section('how'),
-          child: Text(context.tr('landingNavHow')),
-        ),
-      ],
-      MenuItemButton(
-        onPressed: () => NavigationService.go('/v1/catalog'),
-        child: Text(context.tr('workspaceBrowseQuizzes')),
-      ),
-      MenuItemButton(
-        onPressed: download,
-        child: Text(context.tr('landingNavDownloads')),
-      ),
-      if (signedIn)
-        MenuItemButton(
-          onPressed: () => NavigationService.go('/v1/dashboard'),
-          child: Text(context.tr('workspaceOverview')),
-        )
-      else ...[
-        MenuItemButton(
-          onPressed: () => signIn(),
-          child: Text(context.tr('logIn')),
-        ),
-        MenuItemButton(
-          onPressed: () => signIn(signup: true),
-          child: Text(context.tr('signUp')),
-        ),
-      ],
-      if (signedIn) ...[
-        MenuItemButton(
-          onPressed: null,
-          child: Text(SessionService.instance.email ?? ''),
-        ),
-        MenuItemButton(
-          onPressed: widget.config.onLogout ?? defaultLogout,
-          child: Text(context.tr('logout')),
-        ),
-      ],
-    ];
-  }
-
   @override
   Widget build(BuildContext context) => FutureBuilder<SessionStatus>(
     future: check,
@@ -204,18 +156,19 @@ class _PublicHeaderState extends State<_PublicHeader> {
                   ),
                 ],
               ],
-              const AppPreferencesButton(),
-              if (wide && signedIn) const WorkspaceAccountMenu(),
+              if (wide) const InlineAppPreferences(),
+              if (wide && signedIn)
+                WorkspaceAccountMenu(
+                  iconOnly: true,
+                  includePreferences: false,
+                  onLogout: widget.config.onLogout,
+                ),
               if (!wide)
-                MenuAnchor(
-                  menuChildren: menu(context),
-                  builder: (context, controller, child) => IconButton(
-                    tooltip: context.tr('menu'),
-                    icon: const Icon(Icons.menu),
-                    onPressed: () => controller.isOpen
-                        ? controller.close()
-                        : controller.open(),
-                  ),
+                IconButton(
+                  key: const ValueKey('public-menu-button'),
+                  tooltip: context.tr('menu'),
+                  icon: const Icon(Icons.menu),
+                  onPressed: () => Scaffold.of(context).openEndDrawer(),
                 ),
               const SizedBox(width: 12),
             ],
@@ -226,8 +179,8 @@ class _PublicHeaderState extends State<_PublicHeader> {
   );
 }
 
-/// Compatibility drawer for old public hosts. The current header uses an
-/// anchored menu so its trigger and popup stay together on narrow screens.
+/// Public compact navigation follows Asodya's right-hand drawer. Preferences,
+/// navigation and account actions share this one surface.
 class MobileSideMenu extends StatelessWidget {
   const MobileSideMenu({
     super.key,
@@ -238,32 +191,156 @@ class MobileSideMenu extends StatelessWidget {
     this.onLogin,
     this.onSignUp,
     this.onLogout,
+    this.onSection,
+    this.sessionAware = true,
   });
   final String? currentTab;
   final VoidCallback? onHome, onAbout, onPlans, onLogin, onSignUp, onLogout;
+  final ValueChanged<String>? onSection;
+  final bool sessionAware;
   @override
-  Widget build(BuildContext context) => Drawer(
-    child: SafeArea(
-      child: ListView(
-        children: [
-          ListTile(
-            title: Text(context.tr('appName')),
-            onTap: onHome ?? () => NavigationService.go('/'),
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: SessionService.instance,
+    builder: (context, _) {
+      final signedIn =
+          sessionAware &&
+          SessionService.instance.status == SessionStatus.authenticated;
+      final scaffold = Scaffold.maybeOf(context);
+      final wide =
+          MediaQuery.sizeOf(context).width >=
+          1280 * MediaQuery.textScalerOf(context).scale(16) / 16;
+      if (wide && scaffold?.isEndDrawerOpen == true) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (context.mounted) scaffold?.closeEndDrawer();
+        });
+      }
+      void run(VoidCallback action) {
+        Navigator.of(context).pop();
+        action();
+      }
+
+      Future<void> login(bool signup) async {
+        final action = signup ? onSignUp : onLogin;
+        if (action != null) {
+          action();
+          return;
+        }
+        redirectToUrl(
+          await urlRedirectionToAuth(
+            isToLogin: !signup,
+            returnTo: '/v1/dashboard',
           ),
-          ListTile(
-            title: Text(context.tr('workspaceBrowseQuizzes')),
-            onTap: () => NavigationService.go('/v1/catalog'),
+        );
+      }
+
+      return Drawer(
+        key: const ValueKey('public-side-drawer'),
+        child: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 36,
+                      height: 36,
+                      child: kIsWeb
+                          ? Image.network(
+                              Uri.base
+                                  .resolve(
+                                    '/assets/lib/presentation/assets/img/temp_logo.png',
+                                  )
+                                  .toString(),
+                              webHtmlElementStrategy:
+                                  WebHtmlElementStrategy.prefer,
+                            )
+                          : Image.asset(
+                              'lib/presentation/assets/img/temp_logo.png',
+                            ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        context.tr('appName'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: context.tr('close'),
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(Icons.close),
+                    ),
+                  ],
+                ),
+              ),
+              const Divider(height: 1),
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.all(12),
+                  children: [
+                    if (onSection != null) ...[
+                      ListTile(
+                        title: Text(context.tr('landingNavFeatures')),
+                        onTap: () => run(() => onSection!('features')),
+                      ),
+                      ListTile(
+                        title: Text(context.tr('landingNavHow')),
+                        onTap: () => run(() => onSection!('how')),
+                      ),
+                    ],
+                    ListTile(
+                      title: Text(context.tr('workspaceBrowseQuizzes')),
+                      onTap: () =>
+                          run(() => NavigationService.go('/v1/catalog')),
+                    ),
+                    ListTile(
+                      title: Text(context.tr('landingNavDownloads')),
+                      onTap: () => run(
+                        () => redirectToUrl(
+                          Uri.parse(
+                            app_settings.currentAppUrl,
+                          ).resolve('/downloads/').toString(),
+                        ),
+                      ),
+                    ),
+                    if (signedIn) ...[
+                      ListTile(
+                        title: Text(context.tr('workspaceOverview')),
+                        onTap: () =>
+                            run(() => NavigationService.go('/v1/dashboard')),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(12),
+                        child: Text(
+                          SessionService.instance.email ??
+                              context.tr('unavailable'),
+                        ),
+                      ),
+                      ListTile(
+                        title: Text(context.tr('logout')),
+                        onTap: () => run(onLogout ?? defaultLogout),
+                      ),
+                    ] else ...[
+                      ListTile(
+                        title: Text(context.tr('logIn')),
+                        onTap: () => run(() => login(false)),
+                      ),
+                      ListTile(
+                        title: Text(context.tr('signUp')),
+                        onTap: () => run(() => login(true)),
+                      ),
+                    ],
+                    const Divider(),
+                    const AppPreferencesPanel(),
+                  ],
+                ),
+              ),
+            ],
           ),
-          ListTile(
-            title: Text(context.tr('landingNavDownloads')),
-            onTap: () => redirectToUrl(
-              Uri.parse(
-                app_settings.currentAppUrl,
-              ).resolve('/downloads/').toString(),
-            ),
-          ),
-        ],
-      ),
-    ),
+        ),
+      );
+    },
   );
 }
