@@ -5,11 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [unreleased]
+## [2.1.5] - 2026-12-12
 
-### 🚀 Features
+### Question composition and reuse
 
-- *(handoff)* Receive owned native study links safely (#24) ([`dd40c75`](https://github.com/wilsonborba/certifications/commit/dd40c7595e6b3e8cb22e37dc5ab9255ca4cfde45))
+- Keep saved question previews free of answer keys. Load full editing content only after an explicit Edit action.
+- Parse the real public-question catalog response, preserve immutable selections, and prevent stale search responses from replacing newer results.
+
+### Reports visuals
+
+- Search readable reports within a chosen project, with paging, language and data filters.
+- Choose a published chart, card or table template and map its fields, including datasets without an existing visual binding.
+- Preserve authoritative labels, units, filters and data when saving a fixed question image. Link its authorized dataset to the study before preparation.
+- Render complete static tables and reject visual layouts that would silently omit selected data. Keep the same image and job when retrying an uncertain upload.
+
+### Native study handoff
+
+- Open saved study links in Android and Linux at startup or while the app runs. Recheck ownership and retain the requested study through ordinary sign-in.
+- Continue existing progress or an assessment without opening answer lists or creating a duplicate generation. Preserve current work when another study arrives.
+- Resolve older prepared-study links through the same read-only continuation and preserve Linux update restart validation.
 
 ## [2.1.4] - 2026-12-12
 

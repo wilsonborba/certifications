@@ -351,17 +351,17 @@ class _AppState extends State<App> {
       case CertificationsScreen.studyNew:
         back = '/v1/studies';
         title = 'newStudy';
-        content =
-            uri.queryParameters['intent'] == 'authoring' &&
-                route.preparedStudyId == null
-            ? const ManualAuthoringEntry()
-            : OnQuizWizardScreen(
-                studyId: route.preparedStudyId,
-                onGenerate: () {},
-                launchIntent: uri.queryParameters['intent'] == 'authoring'
-                    ? 'authoring'
-                    : 'assessment',
-              );
+        if (route.preparedStudyId != null) {
+          title = 'workspaceContinueSetup';
+          content = PreparedStudyEntry(studyId: route.preparedStudyId!);
+        } else {
+          content = uri.queryParameters['intent'] == 'authoring'
+              ? const ManualAuthoringEntry()
+              : OnQuizWizardScreen(
+                  onGenerate: () {},
+                  launchIntent: 'assessment',
+                );
+        }
         break;
       case CertificationsScreen.studyDetail:
         back = '/v1/studies';
