@@ -41,7 +41,8 @@ class BoardingAppBar extends StatelessWidget implements PreferredSizeWidget {
     super.key,
     required this.logoAsset,
     this.logoSemanticLabel = 'App logo',
-    this.maxActionLayoutWidth = 720, // breakpoint for desktop vs mobile actions
+    this.maxActionLayoutWidth =
+        1024, // breakpoint for desktop vs mobile actions
     this.currentTab,
     this.onHome,
     this.onAbout,
@@ -77,8 +78,12 @@ class BoardingAppBar extends StatelessWidget implements PreferredSizeWidget {
 
     return LayoutBuilder(
       builder: (ctx, constraints) {
+        // Reserve more room when accessibility text grows. Use the local
+        // width so the same header also fits constrained desktop panes.
+        final textScale = MediaQuery.textScalerOf(ctx).scale(22) / 22;
         final showFullActions =
-            MediaQuery.sizeOf(ctx).width >= maxActionLayoutWidth;
+            constraints.maxWidth >=
+            maxActionLayoutWidth * (textScale < 1 ? 1 : textScale);
 
         return AppBar(
           automaticallyImplyLeading: false, // no back button
@@ -97,7 +102,9 @@ class BoardingAppBar extends StatelessWidget implements PreferredSizeWidget {
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 8),
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 50),
+                constraints: const BoxConstraints(
+                  maxHeight: _appBarHeight - 16,
+                ),
                 // The shared Asodya logo with the application name
                 // (title rule 8bbf2e77), like Annotations.
                 child: Row(
@@ -125,12 +132,17 @@ class BoardingAppBar extends StatelessWidget implements PreferredSizeWidget {
                     ),
                     if (MediaQuery.sizeOf(context).width >= 360) ...[
                       const SizedBox(width: 10),
-                      Text(
-                        context.tr('appName'),
-                        key: const Key('bar-app-name'),
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -.3,
+                      Flexible(
+                        child: Text(
+                          context.tr('appName'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          key: const Key('bar-app-name'),
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -.3,
+                              ),
                         ),
                       ),
                     ],
@@ -590,54 +602,61 @@ class MobileSideMenu extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (isLoggedIn && currentTab != 'studies')
-                item(
-                  icon: Icons.school_outlined,
-                  label: context.tr('studies'),
-                  onTap: onHome ?? defaultHome,
+              Expanded(
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (isLoggedIn && currentTab != 'studies')
+                        item(
+                          icon: Icons.school_outlined,
+                          label: context.tr('studies'),
+                          onTap: onHome ?? defaultHome,
+                        ),
+                      if (currentTab != 'plans')
+                        item(
+                          icon: Icons.view_carousel_outlined,
+                          label: context.tr('plans'),
+                          onTap: onPlans ?? defaultPlans,
+                        ),
+                      if (currentTab != 'about')
+                        item(
+                          icon: Icons.info_outline,
+                          label: context.tr('about'),
+                          onTap: onAbout ?? defaultAbout,
+                        ),
+                      if (isLoggedIn) ...[
+                        const Divider(height: 1),
+                        item(
+                          icon: Icons.person_outline,
+                          label: context.tr('profile'),
+                          onTap: null,
+                        ),
+                        item(
+                          icon: Icons.logout,
+                          label: context.tr('logout'),
+                          onTap: onLogout ?? () async => defaultLogout(),
+                        ),
+                      ] else ...[
+                        item(
+                          icon: Icons.login,
+                          label: context.tr('logIn'),
+                          onTap: onLogin,
+                        ),
+                        item(
+                          icon: Icons.person_add_alt_1,
+                          label: context.tr('signUp'),
+                          onTap: onSignUp,
+                        ),
+                      ],
+                      const Padding(
+                        padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
+                        child: AppPreferencesPanel(),
+                      ),
+                    ],
+                  ),
                 ),
-              if (currentTab != 'plans')
-                item(
-                  icon: Icons.view_carousel_outlined,
-                  label: context.tr('plans'),
-                  onTap: onPlans ?? defaultPlans,
-                ),
-              if (currentTab != 'about')
-                item(
-                  icon: Icons.info_outline,
-                  label: context.tr('about'),
-                  onTap: onAbout ?? defaultAbout,
-                ),
-              if (isLoggedIn) ...[
-                const Divider(height: 1),
-                item(
-                  icon: Icons.person_outline,
-                  label: context.tr('profile'),
-                  onTap: null,
-                ),
-                item(
-                  icon: Icons.logout,
-                  label: context.tr('logout'),
-                  onTap: onLogout ?? () async => defaultLogout(),
-                ),
-              ] else ...[
-                item(
-                  icon: Icons.login,
-                  label: context.tr('logIn'),
-                  onTap: onLogin,
-                ),
-                item(
-                  icon: Icons.person_add_alt_1,
-                  label: context.tr('signUp'),
-                  onTap: onSignUp,
-                ),
-              ],
-              const Padding(
-                padding: EdgeInsets.fromLTRB(16, 16, 16, 0),
-                child: AppPreferencesPanel(),
               ),
-
-              const Spacer(),
               const Divider(height: 1),
               ListTile(
                 leading: Icon(Icons.close, color: scheme.onSurface),
