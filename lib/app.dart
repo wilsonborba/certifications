@@ -22,6 +22,8 @@ import 'package:certifications/presentation/widgets/attempt_review_screens.dart'
 import 'package:certifications/presentation/components/auth/verify_session.dart';
 import 'package:certifications/presentation/widgets/boarding/on_boarding.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'package:certifications/presentation/widgets/auth/native_login_screen.dart';
 
 class App extends StatefulWidget {
   const App({this.initialRoute, this.certificateService, super.key});
@@ -94,6 +96,12 @@ class _AppState extends State<App> {
           return MaterialPageRoute(
             settings: settings,
             builder: (_) => const SizedBox.shrink(),
+          );
+        }
+        if (!kIsWeb && settings.name == NativeLoginScreen.route) {
+          return MaterialPageRoute(
+            settings: settings,
+            builder: (_) => const NativeLoginScreen(),
           );
         }
         final parser = MyRouteParser(settings: settings);

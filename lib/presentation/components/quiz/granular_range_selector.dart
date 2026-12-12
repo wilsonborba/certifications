@@ -4,8 +4,7 @@ import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/domain/models/quiz_wizard_data.dart';
 import 'package:certifications/domain/models/study_selection.dart';
 import 'package:flutter/material.dart';
-import 'package:syncfusion_flutter_pdfviewer/pdfviewer.dart';
-import 'dart:typed_data';
+import 'source_pdf_preview.dart';
 
 /// Icon and accent color used to visually badge a file by its extension.
 /// Shared between [GranularRangeSelector] and the quiz wizard's file chips.
@@ -275,7 +274,7 @@ class _GranularRangeSelectorState extends State<GranularRangeSelector> {
               height: widget.isDesktop ? 480 : 360,
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
-                child: SfPdfViewer.memory(Uint8List.fromList(file.bytes)),
+                child: SourcePdfPreview(bytes: file.bytes),
               ),
             ),
           ] else if (isText) ...[
