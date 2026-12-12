@@ -103,6 +103,23 @@ class _FakeAuthoring extends QuestionAuthoringService {
         {'month': 'Jan', 'count': 20},
         {'month': 'Feb', 'count': 50},
       ],
+      fields: [
+        {
+          'name': 'month',
+          'label': 'Server month',
+          'type': 'string',
+          'role': 'dimension',
+        },
+        {
+          'name': 'count',
+          'label': 'Server count',
+          'type': 'float',
+          'role': 'measure',
+          'unit': '%',
+          'decimals': 1,
+          'missing_means': 'zero',
+        },
+      ],
       mapping: {
         'x': ['month'],
         'y': ['count'],
@@ -236,7 +253,7 @@ class _FakeStudyApi extends StudyApiService {
           'is_required': true,
           'min_count': 1,
           'max_count': 1,
-          'accepted_types': ['integer'],
+          'accepted_types': ['integer', 'float'],
         },
       ],
       'options': [],
@@ -329,6 +346,12 @@ void main() {
     final serverChart = tester.widget<reports.VerticalBarChart>(
       find.byType(reports.VerticalBarChart),
     );
+    final serverMeasure = serverChart.page.descriptor.fields.last;
+    expect(serverMeasure.label, 'Server count');
+    expect(serverMeasure.type, 'float');
+    expect(serverMeasure.unit, '%');
+    expect(serverMeasure.decimals, 1);
+    expect(serverMeasure.missingMeans, 'zero');
     expect(serverChart.page.rows, [
       {'month': 'Jan', 'count': 20},
       {'month': 'Feb', 'count': 50},
