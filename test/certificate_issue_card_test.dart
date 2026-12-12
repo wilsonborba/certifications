@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:async';
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/core/utils/my_nagivation.dart';
 import 'package:certifications/dal/remote/api_adapter.dart';
@@ -49,10 +50,22 @@ Widget app(CertificateVerificationApiService service) => MaterialApp(
   ),
 );
 CertificateVerificationApiService service(
-  Future<http.Response> Function(http.Request) handle,
-) => CertificateVerificationApiService(
+  Future<http.Response> Function(http.Request) handle, {
+  Future<http.Response> Function(http.Request)? lookup,
+}) => CertificateVerificationApiService(
   adapter: ApiAdapter(
-    client: MockClient(handle),
+    client: MockClient((r) {
+      if (r.method == 'GET' && r.url.path.endsWith('/certificate')) {
+        return lookup?.call(r) ??
+            Future.value(
+              http.Response(
+                '{"error":"certificate_not_found","message":"No certificate"}',
+                404,
+              ),
+            );
+      }
+      return handle(r);
+    }),
     csrfTokenProvider: () => null,
   ),
 );
@@ -63,7 +76,7 @@ Future<void> request(WidgetTester t) async {
 
 void main() {
   testWidgets(
-    'mount makes no request and eligibility is checked before holder identity',
+    'mount never mutates and explicit eligibility precedes holder identity',
     (t) async {
       final requests = <http.Request>[];
       var confirmed = false;
@@ -259,4 +272,148 @@ void main() {
       }
     },
   );
+  testWidgets(
+    'saved certificate is read by attempt on each fresh mount without issuance',
+    (t) async {
+      final reads = <http.Request>[];
+      final mutations = <http.Request>[];
+      final api = service(
+        (r) async {
+          mutations.add(r);
+          throw StateError('No mutation expected');
+        },
+        lookup: (r) async {
+          reads.add(r);
+          return http.Response(jsonEncode(issued()), 200);
+        },
+      );
+      for (var mount = 0; mount < 2; mount++) {
+        await t.pumpWidget(const SizedBox.shrink());
+        await t.pumpWidget(app(api));
+        await t.pumpAndSettle();
+        expect(find.textContaining('QA-CODE'), findsOneWidget);
+        expect(find.text('Ana Silva'), findsOneWidget);
+        expect(find.byType(FilledButton), findsNothing);
+        expect(find.text('Open verification and downloads'), findsOneWidget);
+      }
+      expect(reads, hasLength(2));
+      expect(reads.map((r) => r.method), everyElement('GET'));
+      expect(
+        reads.map((r) => r.url.path),
+        everyElement(
+          '/apps/certifications/v1/attempts/attempt-own/certificate',
+        ),
+      );
+      expect(mutations, isEmpty);
+      await t.tap(find.text('Open verification and downloads'));
+      await t.pumpAndSettle();
+      expect(find.text('Destination /v1/certificates/QA-CODE'), findsOneWidget);
+    },
+  );
+  testWidgets(
+    'revoked persisted certificate retains code and honest status without request',
+    (t) async {
+      final record = issued()
+        ..addAll({
+          'status': 'revoked',
+          'revocation_reason': 'Fixture revocation',
+          'revoked_at': 1760000090,
+        });
+      await t.pumpWidget(
+        app(
+          service(
+            (_) async => throw StateError('No mutation'),
+            lookup: (_) async => http.Response(jsonEncode(record), 200),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(find.text('Revoked'), findsOneWidget);
+      expect(find.text('Fixture revocation'), findsOneWidget);
+      expect(find.textContaining('QA-CODE'), findsOneWidget);
+      expect(find.byType(FilledButton), findsNothing);
+    },
+  );
+  testWidgets(
+    'loading and failed lookup never imply absence; retry performs GET only',
+    (t) async {
+      final pending = Completer<http.Response>();
+      var reads = 0, mutations = 0;
+      final api = service(
+        (_) async {
+          mutations++;
+          throw StateError('No mutation');
+        },
+        lookup: (_) {
+          reads++;
+          return reads == 1
+              ? pending.future
+              : Future.value(
+                  http.Response(
+                    '{"error":"certificate_not_found","message":"Absent"}',
+                    404,
+                  ),
+                );
+        },
+      );
+      await t.pumpWidget(app(api));
+      await t.pump();
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(find.byType(FilledButton), findsNothing);
+      pending.complete(
+        http.Response('{"error":"unavailable","message":"Try later"}', 503),
+      );
+      await t.pumpAndSettle();
+      expect(find.byType(FilledButton), findsNothing);
+      expect(find.text('Retry'), findsOneWidget);
+      await t.tap(find.text('Retry'));
+      await t.pumpAndSettle();
+      expect(reads, 2);
+      expect(mutations, 0);
+      expect(
+        find.widgetWithText(FilledButton, 'Request certificate'),
+        findsOneWidget,
+      );
+    },
+  );
+  testWidgets(
+    'missing attempt and access errors do not enable certificate issuance',
+    (t) async {
+      for (final status in [401, 403, 404]) {
+        await t.pumpWidget(const SizedBox.shrink());
+        await t.pumpWidget(
+          app(
+            service(
+              (_) async => throw StateError('No mutation'),
+              lookup: (_) async => http.Response(
+                '{"error":"not_found","message":"Unavailable"}',
+                status,
+              ),
+            ),
+          ),
+        );
+        await t.pumpAndSettle();
+        expect(find.byType(FilledButton), findsNothing);
+        expect(
+          find.text('Log in'),
+          status == 401 ? findsOneWidget : findsNothing,
+        );
+      }
+    },
+  );
+  testWidgets('certificate for a different attempt fails closed', (t) async {
+    final record = issued()..['attempt_id'] = 'different-attempt';
+    await t.pumpWidget(
+      app(
+        service(
+          (_) async => throw StateError('No mutation'),
+          lookup: (_) async => http.Response(jsonEncode(record), 200),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
+    expect(find.textContaining('QA-CODE'), findsNothing);
+    expect(find.byType(FilledButton), findsNothing);
+    expect(find.text('Retry'), findsOneWidget);
+  });
 }
