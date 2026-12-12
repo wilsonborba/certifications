@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:certifications/domain/services/linux_app_updater.dart';
+import 'linux_update_dialog.dart';
 import 'package:flutter/foundation.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/core/utils/my_nagivation.dart';
@@ -267,6 +269,11 @@ class _WorkspaceAccountMenuState extends State<WorkspaceAccountMenu> {
               ),
               const LegalLinks(),
             ],
+            if (LinuxAppUpdater.instance.supported)
+              MenuItemButton(
+                onPressed: () => showLinuxUpdateDialog(context),
+                child: Text(linuxUpdateText(context, 'title')),
+              ),
             const Divider(),
             MenuItemButton(
               onPressed: widget.onLogout ?? defaultLogout,
