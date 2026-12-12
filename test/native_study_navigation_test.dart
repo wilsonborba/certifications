@@ -1,6 +1,11 @@
 @TestOn('vm')
 library;
 
+import 'package:certifications/presentation/components/workspace/authenticated_shell.dart';
+import 'package:certifications/presentation/widgets/quiz_wizard/prepared_study_entry.dart';
+import 'package:certifications/presentation/widgets/quiz_wizard/manual_authoring_entry.dart';
+import 'package:certifications/presentation/widgets/quiz_wizard/on_quiz_wizard.dart';
+
 import 'dart:async';
 import 'package:certifications/domain/services/client_telemetry_service.dart';
 import 'package:certifications/app.dart';
@@ -62,6 +67,45 @@ void main() {
   String? visiblePath(WidgetTester tester) =>
       tester.widget<SessionGate>(find.byType(SessionGate).last).requestedPath;
 
+  for (final path in [
+    '/v1/studies/new?prepared_study_id=$first',
+    '/v1/studies/new?prepared_study_id=$first&intent=authoring',
+    '/studies/$first',
+    '/v1/studies/new',
+    '/v1/studies/new?intent=authoring',
+  ]) {
+    testWidgets(
+      'compatibility route $path keeps the correct owner continuation',
+      (tester) async {
+        await tester.pumpWidget(
+          App(
+            initialRoute: path,
+            nativeStudyLinks: Links(),
+            sessionService: session,
+            preferences: AppPreferences(storage: Memory()),
+          ),
+        );
+        await tester.pumpAndSettle();
+        final gate = tester.widget<SessionGate>(find.byType(SessionGate).last);
+        final body = (gate.authenticatedChild! as AuthenticatedShell).child;
+        if (path.contains('prepared_study_id') ||
+            path.startsWith('/studies/')) {
+          expect(body, isA<PreparedStudyEntry>());
+          expect((body as PreparedStudyEntry).studyId, first);
+        } else if (path.contains('intent=authoring')) {
+          expect(body, isA<ManualAuthoringEntry>());
+        } else {
+          expect(body, isA<OnQuizWizardScreen>());
+          expect((body as OnQuizWizardScreen).studyId, isNull);
+        }
+        expect(
+          requests.every((request) => request == 'GET /user/info/v1/'),
+          isTrue,
+        );
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+  }
   testWidgets(
     'cold native link reaches ordinary session gate with requested study',
     (tester) async {
