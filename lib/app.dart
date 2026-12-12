@@ -147,6 +147,13 @@ class _AppState extends State<App> {
             );
           }
         }
+        if (route.screen == CertificationsScreen.studyDetail &&
+            route.id != null) {
+          return MaterialPageRoute(
+            settings: RouteSettings(name: route.routeTemplate),
+            builder: (_) => SessionGate(preparedStudyId: route.id!),
+          );
+        }
         if (route.screen == CertificationsScreen.generation &&
             route.id != null) {
           return MaterialPageRoute(

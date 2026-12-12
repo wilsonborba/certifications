@@ -1,4 +1,7 @@
 import 'dart:convert';
+import 'package:certifications/core/routes.dart';
+import 'package:certifications/core/utils/my_router_parser.dart';
+import 'package:certifications/domain/services/pending_intent_store.dart';
 import 'package:certifications/core/settings.dart';
 import 'package:certifications/core/utils/my_encryption.dart';
 import 'package:certifications/core/utils/my_logs.dart';
@@ -10,10 +13,22 @@ Future<String> urlRedirectionToAuth({
   bool isToLogin = true,
   String? returnTo,
 }) async {
+  // Preserve an Annotations handoff across the external authentication flow.
+  final location = Uri.tryParse(getLocationHref());
+  if (location != null) {
+    final route = CertificationsRoute.parse(location);
+    final studyId = switch (route.screen) {
+      CertificationsScreen.studyNew => route.preparedStudyId,
+      CertificationsScreen.studyDetail => route.id,
+      _ => null,
+    };
+    if (studyId != null) {
+      await PendingIntentStore.instance.savePreparedStudyIntent(studyId);
+    }
+  }
   debug('Redirecting to login...');
 
   final appContextJson = jsonEncode(app_settings.applicationInfo);
-  debug('App context to encrypt: $appContextJson');
 
   final encryptedAppContext = await encryptor.encryptPayload(appContextJson);
   if (encryptedAppContext == null || encryptedAppContext.isEmpty) {
@@ -36,6 +51,5 @@ Future<String> urlRedirectionToAuth({
 
   final url = base.replace(queryParameters: queryParams).toString();
 
-  debug('Redirect URL: $url');
   return url;
 }
