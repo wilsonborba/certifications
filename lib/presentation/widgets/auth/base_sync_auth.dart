@@ -11,7 +11,7 @@ import 'package:certifications/presentation/widgets/quiz/on_shared_quiz.dart';
 import 'package:certifications/presentation/widgets/quiz/attempt_start_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:web/web.dart' as web;
+import 'package:certifications/core/utils/location_adapter.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 
 /// a StatefulWidget holding shared logic for Mobile/Desktop
@@ -130,8 +130,7 @@ abstract class BaseSyncAuthState<T extends BaseSyncAuth> extends State<T> {
     if (!kIsWeb) return;
 
     void setViaHistory() {
-      final loc = web.window.location;
-      web.window.history.replaceState(null, '', '${loc.origin}$path');
+      replaceBrowserPath(path);
     }
 
     // 1) Do it now…
