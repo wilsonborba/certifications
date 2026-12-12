@@ -1,0 +1,129 @@
+import 'package:certifications/domain/models/report_visual_selection.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:reports_view/reports_view.dart';
+
+void main() {
+  const descriptor = DatasetDescriptor(
+    datasetId: 'counts',
+    title: 'Counts',
+    description: '',
+    equation: null,
+    fields: [
+      FieldInfo(
+        name: 'category',
+        label: 'Category',
+        type: 'string',
+        role: 'dimension',
+      ),
+      FieldInfo(
+        name: 'value',
+        label: 'Value',
+        type: 'integer',
+        role: 'measure',
+        unit: 'people',
+      ),
+    ],
+    filters: [],
+  );
+  const template = VisualTemplate(
+    templateId: 'bar',
+    version: 2,
+    kind: 'chart',
+    visual: 'bar',
+    title: 'Bar',
+    slots: [
+      TemplateSlot(slotName: 'x', role: 'dimension', acceptedTypes: ['string']),
+      TemplateSlot(slotName: 'y', role: 'measure', acceptedTypes: ['integer']),
+    ],
+    options: [
+      TemplateOption(
+        optionName: 'labels',
+        valueType: 'bool',
+        defaultValue: 'true',
+      ),
+      TemplateOption(optionName: 'digits', valueType: 'int', defaultValue: '2'),
+    ],
+  );
+  test(
+    'unambiguous typed mapping and options validate against published version',
+    () {
+      final binding = ReportVisualSelection.initial(template, descriptor);
+      expect(binding.mapping, {
+        'x': ['category'],
+        'y': ['value'],
+      });
+      expect(
+        TemplateValidator.validate(template, binding, descriptor).isValid,
+        isTrue,
+      );
+      expect(ReportVisualSelection.typedOptions(template, binding), {
+        'labels': true,
+        'digits': 2,
+      });
+    },
+  );
+  test('ambiguous fields are not silently guessed', () {
+    final fields = DatasetDescriptor(
+      datasetId: 'counts',
+      title: 'Counts',
+      description: '',
+      equation: null,
+      fields: [
+        ...descriptor.fields,
+        const FieldInfo(
+          name: 'other',
+          label: 'Other',
+          type: 'integer',
+          role: 'measure',
+        ),
+      ],
+      filters: [],
+    );
+    final binding = ReportVisualSelection.initial(template, fields);
+    expect(binding.mapping.containsKey('y'), isFalse);
+    expect(
+      TemplateValidator.validate(template, binding, fields).isValid,
+      isFalse,
+    );
+  });
+  test(
+    'unsupported diagrams are explicit and native tables/cards are supported',
+    () {
+      for (final visual in ['table', 'kpi', 'sankey', 'bar', 'line']) {
+        expect(
+          ReportVisualSelection.supported(
+            VisualTemplate(
+              templateId: visual,
+              version: 1,
+              kind: 'chart',
+              visual: visual,
+              title: visual,
+            ),
+          ),
+          isTrue,
+        );
+      }
+      expect(
+        ReportVisualSelection.supported(
+          const VisualTemplate(
+            templateId: 'unknown',
+            version: 1,
+            kind: 'diagram',
+            visual: 'arbitrary-iframe',
+            title: 'Unknown',
+          ),
+        ),
+        isFalse,
+      );
+    },
+  );
+  test('bad typed option cannot reach save', () {
+    const binding = CardVisualBinding(
+      template: 'bar',
+      version: 2,
+      mapping: {},
+      options: {'labels': 'perhaps'},
+    );
+    expect(ReportVisualSelection.validOptions(template, binding), isFalse);
+  });
+}
