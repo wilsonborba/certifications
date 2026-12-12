@@ -264,6 +264,8 @@ class StudyApiService {
     final response = await _adapter.postEventStream(
       url: Uri.parse('$_base/$studyId/analysis/stream'),
       abortTrigger: abortTrigger,
+      maxResponseBytes: 1024 * 1024,
+      terminalEvent: 'complete',
       onEvent: (name, data) {
         final decoded = jsonDecode(data);
         if (decoded is Map<String, dynamic>) {
