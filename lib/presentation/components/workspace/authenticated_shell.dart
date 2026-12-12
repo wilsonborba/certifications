@@ -73,7 +73,13 @@ class AuthenticatedShell extends StatelessWidget {
                 : IconButton(
                     tooltip: context.tr('back'),
                     icon: const Icon(Icons.arrow_back),
-                    onPressed: () => NavigationService.go(backPath!),
+                    onPressed: () {
+                      if (Navigator.of(context).canPop()) {
+                        Navigator.of(context).pop();
+                      } else {
+                        NavigationService.go(backPath!, replace: true);
+                      }
+                    },
                   ),
             title: InkWell(
               onTap: () => NavigationService.go('/v1/dashboard'),
@@ -114,7 +120,7 @@ class AuthenticatedShell extends StatelessWidget {
               if (bounds.maxWidth >= 720) ...[
                 ...actions,
                 IconButton(
-                  tooltip: context.tr('toggleTheme'),
+                  tooltip: context.tr('theme'),
                   icon: Icon(
                     Theme.of(context).brightness == Brightness.dark
                         ? Icons.light_mode_outlined
@@ -233,7 +239,7 @@ class _Preferences extends StatelessWidget {
               child: Text(locale.languageCode.toUpperCase()),
             ),
           IconButton(
-            tooltip: context.tr('toggleTheme'),
+            tooltip: context.tr('theme'),
             icon: const Icon(Icons.brightness_6_outlined),
             onPressed: () => preferences.setTheme(
               Theme.of(context).brightness == Brightness.dark

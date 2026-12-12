@@ -10,14 +10,18 @@ import 'package:certifications/domain/services/session_service.dart';
 
 /// Clears cookies + local storage. Call this for Logout.
 Future<void> clearSessionArtifacts() async {
+  SessionService.instance.clear();
   try {
-    await ApiAsodyaManager().logOut();
+    await ApiAsodyaManager().logOut().timeout(const Duration(seconds: 8));
   } catch (e) {
     debug('backend logOut failed: $e');
+  } finally {
+    try {
+      await clearSessionCredentials();
+    } finally {
+      SessionService.instance.clear();
+    }
   }
-  // cookies
-  await clearSessionCredentials();
-  SessionService.instance.clear();
 }
 
 Future<void> defaultLogout() async {
@@ -59,6 +63,11 @@ class MyRedirectingWidget extends StatelessWidget {
 class NavigationService {
   static final GlobalKey<NavigatorState> navigatorKey =
       GlobalKey<NavigatorState>();
+
+  static void requireSignIn(String path) {
+    SessionService.instance.clear();
+    go(path, replace: true);
+  }
 
   static Future<dynamic>? go(String path, {bool replace = false}) {
     final uri = Uri.tryParse(path);
