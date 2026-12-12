@@ -5,6 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.4] - 2026-12-12
+
+### Navigation
+
+- Dismiss the Android avatar flyout before its navigation drawer on system or predictive Back, without leaving the current page.
+- Center public desktop navigation and order visitor actions as Language, Theme, Sign up and Log in; signed-in visitors use Language, Theme and their account avatar, with Dashboard inside its menu.
+- Keep the authenticated workspace brand aligned to the leading edge across widths and platform themes.
+
+### Study preparation
+
+- Fit the four wizard stages naturally on desktop, with one vertical scroll for longer content and readable stage navigation on narrow screens or enlarged text.
+- Open the optional Reports source chooser on request and remove the empty local-file strip from prepared-only studies.
+- Explain optional structural source checks, distinguish upload/preparation from inspection, and provide cancellation, timeout, partial-failure and retry states while preserving selections. Generation can start without running a check.
+
+### Generation feedback
+
+- Distinguish unusable output and confirmed provider failure from an unknown generation outcome, and say when no quiz was created.
+- Offer a return to the originating study for confirmed failures while preserving authoring intent; do not automatically replay an uncertain generation request.
+- Let an explicit Generate action start a fresh request after a confirmed terminal provider failure, with a new idempotency key and the saved source/settings. Preserve existing successful and unknown outcomes across devices without starting on reload.
+
+### Linux
+
+- Check and install verified Linux updates from the account avatar, with actual byte progress and English, Portuguese and Thai status messages.
+- Coordinate the command-line installer and in-app updater, reject version/build downgrades, recover interrupted replacements and retain the previous installation if restart fails.
+- Preserve the existing user profile and sign-in when restarting the installed application.
+
 ## [2.1.3] - 2026-12-12
 
 ### 🐛 Bug Fixes
