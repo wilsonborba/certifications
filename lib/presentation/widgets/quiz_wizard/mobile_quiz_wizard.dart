@@ -17,6 +17,7 @@ class MobileQuizWizard extends StatelessWidget {
     required this.onGenerate,
     required this.onInspectSources,
     required this.isInspectingSources,
+    this.onCancelInspection,
     this.inspectionStatus,
     this.uploadProgress,
     this.generateError,
@@ -28,6 +29,7 @@ class MobileQuizWizard extends StatelessWidget {
   final VoidCallback onGenerate;
   final VoidCallback onInspectSources;
   final bool isInspectingSources;
+  final VoidCallback? onCancelInspection;
   final String? inspectionStatus;
   final double? uploadProgress;
 
@@ -88,6 +90,7 @@ class MobileQuizWizard extends StatelessWidget {
           onGenerate: onGenerate,
           onInspectSources: onInspectSources,
           isInspectingSources: isInspectingSources,
+          onCancelInspection: onCancelInspection,
           inspectionStatus: inspectionStatus,
           uploadProgress: uploadProgress,
           generateError: generateError,

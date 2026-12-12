@@ -85,7 +85,8 @@ void main() {
       t.view.devicePixelRatio = 1;
       t.view.physicalSize = const Size(1440, 900);
       addTearDown(t.view.reset);
-      final prefs = AppPreferences(storage: _Memory());
+      final prefs = AppPreferences(storage: _Memory())
+        ..themeMode = ThemeMode.light;
       final session = SessionService()
         ..email = 'qa@example.test'
         ..status = SessionStatus.authenticated;
@@ -246,4 +247,59 @@ void main() {
       expect(button.focusNode!.hasFocus, isTrue);
     },
   );
+  for (final mode in [ThemeMode.light, ThemeMode.dark]) {
+    testWidgets('real flyout pointer toggles explicit $mode independently', (
+      t,
+    ) async {
+      t.view.devicePixelRatio = 1;
+      t.view.physicalSize = const Size(1440, 900);
+      addTearDown(t.view.reset);
+      final prefs = AppPreferences(storage: _Memory())..themeMode = mode;
+      await t.pumpWidget(host(prefs));
+      await t.pumpAndSettle();
+      await openAccount(t);
+      expect(
+        t.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+        mode == ThemeMode.dark,
+      );
+      expect(find.byType(SwitchListTile).hitTestable(), findsOneWidget);
+      await t.tap(find.byType(SwitchListTile));
+      await t.pumpAndSettle();
+      expect(
+        prefs.themeMode,
+        mode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark,
+      );
+      expect(
+        t.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+        mode != ThemeMode.dark,
+      );
+    });
+  }
+  for (final brightness in [Brightness.light, Brightness.dark]) {
+    testWidgets(
+      'system $brightness uses effective checked state and pointer choice',
+      (t) async {
+        t.view.devicePixelRatio = 1;
+        t.view.physicalSize = const Size(1440, 900);
+        addTearDown(t.view.reset);
+        t.platformDispatcher.platformBrightnessTestValue = brightness;
+        addTearDown(t.platformDispatcher.clearPlatformBrightnessTestValue);
+        final prefs = AppPreferences(storage: _Memory());
+        await t.pumpWidget(host(prefs));
+        await t.pumpAndSettle();
+        await openAccount(t);
+        expect(
+          t.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+          brightness == Brightness.dark,
+        );
+        expect(find.byType(SwitchListTile).hitTestable(), findsOneWidget);
+        await t.tap(find.byType(SwitchListTile));
+        await t.pumpAndSettle();
+        expect(
+          prefs.themeMode,
+          brightness == Brightness.dark ? ThemeMode.light : ThemeMode.dark,
+        );
+      },
+    );
+  }
 }
