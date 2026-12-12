@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Download Certifications · Asodya</title>
+<style>
+@font-face{font-family:'Ubuntu Sans';src:url('/assets/lib/presentation/assets/fonts/UbuntuSans-Variable.ttf') format('truetype');font-weight:100 900;font-display:swap}
+@font-face{font-family:'IBM Plex Sans Thai';src:url('/assets/lib/presentation/assets/fonts/IBMPlexSansThai-Regular.ttf') format('truetype');font-display:swap}
+:root{color-scheme:light dark;font-family:'Ubuntu Sans','IBM Plex Sans Thai',sans-serif;--bg:#fff;--surface:#f5f5f5;--text:#000;--muted:#4a4a4a;--border:#dedede;--accent:#a201ff;--on-accent:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0a0a0a;--surface:#1a1a1a;--text:#fff;--muted:#d9d9d9;--border:#3a3a3a;--accent:#d18bff;--on-accent:#1a0026}}
+:root[data-theme=light]{color-scheme:light;--bg:#fff;--surface:#f5f5f5;--text:#000;--muted:#4a4a4a;--border:#dedede;--accent:#a201ff;--on-accent:#fff}
+:root[data-theme=dark]{color-scheme:dark;--bg:#0a0a0a;--surface:#1a1a1a;--text:#fff;--muted:#d9d9d9;--border:#3a3a3a;--accent:#d18bff;--on-accent:#1a0026}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text)}main{max-width:1080px;margin:auto;padding:28px 24px 60px}nav{display:flex;justify-content:space-between;align-items:center;gap:24px}a{color:inherit;text-underline-offset:5px}nav a{text-decoration:none}.brand{font-size:22px;font-weight:700}.controls{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.controls button,.controls select{font:inherit;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:8px;padding:8px}.tag{color:var(--accent);font-size:14px;font-weight:600}h1{font-size:clamp(36px,6vw,60px);line-height:1.12;letter-spacing:-.03em;margin:16px 0}header{padding:68px 0 32px}p{color:var(--muted);line-height:1.6;max-width:650px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:28px;display:flex;flex-direction:column;align-items:flex-start}.symbol{color:var(--accent)}.symbol svg{width:36px;height:36px}.card h2{font-size:26px;margin:16px 0 0}.card p{flex:1}.button{display:inline-block;background:var(--accent);color:var(--on-accent);border-radius:10px;padding:14px 24px;text-decoration:none;font-weight:600;border:0}.button[aria-disabled=true]{background:var(--border);color:var(--muted);pointer-events:none}.meta{font-size:14px;margin-top:18px;color:var(--muted);overflow-wrap:anywhere}.sha{font-family:monospace;font-size:12px;word-break:break-all;max-width:100%}footer{margin-top:40px;border-top:1px solid var(--border);padding-top:22px;font-size:14px;color:var(--muted)}.browser{margin-top:24px}a:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:4px}@media(max-width:650px){.grid{grid-template-columns:1fr}header{padding-top:44px}.card{padding:24px}nav{align-items:flex-start}.controls{justify-content:flex-end;gap:8px}.controls a{width:100%;text-align:right;font-size:14px}}
+</style>
+</head>
+<body><main>
+<nav><a class="brand" href="/">Certifications</a><div class="controls"><button id="theme" type="button" aria-label="Change color theme">◐</button><select id="language" aria-label="Language"><option value="en">EN</option><option value="pt">PT</option><option value="th">TH</option></select><a href="/" data-i18n="open">Open in browser ↗</a></div></nav>
+<header><span class="tag">Asodya</span><h1 data-i18n="heading">Download Certifications</h1><p data-i18n="intro">Choose Android for your phone or tablet, or Linux for your desktop. You can also use Certifications in your browser.</p></header>
+<div class="grid">
+<section class="card" data-platform="android"><span class="symbol" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="2" width="16" height="28" rx="3"/><path d="M13 6h6m-4 20h2"/></svg></span><h2>Android</h2><p data-i18n="androidHelp">For your phone and tablet. Download the APK, then allow your browser to install this app when Android asks.</p><a class="button" aria-disabled="true" data-i18n="checking">Checking availability…</a><div class="meta" role="status"></div><details hidden><summary data-i18n="checksum">SHA-256 checksum</summary><p class="sha"></p></details></section>
+<section class="card" data-platform="linux-x64"><span class="symbol" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="28" height="20" rx="2"/><path d="M16 23v6m-7 0h14"/></svg></span><h2>Linux desktop</h2><p data-i18n="linuxHelp">For 64-bit Linux. Extract the archive, then run <code>./install.sh</code> in the extracted folder. Start Certifications from your applications menu.</p><a class="button" aria-disabled="true" data-i18n="checking">Checking availability…</a><div class="meta" role="status"></div><details hidden><summary data-i18n="checksum">SHA-256 checksum</summary><p class="sha"></p></details></section>
+</div><p class="browser"><a href="/" data-i18n="browser">Use Certifications in your browser</a></p>
+<footer data-i18n="footer">Certifications by Asodya. Download links appear when an app release is available.</footer>
+</main>
+<script>
+'use strict';
+const copy = {
+ en:{heading:'Download Certifications',intro:'Choose Android for your phone or tablet, or Linux for your desktop. You can also use Certifications in your browser.',open:'Open in browser ↗',androidHelp:'For your phone and tablet. Download the APK, then allow your browser to install this app when Android asks.',linuxHelp:'For 64-bit Linux. Extract the archive, then run ./install.sh in the extracted folder. Start Certifications from your applications menu.',checking:'Checking availability…',checksum:'SHA-256 checksum',browser:'Use Certifications in your browser',footer:'Certifications by Asodya. Download links appear when an app release is available.',apk:'Download APK',linux:'Download for Linux',unavailable:'Not available yet',unavailableHelp:'This app download is not available yet. You can use Certifications in your browser.',version:'Version'},
+ pt:{heading:'Baixar Certifications',intro:'Escolha Android para seu celular ou tablet, ou Linux para seu computador. Você também pode usar Certifications no navegador.',open:'Abrir no navegador ↗',androidHelp:'Para celular e tablet. Baixe o APK e permita que o navegador instale este aplicativo quando o Android solicitar.',linuxHelp:'Para Linux de 64 bits. Extraia o arquivo e execute ./install.sh na pasta extraída. Abra Certifications pelo menu de aplicativos.',checking:'Verificando disponibilidade…',checksum:'Soma de verificação SHA-256',browser:'Usar Certifications no navegador',footer:'Certifications por Asodya. Os links aparecem quando uma versão do aplicativo está disponível.',apk:'Baixar APK',linux:'Baixar para Linux',unavailable:'Ainda não disponível',unavailableHelp:'Este aplicativo ainda não está disponível para download. Você pode usar Certifications no navegador.',version:'Versão'},
+ th:{heading:'ดาวน์โหลด Certifications',intro:'เลือก Android สำหรับโทรศัพท์หรือแท็บเล็ต หรือ Linux สำหรับคอมพิวเตอร์ คุณยังสามารถใช้ Certifications ในเบราว์เซอร์ได้',open:'เปิดในเบราว์เซอร์ ↗',androidHelp:'สำหรับโทรศัพท์และแท็บเล็ต ดาวน์โหลด APK แล้วอนุญาตให้เบราว์เซอร์ติดตั้งแอปเมื่อ Android ถาม',linuxHelp:'สำหรับ Linux 64 บิต แตกไฟล์แล้วเรียกใช้ ./install.sh ในโฟลเดอร์ที่แตกไฟล์ จากนั้นเปิด Certifications จากเมนูแอปพลิเคชัน',checking:'กำลังตรวจสอบ…',checksum:'ค่าแฮช SHA-256',browser:'ใช้ Certifications ในเบราว์เซอร์',footer:'Certifications โดย Asodya ลิงก์ดาวน์โหลดจะแสดงเมื่อมีแอปเวอร์ชันพร้อมใช้งาน',apk:'ดาวน์โหลด APK',linux:'ดาวน์โหลดสำหรับ Linux',unavailable:'ยังไม่พร้อมใช้งาน',unavailableHelp:'แอปนี้ยังไม่พร้อมให้ดาวน์โหลด คุณสามารถใช้ Certifications ในเบราว์เซอร์ได้',version:'เวอร์ชัน'}
+};
+let language = ['en','pt','th'].includes(navigator.language.slice(0,2)) ? navigator.language.slice(0,2) : 'en';
+const releases = new Map();
+function render(){
+ document.documentElement.lang=language;
+ for(const el of document.querySelectorAll('[data-i18n]')) el.textContent=copy[language][el.dataset.i18n];
+ for(const card of document.querySelectorAll('[data-platform]')){
+  const state=releases.get(card.dataset.platform); if(!state) continue;
+  const button=card.querySelector('.button'),status=card.querySelector('[role=status]');
+  if(state.error){button.textContent=copy[language].unavailable;status.textContent=copy[language].unavailableHelp;}
+  else {button.textContent=copy[language][card.dataset.platform==='android'?'apk':'linux'];status.textContent=`${copy[language].version} ${state.version} · ${(state.size_bytes/1048576).toFixed(1)} MB`;}
+ }
+}
+document.querySelector('#language').value=language;
+document.querySelector('#language').addEventListener('change',event=>{language=event.target.value;render();});
+document.querySelector('#theme').addEventListener('click',()=>{const dark=document.documentElement.dataset.theme ? document.documentElement.dataset.theme==='dark' : matchMedia('(prefers-color-scheme:dark)').matches;document.documentElement.dataset.theme=dark?'light':'dark';});
+render();
+const api = 'https://api.asodya.com/apps/certifications/v1';
+for (const card of document.querySelectorAll('[data-platform]')) {
+  const platform = card.dataset.platform;
+  const button = card.querySelector('.button');
+  const status = card.querySelector('[role=status]');
+  const bytePath = platform === 'android' ? '/downloads/android/apk' : '/downloads/linux-x64/tar.gz';
+  fetch(api + '/downloads/' + platform, {credentials:'omit', cache:'no-cache'})
+    .then(async response => {
+      if (!response.ok) throw new Error('unavailable');
+      const body = await response.json(); const release = body.data ?? body;
+      if (!/^\d+\.\d+\.\d+/.test(release.version) || !/^[a-f0-9]{64}$/i.test(release.sha256) || !Number.isSafeInteger(release.size_bytes) || release.size_bytes <= 0) throw new Error('invalid metadata');
+      button.href = api + bytePath;
+      releases.set(platform,release);
+      button.removeAttribute('aria-disabled');
+
+      card.querySelector('.sha').textContent = release.sha256;
+      card.querySelector('details').hidden = false;
+      render();
+    }).catch(() => {
+      releases.set(platform,{error:true});
+      render();
+    });
+}
+</script></body></html>

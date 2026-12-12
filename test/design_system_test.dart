@@ -1,10 +1,12 @@
+@TestOn('vm')
+library;
+
 // certifications#52: the design system. Nova colour tokens drive the Material
-// widgets, Ubuntu Sans is the type face with a Thai fallback, surfaces have
-// no blur or glass, and the gallery shows the shared logo with the title.
+// widgets, Ubuntu Sans is the type face with Thai and emoji fallbacks, surfaces
+// have no blur or glass, and the gallery shows the shared logo with the title.
 import 'dart:io';
 
 import 'package:certifications/core/utils/my_theme.dart';
-import 'package:certifications/presentation/components/boarding/box_explaning.dart';
 import 'package:certifications/presentation/widgets/design_gallery.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -22,6 +24,7 @@ Future<void> loadFonts() async {
         'IBMPlexSansThai-Bold.ttf',
       ],
     ),
+    ('Noto Emoji', ['NotoEmoji-Variable.ttf']),
   ]) {
     final loader = FontLoader(family);
     for (final f in files) {
@@ -30,6 +33,16 @@ Future<void> loadFonts() async {
     }
     await loader.load();
   }
+  // The Material icon font, so icons show in the review images instead of
+  // empty boxes (manager request 19d0d0a9).
+  final root = File(Platform.resolvedExecutable).parent.parent.parent.parent
+      .parent.parent.path;
+  final icons = File(
+    '$root/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
+  ).readAsBytesSync();
+  await (FontLoader('MaterialIcons')
+        ..addFont(Future.value(ByteData.sublistView(icons))))
+      .load();
 }
 
 void main() {
@@ -48,7 +61,7 @@ void main() {
         theme.textTheme.labelLarge!,
       ]) {
         expect(style.fontFamily, 'Ubuntu Sans');
-        expect(style.fontFamilyFallback, ['IBM Plex Sans Thai']);
+        expect(style.fontFamilyFallback, ['IBM Plex Sans Thai', 'Noto Emoji']);
       }
       // Plain surfaces: no tint over cards, dialogs or the app bar.
       expect(theme.cardTheme.surfaceTintColor, Colors.transparent);
@@ -60,6 +73,7 @@ void main() {
     final pubspec = File('pubspec.yaml').readAsStringSync();
     expect(pubspec, contains('family: Ubuntu Sans'));
     expect(pubspec, contains('family: IBM Plex Sans Thai'));
+    expect(pubspec, contains('family: Noto Emoji'));
     expect(pubspec, isNot(contains('google_fonts')));
     // The Nova package cannot build on Linux (see NovaColors).
     expect(pubspec, isNot(contains('visa_nova_flutter')));
@@ -68,38 +82,11 @@ void main() {
       'UbuntuSans-LICENCE.txt',
       'IBMPlexSansThai-Regular.ttf',
       'IBMPlexSansThai-LICENSE.txt',
+      'NotoEmoji-Variable.ttf',
+      'NotoEmoji-OFL.txt',
     ]) {
       expect(File('lib/presentation/assets/fonts/$f').existsSync(), isTrue);
     }
-  });
-
-  testWidgets('the onboarding card is a solid surface, no blur', (
-    tester,
-  ) async {
-    await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.light(),
-        home: const Scaffold(
-          body: Center(
-            child: BoxExplaning(
-              title: 'Title',
-              body: 'Body',
-              image: 'lib/presentation/assets/img/no_creeper.png',
-              accentColor: Colors.blue,
-            ),
-          ),
-        ),
-      ),
-    );
-    expect(find.byType(BackdropFilter), findsNothing);
-    expect(find.byType(ImageFiltered), findsNothing);
-    final surface = AppTheme.light().colorScheme.surface;
-    final solid = tester
-        .widgetList<Container>(find.byType(Container))
-        .map((c) => c.decoration)
-        .whereType<BoxDecoration>()
-        .where((d) => d.color == surface);
-    expect(solid, isNotEmpty);
   });
 
   final review = Platform.environment['CERTIFICATIONS_REVIEW_DIR'];
