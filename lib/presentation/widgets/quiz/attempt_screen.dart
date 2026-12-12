@@ -4,6 +4,7 @@ import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/domain/models/attempt.dart';
 import 'package:certifications/domain/services/attempt_api_service.dart';
 import 'package:flutter/material.dart';
+import 'package:certifications/presentation/components/workspace/authenticated_shell.dart';
 
 /// A taking view backed only by the server's answer-key-free attempt DTO.
 /// Opening this route resumes with GET; only the quiz preview's explicit
@@ -240,7 +241,9 @@ class _AttemptScreenState extends State<AttemptScreen>
   Widget build(BuildContext context) {
     final attempt = _attempt;
     return Scaffold(
-      appBar: AppBar(title: Text(context.tr('attemptTitle'))),
+      appBar: WorkspaceShellScope.contains(context)
+          ? null
+          : AppBar(title: Text(context.tr('attemptTitle'))),
       body: SafeArea(
         child: _loading
             ? const Center(child: CircularProgressIndicator())
