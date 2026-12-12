@@ -66,20 +66,66 @@ class _OnStudyDashboardScreenState extends State<OnStudyDashboardScreen> {
 
   late final _history = widget.historyApi ?? StudyHistoryApiService();
   final _search = TextEditingController();
+  final _quiz = TextEditingController();
+  DateTime? _from, _through;
+  String? _tag;
+  List<AvailableStudyTag> _tags = const [];
+  bool _advanced = false, _invalidDates = false;
+  int _loadRevision = 0;
   static const _limit = 20;
   int _offset = 0;
   String? _status;
   bool _selecting = false, _busy = false;
   final _selected = <String>{};
   late Future<StudyHistoryPage> _future = _load();
-  Future<StudyHistoryPage> _load() => _history.list(
-    StudyHistoryQuery(
-      q: _search.text.trim().isEmpty ? null : _search.text.trim(),
-      status: _status,
-      limit: _limit,
-      offset: _offset,
-    ),
-  );
+  Future<StudyHistoryPage> _load() async {
+    final revision = ++_loadRevision;
+    final page = await _history.list(
+      StudyHistoryQuery(
+        q: _search.text.trim().isEmpty ? null : _search.text.trim(),
+        status: _status,
+        quizId: _quiz.text.trim().isEmpty ? null : _quiz.text.trim(),
+        tag: _tag,
+        createdFrom: StudyHistoryQuery.startOfLocalDateSeconds(_from),
+        createdTo: StudyHistoryQuery.endOfLocalDateSeconds(_through),
+        limit: _limit,
+        offset: _offset,
+      ),
+    );
+    if (mounted && revision == _loadRevision) {
+      setState(() => _tags = page.availableTags);
+    }
+    return page;
+  }
+
+  void _applyFilters() {
+    if (_from != null && _through != null && _from!.isAfter(_through!)) {
+      setState(() => _invalidDates = true);
+      return;
+    }
+    _invalidDates = false;
+    _reload(reset: true);
+  }
+
+  Future<void> _pickDate(bool start) async {
+    final date = await showDatePicker(
+      context: context,
+      initialDate: (start ? _from : _through) ?? DateTime.now(),
+      firstDate: DateTime(1970),
+      lastDate: DateTime.now(),
+    );
+    if (date != null && mounted) {
+      setState(() {
+        if (start) {
+          _from = date;
+        } else {
+          _through = date;
+        }
+        _invalidDates = false;
+      });
+    }
+  }
+
   void _reload({bool reset = false}) => setState(() {
     if (reset) _offset = 0;
     _future = _load();
@@ -87,6 +133,7 @@ class _OnStudyDashboardScreenState extends State<OnStudyDashboardScreen> {
   @override
   void dispose() {
     _search.dispose();
+    _quiz.dispose();
     super.dispose();
   }
 
@@ -267,14 +314,9 @@ class _OnStudyDashboardScreenState extends State<OnStudyDashboardScreen> {
             return WorkspaceFailure(
               currentPath: '/v1/studies',
               error: snapshot.error,
-              onRetry: () => setState(
-                () => _pending = _attempts.listAttempts(
-                  const AttemptHistoryQuery(
-                    status: AttemptHistoryStatus.inProgress,
-                    limit: 5,
-                  ),
-                ),
-              ),
+              onRetry: () => setState(() {
+                _pending = _loadPending();
+              }),
             );
           }
           final page = snapshot.data!;
@@ -345,13 +387,13 @@ class _OnStudyDashboardScreenState extends State<OnStudyDashboardScreen> {
             children: [
               TextField(
                 controller: _search,
-                onSubmitted: (_) => _reload(reset: true),
+                onSubmitted: (_) => _applyFilters(),
                 decoration: InputDecoration(
                   labelText: context.tr('searchStudiesHint'),
                   prefixIcon: const Icon(Icons.search),
                   suffixIcon: IconButton(
                     tooltip: context.tr('applyFilters'),
-                    onPressed: () => _reload(reset: true),
+                    onPressed: _applyFilters,
                     icon: const Icon(Icons.arrow_forward),
                   ),
                 ),
@@ -391,6 +433,11 @@ class _OnStudyDashboardScreenState extends State<OnStudyDashboardScreen> {
                       context.tr(_selecting ? 'cancel' : 'selectStudiesAction'),
                     ),
                   ),
+                  TextButton.icon(
+                    onPressed: () => setState(() => _advanced = !_advanced),
+                    icon: Icon(_advanced ? Icons.expand_less : Icons.tune),
+                    label: Text(context.tr('workspaceMoreFilters')),
+                  ),
                   if (_selecting)
                     OutlinedButton.icon(
                       onPressed: _selected.isEmpty || _busy
@@ -403,6 +450,93 @@ class _OnStudyDashboardScreenState extends State<OnStudyDashboardScreen> {
                     ),
                 ],
               ),
+              if (_advanced) ...[
+                const SizedBox(height: 16),
+                LayoutBuilder(
+                  builder: (context, bounds) => Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    children: [
+                      SizedBox(
+                        width: bounds.maxWidth < 480 ? bounds.maxWidth : 220,
+                        child: TextField(
+                          controller: _quiz,
+                          decoration: InputDecoration(
+                            labelText: context.tr('quizIdFilter'),
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        width: bounds.maxWidth < 480 ? bounds.maxWidth : 220,
+                        child: DropdownButtonFormField<String>(
+                          initialValue: _tag,
+                          decoration: InputDecoration(
+                            labelText: context.tr('tagFilter'),
+                          ),
+                          items: [
+                            DropdownMenuItem<String>(
+                              value: null,
+                              child: Text(context.tr('allTags')),
+                            ),
+                            for (final tag in _tags)
+                              DropdownMenuItem(
+                                value: tag.slug,
+                                child: Text(tag.label),
+                              ),
+                            if (_tag != null &&
+                                !_tags.any((t) => t.slug == _tag))
+                              DropdownMenuItem(value: _tag, child: Text(_tag!)),
+                          ],
+                          onChanged: (v) => setState(() => _tag = v),
+                        ),
+                      ),
+                      _dateControl(
+                        'createdHistoryFrom',
+                        _from,
+                        () => _pickDate(true),
+                        () => setState(() => _from = null),
+                      ),
+                      _dateControl(
+                        'createdHistoryTo',
+                        _through,
+                        () => _pickDate(false),
+                        () => setState(() => _through = null),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 8,
+                  children: [
+                    FilledButton(
+                      onPressed: _applyFilters,
+                      child: Text(context.tr('applyFilters')),
+                    ),
+                    TextButton(
+                      onPressed: () {
+                        _search.clear();
+                        _quiz.clear();
+                        setState(() {
+                          _from = _through = null;
+                          _status = _tag = null;
+                          _invalidDates = false;
+                        });
+                        _reload(reset: true);
+                      },
+                      child: Text(context.tr('workspaceClearFilters')),
+                    ),
+                  ],
+                ),
+                if (_invalidDates)
+                  Text(
+                    context.tr('invalidDateRange'),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+              ],
             ],
           ),
         ),
@@ -458,6 +592,40 @@ class _OnStudyDashboardScreenState extends State<OnStudyDashboardScreen> {
         },
       ),
     ],
+  );
+
+  Widget _dateControl(
+    String label,
+    DateTime? value,
+    VoidCallback pick,
+    VoidCallback clear,
+  ) => SizedBox(
+    width: 220,
+    child: InputDecorator(
+      decoration: InputDecoration(labelText: context.tr(label)),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextButton.icon(
+              onPressed: pick,
+              icon: const Icon(Icons.calendar_today_outlined),
+              label: Text(
+                value == null
+                    ? context.tr('chooseDate')
+                    : workspaceDate(context, value),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ),
+          if (value != null)
+            IconButton(
+              tooltip: context.tr('clearDate'),
+              onPressed: clear,
+              icon: const Icon(Icons.clear),
+            ),
+        ],
+      ),
+    ),
   );
 
   Widget _row(Study study) => Card(
