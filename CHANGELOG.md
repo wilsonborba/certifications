@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.2.1] - 2026-12-12
+
+### Web reference rendering
+
+- Display authenticated attempt reference PNGs through the browser image surface after bounded byte validation, fixing blank Firefox/CanvasKit previews and enlarged images.
+- Revoke private blob URLs and evict image providers when the reference changes or closes. Keep native reference rendering unchanged.
+
 ## [2.2.0] - 2026-12-12
 
 ### Quiz creation and lifecycle

@@ -1150,7 +1150,7 @@ class Step4ReviewView extends StatelessWidget {
   }
 
   String _questionCountLine(BuildContext context) =>
-      '${wizardData.questionCount} ${context.tr('questionsSuffixLabel')}';
+      '${wizardData.questionCount} ${context.tr(wizardData.questionCount == 1 ? 'questionSuffixLabel' : 'questionsSuffixLabel')}';
 
   String _generationLanguageLabel(BuildContext context) {
     final language =
