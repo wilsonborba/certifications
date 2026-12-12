@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'bounded_http_read.dart';
 import 'dart:convert';
 import 'dart:js_interop';
 import 'dart:typed_data';
@@ -103,6 +104,23 @@ class ApiAdapter {
     if (body is String) return body;
     return jsonEncode(body);
   }
+
+  Future<http.Response> getBoundedBytes(
+    Uri url, {
+    required int maxBytes,
+    required Duration timeout,
+    Map<String, String>? headers,
+    Future<void>? cancel,
+  }) => readBoundedHttpResponse(
+    client: _client,
+    url: url,
+    headers: {...defaultHeaders, ...?headers},
+    maxBytes: maxBytes,
+    timeout: timeout,
+    cancel: cancel,
+  );
+
+  void close() => _client.close();
 
   Future<http.Response> get(
     Uri url, {

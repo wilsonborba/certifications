@@ -123,6 +123,7 @@ class _CertificateIssueCardState extends State<CertificateIssueCard> {
     final reason = switch (code) {
       'private_quiz' => 'certificatePrivateQuiz',
       'creator_practice_only' => 'certificateCreatorPractice',
+      'answer_knowledge_practice_only' => 'certificateKnownAnswersPractice',
       'attempt_not_completed' => 'certificateIncomplete',
       _ =>
         status == 401
@@ -140,6 +141,7 @@ class _CertificateIssueCardState extends State<CertificateIssueCard> {
           const {
             'private_quiz',
             'creator_practice_only',
+            'answer_knowledge_practice_only',
             'attempt_not_completed',
           }.contains(code) ||
           status == 403 ||
