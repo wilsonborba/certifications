@@ -322,6 +322,7 @@ class QuestionVisualDialogState extends State<QuestionVisualDialog> {
         ReportVisualSelection.supported(template) &&
         !_tableTooLong &&
         binding != null &&
+        ReportVisualSelection.fitsSnapshot(page, template, binding) &&
         ReportVisualSelection.validOptions(template, binding) &&
         reports.TemplateValidator.validate(
           template,
@@ -421,6 +422,11 @@ class QuestionVisualDialogState extends State<QuestionVisualDialog> {
         setState(() => _pendingVisualJob = job);
         final authoritativePage = _preparedPage(page, job);
         if (_tableTooLong ||
+            !ReportVisualSelection.fitsSnapshot(
+              authoritativePage,
+              template,
+              authoritativePage.visual!,
+            ) ||
             !reports.TemplateValidator.validate(
               template,
               authoritativePage.visual!,
@@ -1020,6 +1026,15 @@ class QuestionVisualDialogState extends State<QuestionVisualDialog> {
             Text(context.tr('reportsVisualNoRows'))
           else if (_tableTooLong)
             Text(context.tr('reportsVisualTableLimit'))
+          else if (template != null &&
+              binding != null &&
+              reports.TemplateValidator.validate(
+                template,
+                binding,
+                page.descriptor,
+              ).isValid &&
+              !ReportVisualSelection.fitsSnapshot(page, template, binding))
+            Text(context.tr('reportsVisualImageLimit'))
           else if (!_canRender)
             Text(context.tr('reportsVisualCompleteMapping')),
           if (_canRender && template != null && binding != null) ...[

@@ -448,6 +448,8 @@ class AppLocalizations {
           'The complete table must fit the image (up to 8 rows and 4 columns). Narrow its filters or selected fields, or choose a chart.',
       'reportsVisualCompleteMapping':
           'Choose a supported template and complete its required field selections.',
+      'reportsVisualImageLimit':
+          'This visual does not fit the fixed image. Narrow its filters or choose another layout.',
       'reportsVisualPreview': 'Preview of the selected Reports visual',
       'reportsVisualSnapshotNotice':
           'Save attaches this dataset as a study source and stores a fixed image. Later report changes do not change an active assessment.',
@@ -1287,6 +1289,8 @@ class AppLocalizations {
           'A tabela completa deve caber na imagem (até 8 linhas e 4 colunas). Restrinja os filtros ou campos, ou escolha um gráfico.',
       'reportsVisualCompleteMapping':
           'Escolha um modelo compatível e selecione os campos obrigatórios.',
+      'reportsVisualImageLimit':
+          'Este visual não cabe na imagem fixa. Restrinja os filtros ou escolha outro formato.',
       'reportsVisualPreview': 'Prévia do visual selecionado do Reports',
       'reportsVisualSnapshotNotice':
           'Salvar anexa este conjunto como fonte do estudo e armazena uma imagem fixa. Alterações posteriores no relatório não mudam uma avaliação ativa.',
@@ -2105,6 +2109,8 @@ class AppLocalizations {
           'ตารางทั้งหมดต้องพอดีกับภาพ (ไม่เกิน 8 แถวและ 4 คอลัมน์) กรุณากรองข้อมูล ลดฟิลด์ที่เลือก หรือเลือกแผนภูมิ',
       'reportsVisualCompleteMapping':
           'เลือกแม่แบบที่รองรับและเลือกฟิลด์ที่จำเป็นให้ครบ',
+      'reportsVisualImageLimit':
+          'ภาพนี้ไม่พอดีกับขนาดภาพคงที่ กรุณากรองข้อมูลเพิ่มเติมหรือเลือกแบบอื่น',
       'reportsVisualPreview': 'ตัวอย่างภาพ Reports ที่เลือก',
       'reportsVisualSnapshotNotice':
           'การบันทึกจะแนบชุดข้อมูลเป็นแหล่งศึกษาพร้อมภาพคงที่ การเปลี่ยนรายงานภายหลังจะไม่เปลี่ยนแบบประเมินที่ใช้งานอยู่',
