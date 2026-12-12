@@ -10,6 +10,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### 🐛 Bug Fixes
 
 - *(web)* Preserve browser forward history across named navigation (#51) ([`be4b226`](https://github.com/wilsonborba/certifications/commit/be4b226d6b7f265b9edeaff159cdca5370e435e9))
+- Navigate to published quiz after author confirmation ([`86e1fd5`](https://github.com/wilsonborba/certifications/commit/86e1fd54eb547a955e6e854bf404ff5ad9885edd))
+- Keep web navigation delegate in App compilation library ([`0bc05f9`](https://github.com/wilsonborba/certifications/commit/0bc05f99833fda73351956a4cd229b0c2f44929c))
+- *(linux)* Accept private group writable install directories (#65) ([`4060faa`](https://github.com/wilsonborba/certifications/commit/4060faa5b77ba2ba73c65b093e2b4f652e30e178))
+- *(certificates)* Restore issued records by saved attempt on reload (#59) ([`e468b03`](https://github.com/wilsonborba/certifications/commit/e468b03c437a9ffe90d375894f1e5397807587b6))
 
 ### ⚙️ Miscellaneous Tasks
 
@@ -18,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - *(release)* Set web history correction v2.1.1 build 6 ([`ef7b402`](https://github.com/wilsonborba/certifications/commit/ef7b402bf6afc1980f91e72f49e19948a07780ca))
 - *(gitflow)* Integrate verified web history fix ([`231ed70`](https://github.com/wilsonborba/certifications/commit/231ed70b29b2874bf69b135fab0b7a366abb7ba8))
 - *(gitflow)* Promote browser history correction ([`8581b3e`](https://github.com/wilsonborba/certifications/commit/8581b3e0742587c6997e03b03e0f9518d996bb28))
+- *(release)* Prepare Certifications web v2.1.1 ([`b03e82c`](https://github.com/wilsonborba/certifications/commit/b03e82c042c02616f45dd02b39c420b30d2cf7c0))
+- *(gitflow)* Integrate certificate reload, publication and Linux installer corrections ([`d1ca2d3`](https://github.com/wilsonborba/certifications/commit/d1ca2d384541573fc96734def6f6489743302152))
+- *(gitflow)* Promote final cross-platform correction ([`ea62db3`](https://github.com/wilsonborba/certifications/commit/ea62db3e6fa6e46b126e56d64a65391147aae126))
+- *(release)* Integrate final owner feedback for v2.1.1 ([`741d5a0`](https://github.com/wilsonborba/certifications/commit/741d5a0a2aeff68d98f5fee6a8b0ed85f1e9648b))
 ## [2.1.0] - 2026-12-12
 
 ### 🚀 Features
