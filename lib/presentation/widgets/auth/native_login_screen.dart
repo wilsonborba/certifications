@@ -5,6 +5,7 @@ import 'package:certifications/presentation/widgets/auth/desktop_sync_auth.dart'
 
 class NativeLoginScreen extends StatefulWidget {
   const NativeLoginScreen({super.key});
+  static const route = '/native-login';
   @override
   State<NativeLoginScreen> createState() => _NativeLoginScreenState();
 }
@@ -28,10 +29,11 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
         );
       }
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _notice = 'Could not finish sign in. Start again or try again.',
         );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -57,13 +59,27 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
               ),
               const SizedBox(height: 12),
               const Text(
-                'Return here after you approve the sign in. Your session lasts until you close this app.',
+                'Compare the match code shown here with your browser. Return after you approve the sign in.',
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 24),
+              Text('Match code: ${NativeAuthService.instance.matchCode}'),
+              const SizedBox(height: 12),
               FilledButton(
                 onPressed: _busy ? null : _finish,
                 child: Text(_busy ? 'Checking…' : 'Finish sign in'),
+              ),
+              TextButton(
+                onPressed: _busy
+                    ? null
+                    : () async {
+                        await NativeAuthService.instance.clear();
+                        if (mounted)
+                          NavigationService.pushReplacement(
+                            const DesktopSyncAuth(),
+                          );
+                      },
+                child: const Text('Start again'),
               ),
               if (_notice != null)
                 Padding(

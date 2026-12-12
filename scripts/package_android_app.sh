@@ -2,7 +2,7 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-DIST_DIR="${CERTIFICATIONS_DIST_DIR:-$ROOT_DIR/dist}"
+DIST_DIR="${CERTIFICATIONS_DIST_DIR:-$ROOT_DIR/.cache/dist}"
 APK="${CERTIFICATIONS_ANDROID_APK:-$ROOT_DIR/build/app/outputs/flutter-apk/app-release.apk}"
 ASSET="certifications-android.apk"
 tmp_artifact=""
