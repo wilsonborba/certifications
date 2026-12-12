@@ -37,6 +37,10 @@ Future<void> startStudy() async {
 LandingActions _actions(BuildContext context) => LandingActions(
   onStart: startStudy,
   onWaitlist: () => handleWaitlistFlow(context, 'guided'),
+  onDownload: () => redirectToUrl(
+    Uri.parse(app_settings.currentAppUrl).resolve('/downloads/').toString(),
+    replace: true,
+  ),
 );
 
 /// The public pages of Certifications: the top bar with the shared Asodya
