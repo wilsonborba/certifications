@@ -26,7 +26,6 @@ import 'package:flutter/foundation.dart';
 import 'package:certifications/presentation/widgets/auth/native_login_screen.dart';
 
 import 'package:flutter/services.dart';
-import 'package:certifications/core/utils/web_navigation_host.dart';
 import 'package:certifications/domain/services/session_service.dart';
 import 'package:certifications/presentation/components/workspace/authenticated_shell.dart';
 import 'package:certifications/presentation/components/boarding/app_bar.dart';
@@ -35,6 +34,8 @@ import 'package:certifications/presentation/widgets/study_dashboard/on_study_das
 import 'package:certifications/presentation/widgets/certificates/on_certificates.dart';
 import 'package:certifications/presentation/widgets/quiz_wizard/on_quiz_wizard.dart';
 import 'package:certifications/presentation/widgets/quiz_wizard/manual_authoring_entry.dart';
+
+part 'core/utils/web_navigation_host.dart';
 
 class App extends StatefulWidget {
   const App({
