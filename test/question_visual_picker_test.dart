@@ -255,6 +255,7 @@ Widget host(
   supportedLocales: AppLocalizations.supportedLocales,
   localizationsDelegates: const [
     AppLocalizationsDelegate(),
+    FallbackCupertinoLocalizationsDelegate(),
     FallbackMaterialLocalizationsDelegate(),
     DefaultWidgetsLocalizations.delegate,
   ],
