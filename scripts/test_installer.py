@@ -68,6 +68,17 @@ shutil.copyfile(source,output)
    self.assertNotIn('Traceback',result.stderr)
    for folder in directories:self.assertEqual(folder.stat().st_mode&0o777,0o775)
   self.assertTrue((binary/'certifications').is_symlink())
+ def test_desktop_uri_handler_is_discoverable_without_changing_browser_defaults(self):
+  result=self.run_installer();self.assertEqual(result.returncode,0,result.stderr)
+  desktop=Path(self.env['XDG_DATA_HOME'])/'applications/com.asodya.certifications.desktop'
+  self.assertIn('MimeType=x-scheme-handler/asodya-certifications;',desktop.read_text())
+  self.assertIn(' %u\n',desktop.read_text())
+  env={**self.env,'HOME':str(self.root),'XDG_CONFIG_HOME':str(self.root/'config'),
+       'XDG_DATA_DIRS':str(self.root/'system-data'),'XDG_CURRENT_DESKTOP':'X-Generic'}
+  if shutil.which('xdg-mime') and shutil.which('update-desktop-database'):
+   query=subprocess.run(['xdg-mime','query','default','x-scheme-handler/asodya-certifications'],env=env,text=True,capture_output=True,timeout=10)
+   self.assertEqual(query.stdout.strip(),'com.asodya.certifications.desktop')
+  self.assertFalse((self.root/'config/mimeapps.list').exists())
  def test_unsafe_directory_is_rejected_with_concise_error(self):
   data=Path(self.env['XDG_DATA_HOME']);base=data/'certifications';base.mkdir(parents=True);base.chmod(0o777)
   result=self.run_installer();self.assertNotEqual(result.returncode,0)

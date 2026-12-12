@@ -1,3 +1,4 @@
+import 'package:certifications/domain/models/reports_discovery.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/core/utils/my_theme.dart';
 import 'package:certifications/dal/remote/api_adapter.dart';
@@ -40,6 +41,24 @@ AuthoringQuestion _question({List<QuestionVisual> visuals = const []}) =>
       ],
     });
 
+AuthoringQuestionPreview _previewOf(AuthoringQuestion q) =>
+    AuthoringQuestionPreview.fromJson({
+      'id': q.id,
+      'version_id': q.versionId,
+      'version_num': q.versionNumber,
+      'language': q.language,
+      'origin': q.origin,
+      'source_scope': q.sourceScope,
+      'prompt': q.prompt,
+      'alternatives': [
+        for (final a in q.alternatives) {'id': a.id, 'text': a.text},
+      ],
+      'visuals': [
+        for (final v in q.visuals)
+          {'id': v.id, 'mime_type': v.mimeType, 'created_at': v.createdAt},
+      ],
+    });
+
 class _FakeAuthoring extends QuestionAuthoringService {
   _FakeAuthoring()
     : super(
@@ -65,13 +84,30 @@ class _FakeAuthoring extends QuestionAuthoringService {
   final List<String> uploadedJobIds = [];
   final List<List<int>> uploadedPngAttempts = [];
 
+  int editReads = 0;
+  int previewReads = 0;
+  @override
+  Future<List<AuthoringQuestionPreview>> listPreview(String studyId) async {
+    previewReads++;
+    return questions.map(_previewOf).toList(growable: false);
+  }
+
+  @override
+  Future<AuthoringQuestion> getForEdit(
+    String studyId,
+    String questionId,
+  ) async {
+    editReads++;
+    return questions.firstWhere((q) => q.id == questionId);
+  }
+
   @override
   Future<List<AuthoringQuestion>> list(String studyId) async => questions;
 
   @override
   Future<PreparedQuestionVisualJob> prepareVisualJob({
     required String studyId,
-    required AuthoringQuestion question,
+    required QuestionRevision question,
     required String templateId,
     required int templateVersion,
     required Map<String, List<String>> mapping,
@@ -131,7 +167,7 @@ class _FakeAuthoring extends QuestionAuthoringService {
   @override
   Future<QuestionVisual> uploadVisual({
     required String studyId,
-    required AuthoringQuestion question,
+    required QuestionRevision question,
     required PreparedQuestionVisualJob job,
     required List<int> pngBytes,
   }) async {
@@ -180,6 +216,63 @@ class _FakeStudyApi extends StudyApiService {
     canView: true,
     visibility: 'private',
   );
+
+  @override
+  Future<void> requireReportsViewer() async {}
+  @override
+  Future<ReportsDiscoveryPage<ReportProject>> reportProjects({
+    String language = 'en',
+    int page = 1,
+  }) async => const ReportsDiscoveryPage(
+    items: [
+      ReportProject(slug: 'project-a', name: 'Project A', reportCount: 1),
+    ],
+    page: 1,
+    pageSize: 100,
+    total: 1,
+  );
+  @override
+  Future<ReportsDiscoveryPage<ReportSearchItem>> searchProjectReports(
+    String project, {
+    String query = '',
+    String? tier,
+    String language = 'en',
+    int page = 1,
+  }) async => const ReportsDiscoveryPage(
+    items: [
+      ReportSearchItem(
+        project: 'project-a',
+        report: 'report-a',
+        title: 'Monthly report',
+        isRestricted: true,
+        canView: true,
+      ),
+    ],
+    page: 1,
+    pageSize: 12,
+    total: 1,
+  );
+  @override
+  Future<List<reports.VisualTemplate>> projectVisualTemplates(
+    String project, {
+    String language = 'en',
+  }) => listReportVisualTemplates(language: language);
+  @override
+  Future<Study> get(String id) async => Study.fromJson({
+    'study': {'id': id},
+    'sources': [
+      {
+        'id': 'report-source',
+        'source_kind': 'report',
+        'external_ref': dataset.externalRef,
+        'status': 'ready',
+        'selection_kind': 'all',
+        'selection_spec': '',
+      },
+    ],
+  });
+  @override
+  Future<void> discardReportVisualJob(String id) async {}
 
   @override
   Future<List<ReportPickerItem>> listReports() async => const [report];
@@ -256,7 +349,9 @@ class _FakeStudyApi extends StudyApiService {
           'accepted_types': ['integer', 'float'],
         },
       ],
-      'options': [],
+      'options': [
+        {'option_name': 'title', 'value_type': 'text', 'default_value': ''},
+      ],
     }),
   ];
 }
@@ -327,15 +422,15 @@ void main() {
 
     await tester.tap(find.text('Add Reports visual'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(DropdownButtonFormField<ReportPickerItem>));
+    await tester.tap(find.text('Project A'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Monthly report · project-a/report-a').last);
+    await tester.tap(find.text('Monthly report').last);
     await tester.pumpAndSettle();
     await tester.tap(
       find.byType(DropdownButtonFormField<ReportDatasetPickerItem>),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Monthly counts · counts').last);
+    await tester.tap(find.text('Monthly counts').last);
     await tester.pumpAndSettle();
 
     expect(find.byType(reports.ChartFrame), findsOneWidget);
@@ -363,6 +458,7 @@ void main() {
     await tester.pump();
     await tester.pumpAndSettle();
 
+    expect(authoring.editReads, 0);
     expect(authoring.prepareCalls, 1);
     expect(authoring.uploadCalls, 1);
     expect(authoring.preparedArguments, {
@@ -421,15 +517,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add Reports visual'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(DropdownButtonFormField<ReportPickerItem>));
+    await tester.tap(find.text('Project A'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Monthly report · project-a/report-a').last);
+    await tester.tap(find.text('Monthly report').last);
     await tester.pumpAndSettle();
     await tester.tap(
       find.byType(DropdownButtonFormField<ReportDatasetPickerItem>),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Monthly counts · counts').last);
+    await tester.tap(find.text('Monthly counts').last);
     await tester.pumpAndSettle();
 
     expect(
@@ -480,15 +576,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add Reports visual'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(DropdownButtonFormField<ReportPickerItem>));
+    await tester.tap(find.text('Project A'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Monthly report · project-a/report-a').last);
+    await tester.tap(find.text('Monthly report').last);
     await tester.pumpAndSettle();
     await tester.tap(
       find.byType(DropdownButtonFormField<ReportDatasetPickerItem>),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Monthly counts · counts').last);
+    await tester.tap(find.text('Monthly counts').last);
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Save visual to question'));
@@ -503,14 +599,16 @@ void main() {
       find.text('Could not save this visual. Nothing was confirmed as saved.'),
       findsOneWidget,
     );
+    expect(authoring.editReads, 0);
     expect(authoring.prepareCalls, 1);
     expect(authoring.uploadCalls, 1);
     expect(authoring.questions.single.visuals, hasLength(1));
 
-    await tester.tap(find.text('Save visual to question'));
+    await tester.tap(find.text('Retry'));
     await tester.pump();
     await tester.pumpAndSettle();
 
+    expect(authoring.editReads, 0);
     expect(authoring.prepareCalls, 1);
     expect(authoring.uploadCalls, 2);
     expect(authoring.uploadedJobIds, ['render-job-9', 'render-job-9']);

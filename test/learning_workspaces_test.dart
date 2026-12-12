@@ -85,7 +85,7 @@ class Attempts extends AttemptReviewApiService {
 }
 
 class Studies extends StudyHistoryApiService {
-  String intent = 'authoring';
+  String? intent = 'authoring';
   String jobStatus = 'running';
   Object? error;
   bool empty = false;
@@ -273,6 +273,14 @@ void main() {
     (t) async {
       addTearDown(t.view.reset);
       for (final sample in [
+        (
+          null,
+          false,
+          'completed',
+          'Open assessment',
+          '/v1/quizzes/polygon-quiz?take=true',
+        ),
+        (null, true, 'completed', 'Resume attempt', '/v1/attempts/own-attempt'),
         (
           'assessment',
           true,
