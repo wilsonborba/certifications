@@ -29,6 +29,24 @@ AuthoringQuestion _question() => AuthoringQuestion.fromJson({
   'visuals': [],
 });
 
+AuthoringQuestionPreview _previewOf(AuthoringQuestion q) =>
+    AuthoringQuestionPreview.fromJson({
+      'id': q.id,
+      'version_id': q.versionId,
+      'version_num': q.versionNumber,
+      'language': q.language,
+      'origin': q.origin,
+      'source_scope': q.sourceScope,
+      'prompt': q.prompt,
+      'alternatives': [
+        for (final a in q.alternatives) {'id': a.id, 'text': a.text},
+      ],
+      'visuals': [
+        for (final v in q.visuals)
+          {'id': v.id, 'mime_type': v.mimeType, 'created_at': v.createdAt},
+      ],
+    });
+
 class _FakeQuestionAuthoringService extends QuestionAuthoringService {
   _FakeQuestionAuthoringService()
     : super(
@@ -70,6 +88,25 @@ class _FakeQuestionAuthoringService extends QuestionAuthoringService {
     ],
     'questions': [],
   });
+
+  Completer<AuthoringQuestion>? editGate;
+  int editReads = 0;
+  int previewReads = 0;
+  @override
+  Future<List<AuthoringQuestionPreview>> listPreview(String studyId) async {
+    previewReads++;
+    return questions.map(_previewOf).toList(growable: false);
+  }
+
+  @override
+  Future<AuthoringQuestion> getForEdit(
+    String studyId,
+    String questionId,
+  ) async {
+    editReads++;
+    if (editGate != null) return editGate!.future;
+    return questions.firstWhere((q) => q.id == questionId);
+  }
 
   @override
   Future<List<AuthoringQuestion>> list(String studyId) async => questions;
@@ -174,6 +211,10 @@ class _FakePublicQuestionService extends PublicQuestionApiService {
         ),
       );
 
+  final queries = <String?>[];
+  final reused = <List<String>>[];
+  Future<PublicQuestionCatalogPage> Function(String?, int)? respond;
+
   @override
   Future<PublicQuestionCatalogPage> search({
     String? query,
@@ -181,24 +222,31 @@ class _FakePublicQuestionService extends PublicQuestionApiService {
     String? origin,
     required int limit,
     required int offset,
-  }) async => const PublicQuestionCatalogPage(
-    items: [],
-    limit: 20,
-    offset: 0,
-    hasMore: false,
-  );
+  }) async {
+    queries.add(query);
+    if (respond != null) return respond!(query, offset);
+    return const PublicQuestionCatalogPage(
+      items: [],
+      limit: 20,
+      offset: 0,
+      hasMore: false,
+    );
+  }
 
   @override
   Future<PublicQuestionReuseResult> reuseSelected({
     required String studyId,
     required List<String> questionVersionIds,
-  }) async => const PublicQuestionReuseResult(
-    quizId: 'quiz1',
-    quizVersionId: 'version1',
-    addedCount: 0,
-    alreadyPresentCount: 0,
-    totalQuestionCount: 1,
-  );
+  }) async {
+    reused.add(List.of(questionVersionIds));
+    return const PublicQuestionReuseResult(
+      quizId: 'quiz1',
+      quizVersionId: 'version1',
+      addedCount: 0,
+      alreadyPresentCount: 0,
+      totalQuestionCount: 1,
+    );
+  }
 }
 
 Widget _app({required Widget home}) => MaterialApp(
@@ -217,7 +265,214 @@ Widget _app({required Widget home}) => MaterialApp(
   },
 );
 
+PublicQuestionCatalogPage _publicPage(String id, String prompt) =>
+    PublicQuestionCatalogPage(
+      items: [
+        PublicQuestionCatalogItem(
+          questionVersionId: id,
+          quizTitle: 'Public geometry',
+          tags: const [],
+          language: 'en',
+          origin: 'supplied_by_creator',
+          prompt: prompt,
+          alternatives: const ['One', 'Two'],
+        ),
+      ],
+      limit: 20,
+      offset: 0,
+      hasMore: false,
+    );
+
+Future<void> _openPicker(
+  WidgetTester t,
+  _FakeQuestionAuthoringService authoring,
+  _FakePublicQuestionService catalog,
+) async {
+  await t.pumpWidget(
+    _app(
+      home: QuestionAuthoringScreen(
+        studyId: 'study1',
+        studyTitle: 'Study title',
+        onPublished: () {},
+        authoringService: authoring,
+        publicQuestionService: catalog,
+      ),
+    ),
+  );
+  await t.pumpAndSettle();
+  await t.ensureVisible(find.byKey(const Key('authoring-discovery')));
+  await t.tap(find.byKey(const Key('authoring-discovery')));
+  await t.pumpAndSettle();
+}
+
 void main() {
+  testWidgets(
+    'picker debounces, ignores stale results and retains selected immutable IDs',
+    (t) async {
+      t.view.physicalSize = const Size(390, 900);
+      t.view.devicePixelRatio = 1;
+      addTearDown(t.view.reset);
+      final authoring = _FakeQuestionAuthoringService(),
+          catalog = _FakePublicQuestionService();
+      final old = Completer<PublicQuestionCatalogPage>(),
+          newest = Completer<PublicQuestionCatalogPage>();
+      catalog.respond = (query, _) {
+        if (query == 'old') return old.future;
+        if (query == 'new') return newest.future;
+        return Future.value(
+          const PublicQuestionCatalogPage(
+            items: [],
+            limit: 20,
+            offset: 0,
+            hasMore: false,
+          ),
+        );
+      };
+      await _openPicker(t, authoring, catalog);
+      final field = find.byKey(const Key('public-question-search'));
+      await t.ensureVisible(field);
+      await t.enterText(field, 'old');
+      await t.pump(const Duration(milliseconds: 299));
+      expect(catalog.queries, [null]);
+      await t.pump(const Duration(milliseconds: 1));
+      expect(catalog.queries, [null, 'old']);
+      await t.enterText(field, 'new');
+      await t.pump(const Duration(milliseconds: 300));
+      newest.complete(_publicPage('qv-new', 'New public question'));
+      await t.pumpAndSettle();
+      old.complete(_publicPage('qv-old', 'Old public question'));
+      await t.pumpAndSettle();
+      expect(find.text('Old public question'), findsNothing);
+      final result = find.byKey(const ValueKey('public-question-qv-new'));
+      await t.ensureVisible(result);
+      await t.tap(result);
+      await t.pumpAndSettle();
+      await t.ensureVisible(field);
+      await t.enterText(field, 'none');
+      await t.pump(const Duration(milliseconds: 300));
+      await t.pumpAndSettle();
+      expect(find.byType(InputChip), findsOneWidget);
+      final reuse = find.byKey(const Key('reuse-selected-questions'));
+      await t.ensureVisible(reuse);
+      await t.tap(reuse);
+      await t.pumpAndSettle();
+      expect(catalog.reused.single, ['qv-new']);
+      expect(authoring.editReads, 0);
+      expect(t.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'picker Enter and clear cancel debounce and expose retry errors',
+    (t) async {
+      final authoring = _FakeQuestionAuthoringService(),
+          catalog = _FakePublicQuestionService();
+      catalog.respond = (query, _) async {
+        if (query == 'bad') throw const FormatException('bad response');
+        return const PublicQuestionCatalogPage(
+          items: [],
+          limit: 20,
+          offset: 0,
+          hasMore: false,
+        );
+      };
+      await _openPicker(t, authoring, catalog);
+      final field = find.byKey(const Key('public-question-search'));
+      await t.ensureVisible(field);
+      await t.enterText(field, 'bad');
+      await t.pump(const Duration(milliseconds: 100));
+      await t.testTextInput.receiveAction(TextInputAction.search);
+      await t.pumpAndSettle();
+      expect(catalog.queries, [null, 'bad']);
+      expect(
+        find.text(t.element(field).tr('questionResponseInvalid')),
+        findsOneWidget,
+      );
+      expect(find.widgetWithText(TextButton, 'Retry'), findsWidgets);
+      final clear = find.byKey(const Key('clear-public-question-search'));
+      await t.ensureVisible(clear);
+      await t.tap(clear);
+      await t.pumpAndSettle();
+      expect(catalog.queries, [null, 'bad', null]);
+      expect(t.widget<TextField>(field).controller!.text, isEmpty);
+    },
+  );
+
+  testWidgets('Edit rejects a revision that changed after neutral preview', (
+    t,
+  ) async {
+    final service = _FakeQuestionAuthoringService();
+    await _openPicker(t, service, _FakePublicQuestionService());
+    final q = service.questions.single;
+    service.questions = [
+      AuthoringQuestion.fromJson({
+        'id': q.id,
+        'version_id': 'new-version',
+        'version_num': 2,
+        'language': q.language,
+        'origin': q.origin,
+        'prompt': q.prompt,
+        'alternatives': q.alternatives.map((a) => a.toJson()).toList(),
+        'correct_id': q.correctId,
+        'explanation': q.explanation,
+        'citation_ref': '',
+        'visuals': [],
+      }),
+    ];
+    await t.ensureVisible(find.text('Reuse public questions'));
+    await t.tap(find.text('Reuse public questions'));
+    await t.pumpAndSettle();
+    final edit = find.byTooltip('Edit question');
+    await t.ensureVisible(edit);
+    await t.tap(edit);
+    await t.pumpAndSettle();
+    expect(find.byType(Dialog), findsNothing);
+    expect(
+      find.text('This question changed. Reload it before editing.'),
+      findsOneWidget,
+    );
+    expect(service.editReads, 1);
+  });
+
+  testWidgets(
+    'late explicit Edit response cannot open an answer dialog on a learner route',
+    (t) async {
+      final service = _FakeQuestionAuthoringService()
+        ..editGate = Completer<AuthoringQuestion>();
+      await t.pumpWidget(
+        _app(
+          home: QuestionAuthoringScreen(
+            studyId: 'study1',
+            studyTitle: 'Study title',
+            onPublished: () {},
+            authoringService: service,
+            publicQuestionService: _FakePublicQuestionService(),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      final edit = find.byTooltip('Edit question');
+      await t.ensureVisible(edit);
+      await t.tap(edit);
+      await t.pump();
+      final nav = Navigator.of(t.element(find.byType(QuestionAuthoringScreen)));
+      unawaited(
+        nav.push(
+          MaterialPageRoute<void>(
+            builder: (_) =>
+                const Scaffold(body: Text('Learner consent fixture')),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      service.editGate!.complete(_question());
+      await t.pumpAndSettle();
+      expect(find.text('Learner consent fixture'), findsOneWidget);
+      expect(find.byType(Dialog), findsNothing);
+      expect(find.text('The first option is correct.'), findsNothing);
+    },
+  );
+
   testWidgets(
     'primary workspace shows only the selected question with accessible navigation',
     (tester) async {
@@ -253,7 +508,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('The first option is correct.'), findsOneWidget);
+      expect(find.text('The first option is correct.'), findsNothing);
       expect(find.text('Second explanation'), findsNothing);
       expect(find.byKey(const Key('authoring-tools')), findsOneWidget);
       expect(find.byKey(const Key('authoring-discovery')), findsOneWidget);
@@ -262,32 +517,41 @@ void main() {
       );
       await tester.tap(find.byKey(const Key('authoring-next-question')));
       await tester.pumpAndSettle();
-      expect(find.text('Second explanation'), findsOneWidget);
+      expect(find.text('Second explanation'), findsNothing);
       expect(find.text('The first option is correct.'), findsNothing);
     },
   );
 
-  testWidgets('review shows correct choice and explanation before publish', (
-    tester,
-  ) async {
-    final service = _FakeQuestionAuthoringService();
-    await tester.pumpWidget(
-      _app(
-        home: QuestionAuthoringScreen(
-          studyId: 'study1',
-          studyTitle: 'Study title',
-          onPublished: () {},
-          authoringService: service,
-          publicQuestionService: _FakePublicQuestionService(),
+  testWidgets(
+    'composition never reads or displays answer keys before explicit Edit',
+    (tester) async {
+      final service = _FakeQuestionAuthoringService();
+      await tester.pumpWidget(
+        _app(
+          home: QuestionAuthoringScreen(
+            studyId: 'study1',
+            studyTitle: 'Study title',
+            onPublished: () {},
+            authoringService: service,
+            publicQuestionService: _FakePublicQuestionService(),
+          ),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    expect(find.text('Which option is correct?'), findsOneWidget);
-    expect(find.text('A. Correct option'), findsOneWidget);
-    expect(find.text('The first option is correct.'), findsOneWidget);
-  });
+      expect(find.text('Which option is correct?'), findsOneWidget);
+      expect(find.text('A. Correct option'), findsOneWidget);
+      expect(find.text('The first option is correct.'), findsNothing);
+      expect(service.editReads, 0);
+      expect(find.byIcon(Icons.check_circle), findsNothing);
+      await tester.ensureVisible(find.byTooltip('Edit question'));
+      await tester.tap(find.byTooltip('Edit question'));
+      await tester.pumpAndSettle();
+      expect(service.editReads, 1);
+      expect(find.widgetWithText(TextField, 'Explanation'), findsOneWidget);
+      expect(find.text('The first option is correct.'), findsOneWidget);
+    },
+  );
 
   testWidgets('editing a question preserves all existing alternative IDs', (
     tester,
