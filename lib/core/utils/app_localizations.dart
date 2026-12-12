@@ -9,6 +9,27 @@ class AppLocalizations {
   static const supportedLocales = [Locale('en'), Locale('pt'), Locale('th')];
   static const _copy = {
     'en': {
+      "certificateEligibilityNotice":
+          "The server checks quiz eligibility before a certificate can be issued.",
+      "certificatePrivateQuiz":
+          "Certificates are not available for private quizzes.",
+      "certificateCreatorPractice":
+          "This creator practice attempt cannot issue a certificate.",
+      "certificateIncomplete":
+          "Complete this attempt before requesting a certificate.",
+      "certificateRequestAccess":
+          "You cannot request a certificate for this attempt.",
+
+      "landingWorkflowTitle": "From material to saved results",
+      "landingFlowSources": "Sources",
+      "landingFlowAssessment": "Assessment",
+      "landingFlowResults": "Results",
+      "landingPrepareBody":
+          "Choose your files and the parts you want to study.",
+      "landingAssessBody": "Answer saved questions in your own attempt.",
+      "landingReviewBody":
+          "Review answers, activity and eligible completion certificates.",
+
       "workspaceOpenAssessment": "Open assessment",
 
       "workspaceAttemptAbandoned": "Abandoned",
@@ -23,7 +44,7 @@ class AppLocalizations {
 
       "workspaceDashboardIntro": "Your progress and your next step.",
       "workspaceStudiesIntro":
-          "Manage your material and continue a study. Keep question authoring separate from taking an assessment.",
+          "Continue a study, create an assessment from material, or write questions yourself.",
       "workspaceHistoryIntro":
           "Resume a saved attempt or review completed work.",
       "workspaceCertificatesIntro":
@@ -116,7 +137,7 @@ class AppLocalizations {
       'close': 'Close',
       'certificates': 'Certificates',
       'certificateVerification': 'Certificate verification',
-      'certificateIssueTitle': 'Issue completion certificate',
+      "certificateIssueTitle": "Request certificate",
       'certificateIssuedTitle': 'Certificate issued',
       'certificateNameExplanation':
           'Confirm the name exactly as it should appear on certificates. This name is not legal identity verification.',
@@ -750,6 +771,28 @@ class AppLocalizations {
       'ticketReplyHint': 'Write a reply…',
     },
     'pt': {
+      "certificateEligibilityNotice":
+          "O servidor verifica os requisitos do questionário antes de emitir um certificado.",
+      "certificatePrivateQuiz":
+          "Certificados não estão disponíveis para questionários privados.",
+      "certificateCreatorPractice":
+          "Esta tentativa de prática do criador não permite emitir certificado.",
+      "certificateIncomplete":
+          "Conclua esta tentativa antes de solicitar um certificado.",
+      "certificateRequestAccess":
+          "Você não pode solicitar um certificado para esta tentativa.",
+
+      "landingWorkflowTitle": "Do material aos resultados salvos",
+      "landingFlowSources": "Fontes",
+      "landingFlowAssessment": "Avaliação",
+      "landingFlowResults": "Resultados",
+      "landingPrepareBody":
+          "Escolha seus arquivos e as partes que deseja estudar.",
+      "landingAssessBody":
+          "Responda às questões salvas em sua própria tentativa.",
+      "landingReviewBody":
+          "Revise respostas, atividades e certificados de conclusão elegíveis.",
+
       "workspaceOpenAssessment": "Abrir avaliação",
 
       "workspaceAttemptAbandoned": "Abandonado",
@@ -764,7 +807,7 @@ class AppLocalizations {
 
       "workspaceDashboardIntro": "Seu progresso e seu próximo passo.",
       "workspaceStudiesIntro":
-          "Gerencie seu material e continue um estudo. A criação de questões fica separada da avaliação.",
+          "Continue um estudo, crie uma avaliação a partir de material ou escreva suas próprias questões.",
       "workspaceHistoryIntro":
           "Continue uma tentativa salva ou revise o trabalho concluído.",
       "workspaceCertificatesIntro":
@@ -859,7 +902,7 @@ class AppLocalizations {
       'close': 'Fechar',
       'certificates': 'Certificados',
       'certificateVerification': 'Verificação do certificado',
-      'certificateIssueTitle': 'Emitir certificado de conclusão',
+      "certificateIssueTitle": "Solicitar certificado",
       'certificateIssuedTitle': 'Certificado emitido',
       'certificateNameExplanation':
           'Confirme o nome exatamente como deve aparecer nos certificados. Isso não é uma verificação de identidade legal.',
@@ -1504,6 +1547,24 @@ class AppLocalizations {
       'ticketReplyHint': 'Escreva uma resposta…',
     },
     'th': {
+      "certificateEligibilityNotice":
+          "ระบบจะตรวจสอบสิทธิ์ของแบบทดสอบก่อนออกใบรับรอง",
+      "certificatePrivateQuiz": "ไม่สามารถออกใบรับรองสำหรับแบบทดสอบส่วนตัวได้",
+      "certificateCreatorPractice":
+          "การฝึกทำแบบทดสอบของผู้สร้างนี้ไม่สามารถออกใบรับรองได้",
+      "certificateIncomplete": "ทำแบบทดสอบครั้งนี้ให้เสร็จก่อนขอใบรับรอง",
+      "certificateRequestAccess":
+          "คุณไม่สามารถขอใบรับรองสำหรับการทำแบบทดสอบครั้งนี้ได้",
+
+      "landingWorkflowTitle": "จากเนื้อหาสู่ผลลัพธ์ที่บันทึกไว้",
+      "landingFlowSources": "แหล่งข้อมูล",
+      "landingFlowAssessment": "แบบทดสอบ",
+      "landingFlowResults": "ผลลัพธ์",
+      "landingPrepareBody": "เลือกไฟล์และส่วนที่คุณต้องการศึกษา",
+      "landingAssessBody": "ตอบคำถามที่บันทึกไว้ในการทำแบบทดสอบของคุณ",
+      "landingReviewBody":
+          "ทบทวนคำตอบ กิจกรรม และใบรับรองการทำแบบทดสอบที่มีสิทธิ์",
+
       "workspaceOpenAssessment": "เปิดแบบประเมิน",
 
       "workspaceAttemptAbandoned": "ละทิ้งแล้ว",
@@ -1518,7 +1579,7 @@ class AppLocalizations {
 
       "workspaceDashboardIntro": "ความก้าวหน้าและขั้นตอนถัดไปของคุณ",
       "workspaceStudiesIntro":
-          "จัดการเนื้อหาและศึกษาต่อ แยกการสร้างคำถามออกจากการทำแบบทดสอบ",
+          "เรียนต่อ สร้างแบบทดสอบจากเนื้อหา หรือเขียนคำถามด้วยตัวเอง",
       "workspaceHistoryIntro":
           "ทำแบบทดสอบที่บันทึกไว้ต่อ หรือทบทวนงานที่เสร็จแล้ว",
       "workspaceCertificatesIntro":
@@ -1609,7 +1670,7 @@ class AppLocalizations {
       'close': 'ปิด',
       'certificates': 'ใบรับรอง',
       'certificateVerification': 'การตรวจสอบใบรับรอง',
-      'certificateIssueTitle': 'ออกใบรับรองการสำเร็จ',
+      "certificateIssueTitle": "ขอใบรับรอง",
       'certificateIssuedTitle': 'ออกใบรับรองแล้ว',
       'certificateNameExplanation':
           'ยืนยันชื่อให้ตรงตามที่ต้องการให้แสดงบนใบรับรอง นี่ไม่ใช่การยืนยันตัวตนตามกฎหมาย',
