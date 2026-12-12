@@ -97,8 +97,9 @@ class PreparedStudyDestinationResolver {
           quizId: quizId,
         );
       }
-      // Historical unknown and authoring intent never auto-load an answer key.
-      // Taking is safe; editing requires a separate, deliberate choice.
+      // Study.status is retention state, not affirmative quiz edit permission.
+      // Historical/authoring intent cannot make a finalized quiz editable.
+      // Until the API supplies a draft capability, this choice remains read-only.
       return PreparedStudyDestination(
         PreparedStudyDestinationKind.choice,
         path: takePath,
