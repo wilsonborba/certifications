@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.asodya.certifications",
+    "sha256_cert_fingerprints": ["70:37:2A:01:FE:F9:FE:EC:9D:0E:E5:90:F6:DB:4B:66:14:BE:00:BF:8B:2A:19:1B:51:8B:7C:4C:70:AF:89:F9"]
+  }
+}]
