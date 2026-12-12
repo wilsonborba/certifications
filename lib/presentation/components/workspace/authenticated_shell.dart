@@ -4,6 +4,7 @@ import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/core/utils/app_preferences.dart';
 import 'package:certifications/core/utils/my_nagivation.dart';
 import 'package:certifications/domain/services/session_service.dart';
+import 'package:certifications/presentation/components/preferences/app_preferences_controls.dart';
 
 class WorkspaceShellScope extends InheritedWidget {
   const WorkspaceShellScope({super.key, required super.child});
@@ -64,86 +65,12 @@ class AuthenticatedShell extends StatelessWidget {
     child: LayoutBuilder(
       builder: (context, bounds) {
         final wide = bounds.maxWidth >= 1100;
-        final preferences = AppPreferencesScope.of(context);
         return Scaffold(
-          appBar: AppBar(
-            automaticallyImplyLeading: false,
-            leading: backPath == null
-                ? null
-                : IconButton(
-                    tooltip: context.tr('back'),
-                    icon: const Icon(Icons.arrow_back),
-                    onPressed: () {
-                      if (Navigator.of(context).canPop()) {
-                        Navigator.of(context).pop();
-                      } else {
-                        NavigationService.go(backPath!, replace: true);
-                      }
-                    },
-                  ),
-            title: InkWell(
-              onTap: () => NavigationService.go('/v1/dashboard'),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    width: 40,
-                    height: 40,
-                    child: kIsWeb
-                        ? Image.network(
-                            Uri.base
-                                .resolve(
-                                  '/assets/lib/presentation/assets/img/temp_logo.png',
-                                )
-                                .toString(),
-                            semanticLabel: context.tr('appName'),
-                            webHtmlElementStrategy:
-                                WebHtmlElementStrategy.prefer,
-                          )
-                        : Image.asset(
-                            'lib/presentation/assets/img/temp_logo.png',
-                            semanticLabel: context.tr('appName'),
-                          ),
-                  ),
-                  const SizedBox(width: 10),
-                  Flexible(
-                    child: Text(
-                      context.tr('appName'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            actions: [
-              if (bounds.maxWidth >= 720) ...[
-                ...actions,
-                IconButton(
-                  tooltip: context.tr('theme'),
-                  icon: Icon(
-                    Theme.of(context).brightness == Brightness.dark
-                        ? Icons.light_mode_outlined
-                        : Icons.dark_mode_outlined,
-                  ),
-                  onPressed: () => preferences.setTheme(
-                    Theme.of(context).brightness == Brightness.dark
-                        ? ThemeMode.light
-                        : ThemeMode.dark,
-                  ),
-                ),
-              ],
-              _AccountMenu(),
-              if (!wide)
-                Builder(
-                  builder: (context) => IconButton(
-                    tooltip: context.tr('menu'),
-                    icon: const Icon(Icons.menu),
-                    onPressed: () => Scaffold.of(context).openDrawer(),
-                  ),
-                ),
-              const SizedBox(width: 8),
-            ],
+          appBar: WorkspaceAppBar(
+            backPath: backPath,
+            actions: actions,
+            showMenu: !wide,
+            expandedActions: bounds.maxWidth >= 720,
           ),
           drawer: wide
               ? null
@@ -152,7 +79,7 @@ class AuthenticatedShell extends StatelessWidget {
                     child: Column(
                       children: [
                         Expanded(child: _navigation(context, drawer: true)),
-                        _Preferences(),
+                        WorkspacePreferences(),
                       ],
                     ),
                   ),
@@ -167,7 +94,7 @@ class AuthenticatedShell extends StatelessWidget {
                     child: Column(
                       children: [
                         Expanded(child: _navigation(context)),
-                        _Preferences(),
+                        WorkspacePreferences(),
                       ],
                     ),
                   ),
@@ -198,7 +125,8 @@ class AuthenticatedShell extends StatelessWidget {
   );
 }
 
-class _AccountMenu extends StatelessWidget {
+class WorkspaceAccountMenu extends StatelessWidget {
+  const WorkspaceAccountMenu({super.key});
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: SessionService.instance,
@@ -224,7 +152,8 @@ class _AccountMenu extends StatelessWidget {
   );
 }
 
-class _Preferences extends StatelessWidget {
+class WorkspacePreferences extends StatelessWidget {
+  const WorkspacePreferences({super.key});
   @override
   Widget build(BuildContext context) {
     final preferences = AppPreferencesScope.of(context);
@@ -249,6 +178,107 @@ class _Preferences extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Used by the canonical shell and compatibility hosts; no marketing/support.
+class WorkspaceAppBar extends StatelessWidget implements PreferredSizeWidget {
+  const WorkspaceAppBar({
+    super.key,
+    this.backPath,
+    this.actions = const [],
+    this.showMenu = true,
+    this.expandedActions = true,
+  });
+  final String? backPath;
+  final List<Widget> actions;
+  final bool showMenu, expandedActions;
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  @override
+  Widget build(BuildContext context) {
+    final preferences = AppPreferencesScope.of(context);
+    return AppBar(
+      automaticallyImplyLeading: false,
+      leading: backPath == null
+          ? null
+          : IconButton(
+              tooltip: context.tr('back'),
+              icon: const Icon(Icons.arrow_back),
+              onPressed: () {
+                if (Navigator.of(context).canPop()) {
+                  Navigator.of(context).pop();
+                } else {
+                  NavigationService.go(backPath!, replace: true);
+                }
+              },
+            ),
+      title: InkWell(
+        onTap: () => NavigationService.go('/v1/dashboard'),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: 40,
+              height: 40,
+              child: kIsWeb
+                  ? Image.network(
+                      Uri.base
+                          .resolve(
+                            '/assets/lib/presentation/assets/img/temp_logo.png',
+                          )
+                          .toString(),
+                      semanticLabel: context.tr('appName'),
+                      webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
+                    )
+                  : Image.asset(
+                      'lib/presentation/assets/img/temp_logo.png',
+                      semanticLabel: context.tr('appName'),
+                    ),
+            ),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                context.tr('appName'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        if (expandedActions) ...[
+          ...actions,
+          IconButton(
+            tooltip: context.tr('theme'),
+            icon: Icon(
+              Theme.of(context).brightness == Brightness.dark
+                  ? Icons.light_mode_outlined
+                  : Icons.dark_mode_outlined,
+            ),
+            onPressed: () => preferences.setTheme(
+              Theme.of(context).brightness == Brightness.dark
+                  ? ThemeMode.light
+                  : ThemeMode.dark,
+            ),
+          ),
+        ],
+        const AppPreferencesButton(),
+        WorkspaceAccountMenu(),
+        if (showMenu)
+          Builder(
+            builder: (context) => IconButton(
+              tooltip: context.tr('menu'),
+              icon: const Icon(Icons.menu),
+              onPressed: () => Scaffold.of(context).hasDrawer
+                  ? Scaffold.of(context).openDrawer()
+                  : Scaffold.of(context).openEndDrawer(),
+            ),
+          ),
+        const SizedBox(width: 8),
+      ],
     );
   }
 }
