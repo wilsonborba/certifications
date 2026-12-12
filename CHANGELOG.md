@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Distinguish unusable output and confirmed provider failure from an unknown generation outcome, and say when no quiz was created.
 - Offer a return to the originating study for confirmed failures while preserving authoring intent; do not automatically replay an uncertain generation request.
+- Let an explicit Generate action start a fresh request after a confirmed terminal provider failure, with a new idempotency key and the saved source/settings. Preserve existing successful and unknown outcomes across devices without starting on reload.
 
 ### Linux
 
