@@ -196,6 +196,18 @@ class Study {
   String get sourceOrigin => _study['source_origin'] as String? ?? '';
   String get quizId => _study['quiz_id'] as String? ?? '';
   String? get launchIntent => _study['launch_intent'] as String?;
+
+  /// Quiz lifecycle is independent of study retention and public visibility.
+  String? get quizVersionId => _study['quiz_version_id'] as String?;
+  String? get quizLifecycle => _study['quiz_lifecycle'] as String?;
+  bool get canPublishQuiz => _study['can_publish'] == true;
+  bool get canAdoptDraft => _study['can_adopt_draft'] == true;
+  bool get canEditQuiz => _study['can_edit'] == true;
+  bool get canFinalizeQuiz => _study['can_finalize'] == true;
+  bool get answerKnowledgeKnown => _study['answer_knowledge_known'] == true;
+  bool get isQuizDraft => quizLifecycle == 'draft';
+  bool get isQuizActive => quizLifecycle == 'active';
+
   GenerationJob? get latestGeneration {
     final value = _study['latest_generation'];
     return value is Map
