@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:async';
 import 'package:certifications/dal/remote/api_adapter.dart';
 import 'package:certifications/domain/models/study.dart';
 import 'package:certifications/domain/services/study_api_service.dart';
@@ -7,6 +8,81 @@ import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
 void main() {
+  testWidgets(
+    'Reports reads tolerate34 seconds, then time out at60 and can retry',
+    (t) async {
+      final gates = [
+        Completer<http.Response>(),
+        Completer<http.Response>(),
+        Completer<http.Response>(),
+      ];
+      var calls = 0;
+      final service = StudyApiService(
+        adapter: ApiAdapter(
+          client: MockClient((r) {
+            expectSync(r.method, 'GET');
+            return gates[calls++].future;
+          }),
+        ),
+      );
+      expect(service.reportsReadTimeout, const Duration(seconds: 60));
+      var completed = false;
+      Object? error;
+      service
+          .searchProjectReports('project')
+          .then<void>(
+            (_) => completed = true,
+            onError: (Object e) {
+              error = e;
+            },
+          );
+      await t.pump();
+      await t.pump(const Duration(seconds: 34));
+      expect(completed, isFalse);
+      expect(error, isNull);
+      final response = http.Response(
+        '{"items":[],"page":1,"page_size":12,"total":0}',
+        200,
+      );
+      gates[0].complete(response);
+      await t.pump();
+      await t.pump();
+      expect(completed, isTrue);
+      expect(error, isNull);
+      service
+          .searchProjectReports('project')
+          .then<void>(
+            (_) {},
+            onError: (Object e) {
+              error = e;
+            },
+          );
+      await t.pump();
+      await t.pump(const Duration(seconds: 59));
+      expect(error, isNull);
+      await t.pump(const Duration(seconds: 2));
+      expect(error, isA<TimeoutException>());
+      completed = false;
+      error = null;
+      service
+          .searchProjectReports('project')
+          .then<void>(
+            (_) => completed = true,
+            onError: (Object e) {
+              error = e;
+            },
+          );
+      gates[2].complete(response);
+      await t.pump();
+      await t.pump();
+      expect(completed, isTrue);
+      expect(error, isNull);
+      expect(calls, 3);
+      gates[1].complete(response);
+      await t.pump();
+    },
+  );
+
   test(
     'ordinary viewer then project-scoped discovery uses GET without content-type or admin identity',
     () async {

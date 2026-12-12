@@ -141,6 +141,11 @@ void main() {
   );
   for (final item in [
     (
+      403,
+      'answer_knowledge_practice_only',
+      'This attempt is practice-only because answers were known before completion. It cannot issue a certificate.',
+    ),
+    (
       422,
       'private_quiz',
       'Certificates are not available for private quizzes.',
