@@ -9,6 +9,8 @@ class AppLocalizations {
   static const supportedLocales = [Locale('en'), Locale('pt'), Locale('th')];
   static const _copy = {
     'en': {
+      "workspaceOpenAssessment": "Open assessment",
+
       "workspaceAttemptAbandoned": "Abandoned",
       "back": "Back",
 
@@ -748,6 +750,8 @@ class AppLocalizations {
       'ticketReplyHint': 'Write a reply…',
     },
     'pt': {
+      "workspaceOpenAssessment": "Abrir avaliação",
+
       "workspaceAttemptAbandoned": "Abandonado",
       "back": "Voltar",
 
@@ -1500,6 +1504,8 @@ class AppLocalizations {
       'ticketReplyHint': 'Escreva uma resposta…',
     },
     'th': {
+      "workspaceOpenAssessment": "เปิดแบบประเมิน",
+
       "workspaceAttemptAbandoned": "ละทิ้งแล้ว",
       "back": "กลับ",
 
