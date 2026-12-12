@@ -729,7 +729,12 @@ class _QuestionVisualDialogState extends State<_QuestionVisualDialog> {
     final page = _page;
     final template = _template;
     final binding = page?.visual;
-    if (!_canRender || page == null || template == null || binding == null) {
+    final dataset = _dataset;
+    if (!_canRender ||
+        page == null ||
+        template == null ||
+        binding == null ||
+        dataset == null) {
       return;
     }
     setState(() {
@@ -741,15 +746,22 @@ class _QuestionVisualDialogState extends State<_QuestionVisualDialog> {
       var job = _pendingVisualJob;
       var bytes = _pendingVisualPng;
       if (job == null || bytes == null) {
-        job = await widget.authoring.prepareVisualJob(
+        job ??= await widget.authoring.prepareVisualJob(
           studyId: widget.studyId,
           question: widget.question,
           templateId: template.templateId,
           templateVersion: template.version,
           mapping: binding.mapping,
           config: binding.options,
-          rows: page.rows,
+          source: ReportRenderSource(
+            project: dataset.project,
+            report: dataset.report,
+            dataset: dataset.datasetId,
+            language: _language,
+          ),
         );
+        if (!mounted) return;
+        setState(() => _pendingVisualJob = job);
         await Future<void>.delayed(const Duration(milliseconds: 1800));
         await WidgetsBinding.instance.endOfFrame;
         final renderObject = _previewKey.currentContext?.findRenderObject();
@@ -821,8 +833,25 @@ class _QuestionVisualDialogState extends State<_QuestionVisualDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final page = _page;
+    final loadedPage = _page;
+    final job = _pendingVisualJob;
     final template = _template;
+    final page = loadedPage == null || job == null
+        ? loadedPage
+        : reports.DatasetPage(
+            descriptor: loadedPage.descriptor,
+            rows: job.rows,
+            offset: 0,
+            limit: job.rows.length,
+            totalRows: job.rows.length,
+            lineage: loadedPage.lineage,
+            visual: reports.CardVisualBinding(
+              template: job.templateId,
+              version: job.templateVersion,
+              mapping: job.mapping,
+              options: job.config.map((key, value) => MapEntry(key, '$value')),
+            ),
+          );
     final binding = page?.visual;
     final height = MediaQuery.sizeOf(context).height;
     return Dialog(
