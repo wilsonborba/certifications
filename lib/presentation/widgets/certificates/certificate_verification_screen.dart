@@ -99,9 +99,12 @@ class _CertificateVerificationScreenState
                 Text(context.tr('certificateUnavailable')),
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
-                  onPressed: () => setState(
-                    () => _verification = _service.verify(widget.code),
-                  ),
+                  onPressed: () {
+                    final next = _service.verify(widget.code);
+                    setState(() {
+                      _verification = next;
+                    });
+                  },
                   icon: const Icon(Icons.refresh),
                   label: Text(context.tr('retry')),
                 ),

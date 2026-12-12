@@ -8,13 +8,17 @@ enum SessionStatus { loading, authenticated, anonymous, unavailable }
 
 /// Identity comes from the gateway's validated session, never a local flag.
 class SessionService extends ChangeNotifier {
-  SessionService({ApiAdapter? adapter}) : _adapter = adapter ?? ApiAdapter();
+  SessionService({ApiAdapter? adapter})
+    : _adapter = adapter ?? ApiAdapter(),
+      _nativeCredentials = adapter == null && !kIsWeb;
   static final instance = SessionService();
   final ApiAdapter _adapter;
+  final bool _nativeCredentials;
   SessionStatus status = SessionStatus.loading;
   String? email;
   Future<SessionStatus>? _pending;
   int _epoch = 0;
+  int get revision => _epoch;
 
   Future<SessionStatus> refresh() {
     if (_pending != null) return _pending!;
@@ -26,6 +30,12 @@ class SessionService extends ChangeNotifier {
   }
 
   Future<SessionStatus> _read(int epoch) async {
+    await Future<void>.value();
+    if (epoch != _epoch) return status;
+    if (_nativeCredentials && !NativeAuthService.instance.signedIn) {
+      clear();
+      return status;
+    }
     try {
       final response = await _adapter.get(
         Uri.parse('${app_settings.ASODYA_API_URL}/user/info/v1/'),
@@ -45,10 +55,12 @@ class SessionService extends ChangeNotifier {
       if (address is! String || address.trim().isEmpty) {
         throw const FormatException('Missing session identity');
       }
+      if (email != null && email != address) _epoch++;
       email = address;
       status = SessionStatus.authenticated;
     } catch (_) {
       if (epoch != _epoch) return status;
+      if (email != null) _epoch++;
       email = null;
       status = SessionStatus.unavailable;
     }

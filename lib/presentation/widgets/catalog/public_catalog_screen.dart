@@ -205,7 +205,12 @@ class _PublicQuizPresentationScreenState
       if (snapshot.hasError) {
         return CatalogFailure(
           error: snapshot.error,
-          onRetry: () => setState(() => quiz = service.quiz(widget.quizId)),
+          onRetry: () {
+            final next = service.quiz(widget.quizId);
+            setState(() {
+              quiz = next;
+            });
+          },
         );
       }
       final data = snapshot.data!;
