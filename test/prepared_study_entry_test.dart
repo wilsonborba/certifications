@@ -52,7 +52,7 @@ void main() {
       await tester.pumpWidget(host(resolver, scale: 1.6));
       await tester.pumpAndSettle();
       expect(find.text('Choose how to continue'), findsOneWidget);
-      expect(find.text('Edit questions (shows answers)'), findsOneWidget);
+      expect(find.text('Edit questions (shows answers)'), findsNothing);
       expect(find.textContaining('route:'), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.tap(find.text('Open assessment'));
@@ -62,7 +62,7 @@ void main() {
       await tester.pumpWidget(const SizedBox());
     });
   }
-  testWidgets('only the explicit Edit click opens authoring', (tester) async {
+  testWidgets('neutral return never opens an answer editor', (tester) async {
     final resolver = Resolver(
       const PreparedStudyDestination(
         PreparedStudyDestinationKind.choice,
@@ -73,9 +73,9 @@ void main() {
     );
     await tester.pumpWidget(host(resolver));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Edit questions (shows answers)'));
+    await tester.tap(find.text('Studies'));
     await tester.pumpAndSettle();
-    expect(find.text('route:/v1/studies/study-1/questions'), findsOneWidget);
+    expect(find.text('route:/v1/studies'), findsOneWidget);
     await tester.pumpWidget(const SizedBox());
   });
   testWidgets(

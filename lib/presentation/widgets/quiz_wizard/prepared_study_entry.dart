@@ -69,11 +69,9 @@ class _PreparedStudyEntryState extends State<PreparedStudyEntry> {
                     ),
                     const SizedBox(height: 12),
                     OutlinedButton(
-                      onPressed: () => NavigationService.go(
-                        '/v1/studies/${Uri.encodeComponent(value.studyId!)}/questions',
-                        replace: true,
-                      ),
-                      child: Text(context.tr('incomingStudyEdit')),
+                      onPressed: () =>
+                          NavigationService.go('/v1/studies', replace: true),
+                      child: Text(context.tr('workspaceStudiesNav')),
                     ),
                   ],
                 ),
