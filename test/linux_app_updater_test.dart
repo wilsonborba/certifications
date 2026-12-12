@@ -61,6 +61,7 @@ void main() {
         'size_bytes': 0,
         'sha256': 'wrong',
         'filename': '../app',
+        'version': '${'9' * 500}.1.0',
       }.entries) {
         expect(
           () => LinuxRelease.fromJson({...valid, entry.key: entry.value}),

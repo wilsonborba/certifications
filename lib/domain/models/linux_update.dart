@@ -8,7 +8,7 @@ class LinuxBuild {
     final raw = value['build_number'];
     final number = raw is int ? raw : int.tryParse('$raw');
     if (version is! String ||
-        !RegExp(r'^\d+\.\d+\.\d+$').hasMatch(version) ||
+        !RegExp(r'^\d{1,9}\.\d{1,9}\.\d{1,9}$').hasMatch(version) ||
         number == null ||
         number < 1 ||
         number > 2147483647) {
