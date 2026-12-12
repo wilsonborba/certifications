@@ -9,6 +9,22 @@ import 'package:certifications/core/settings.dart';
 import 'package:certifications/core/routes.dart';
 import 'package:certifications/presentation/components/preferences/app_preferences_controls.dart';
 
+// LocalHistoryEntry changes do not notify Android's native Back registration.
+// Send the actual Navigator capability after its history mutation has settled.
+void _notifyBackAvailability(BuildContext context) {
+  if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (context.mounted) {
+      NavigationNotification(
+        canHandlePop:
+            Navigator.of(context).canPop() ||
+            ModalRoute.of(context)?.popDisposition ==
+                RoutePopDisposition.doNotPop,
+      ).dispatch(context);
+    }
+  });
+}
+
 class WorkspaceSessionScope extends InheritedNotifier<SessionService> {
   const WorkspaceSessionScope({
     super.key,
@@ -104,6 +120,7 @@ class AuthenticatedShell extends StatelessWidget {
       builder: (context, bounds) {
         final wide = bounds.maxWidth >= 1100;
         return Scaffold(
+          onDrawerChanged: (_) => _notifyBackAvailability(context),
           appBar: WorkspaceAppBar(
             backPath: backPath,
             actions: actions,
@@ -180,7 +197,7 @@ class WorkspaceAccountMenu extends StatefulWidget {
 
 class _WorkspaceAccountMenuState extends State<WorkspaceAccountMenu> {
   final _controller = MenuController();
-  final _edgeOverlay = OverlayPortalController();
+  OverlayEntry? _edgeEntry;
   final _focus = FocusNode(debugLabel: 'account-anchor');
   final _first = FocusNode(debugLabel: 'account-first-action');
   bool _open = false, _disposing = false;
@@ -192,6 +209,54 @@ class _WorkspaceAccountMenuState extends State<WorkspaceAccountMenu> {
     if (entry == null) return;
     // LocalHistoryRoute itself defers ancestor notifications during disposal.
     entry.remove();
+  }
+
+  void _removeEdgeEntry() {
+    final entry = _edgeEntry;
+    _edgeEntry = null;
+    entry?.remove();
+    entry?.dispose();
+  }
+
+  void _showEdgeEntry() {
+    if (kIsWeb ||
+        defaultTargetPlatform != TargetPlatform.android ||
+        _edgeEntry != null) {
+      return;
+    }
+    final insets = MediaQuery.systemGestureInsetsOf(context);
+    if (insets.left == 0 && insets.right == 0) return;
+    // A separate inert OverlayEntry avoids nesting a second OverlayPortal above
+    // MenuAnchor, which detaches the visible popup's Android semantics subtree.
+    final entry = OverlayEntry(
+      builder: (context) {
+        final insets = MediaQuery.systemGestureInsetsOf(context);
+        return Positioned.fill(
+          child: ExcludeSemantics(
+            child: Stack(
+              children: [
+                for (final side in [true, false])
+                  if ((side ? insets.left : insets.right) > 0)
+                    Positioned(
+                      left: side ? 0 : null,
+                      right: side ? null : 0,
+                      top: 0,
+                      bottom: 0,
+                      width: side ? insets.left : insets.right,
+                      child: TapRegion(
+                        groupId: _controller,
+                        behavior: HitTestBehavior.translucent,
+                        child: const SizedBox.expand(),
+                      ),
+                    ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+    _edgeEntry = entry;
+    Overlay.of(context).insert(entry);
   }
 
   void _changed(bool open) {
@@ -215,10 +280,11 @@ class _WorkspaceAccountMenuState extends State<WorkspaceAccountMenu> {
       _removeBackEntry();
     }
     if (open) {
-      _edgeOverlay.show();
+      _showEdgeEntry();
     } else {
-      _edgeOverlay.hide();
+      _removeEdgeEntry();
     }
+    _notifyBackAvailability(context);
     setState(() => _open = open);
     if (open &&
         FocusManager.instance.highlightMode == FocusHighlightMode.traditional) {
@@ -232,6 +298,7 @@ class _WorkspaceAccountMenuState extends State<WorkspaceAccountMenu> {
   void dispose() {
     _disposing = true;
     _removeBackEntry();
+    _removeEdgeEntry();
     _focus.dispose();
     _first.dispose();
     super.dispose();
@@ -248,151 +315,119 @@ class _WorkspaceAccountMenuState extends State<WorkspaceAccountMenu> {
             ? const Icon(Icons.account_circle_outlined)
             : Text(email.trim().characters.first.toUpperCase()),
       );
-      return OverlayPortal(
-        controller: _edgeOverlay,
-        overlayChildBuilder: (context) {
-          if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
-            return const SizedBox.shrink();
+      return MenuAnchor(
+        key: const ValueKey('account-menu-anchor'),
+        controller: _controller,
+        crossAxisUnconstrained: false,
+        childFocusNode: _focus,
+        consumeOutsideTap: true,
+        onOpen: () => _changed(true),
+        onClose: () => _changed(false),
+        style: MenuStyle(
+          alignment: Alignment.topLeft,
+          minimumSize: const WidgetStatePropertyAll(Size(240, 0)),
+          maximumSize: WidgetStatePropertyAll(
+            Size(
+              (MediaQuery.sizeOf(context).width - 24)
+                  .clamp(200, 340)
+                  .toDouble(),
+              double.infinity,
+            ),
+          ),
+        ),
+        menuChildren: [
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: Text(
+              email ?? context.tr('unavailable'),
+              key: const ValueKey('account-email'),
+            ),
+          ),
+          if (widget.showDashboard)
+            MenuItemButton(
+              focusNode: _first,
+              onPressed:
+                  widget.onDashboard ??
+                  () => NavigationService.go('/v1/dashboard'),
+              child: Text(context.tr('workspaceDashboardNav')),
+            ),
+          MenuItemButton(
+            focusNode: widget.showDashboard ? null : _first,
+            onPressed: () {
+              if (kIsWeb) {
+                NavigationService.go('/plans');
+              } else {
+                redirectToUrl(
+                  Uri.parse(
+                    app_settings.currentAppUrl,
+                  ).resolve('/plans').toString(),
+                );
+              }
+            },
+            child: Text(context.tr('plans')),
+          ),
+          if (widget.includePreferences) ...[
+            const Divider(),
+            SizedBox(
+              width: (MediaQuery.sizeOf(context).width - 48)
+                  .clamp(200, 312)
+                  .toDouble(),
+              child: const AppPreferencesPanel(includeLegal: false),
+            ),
+            const LegalLinks(),
+          ],
+          if (LinuxAppUpdater.instance.supported)
+            MenuItemButton(
+              onPressed: () => showLinuxUpdateDialog(context),
+              child: Text(linuxUpdateText(context, 'title')),
+            ),
+          const Divider(),
+          MenuItemButton(
+            onPressed: widget.onLogout ?? defaultLogout,
+            child: Text(context.tr('logout')),
+          ),
+        ],
+        builder: (context, controller, _) {
+          void toggle() =>
+              controller.isOpen ? controller.close() : controller.open();
+          if (widget.iconOnly) {
+            return IconButton(
+              key: const ValueKey('account-menu-button'),
+              focusNode: _focus,
+              tooltip: context.tr('workspaceAccount'),
+              onPressed: toggle,
+              icon: avatar,
+            );
           }
-          final insets = MediaQuery.systemGestureInsetsOf(context);
-          // Android may deliver edge pointer-down before its Back invocation.
-          // Treat only the OS-reserved edges as part of the open flyout so that
-          // pointer dismissal cannot consume one layer before Back consumes two.
-          return Positioned.fill(
-            child: Stack(
-              children: [
-                for (final side in [true, false])
-                  if ((side ? insets.left : insets.right) > 0)
-                    Positioned(
-                      left: side ? 0 : null,
-                      right: side ? null : 0,
-                      top: 0,
-                      bottom: 0,
-                      width: side ? insets.left : insets.right,
-                      child: TapRegion(
-                        groupId: _controller,
-                        behavior: HitTestBehavior.translucent,
-                        child: const SizedBox.expand(),
-                      ),
+          return Padding(
+            padding: const EdgeInsets.all(8),
+            child: TextButton(
+              key: const ValueKey('account-menu-button'),
+              focusNode: _focus,
+              onPressed: toggle,
+              child: Row(
+                children: [
+                  avatar,
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(context.tr('workspaceAccount')),
+                        Text(
+                          email ?? context.tr('unavailable'),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
                     ),
-              ],
+                  ),
+                ],
+              ),
             ),
           );
         },
-        child: MenuAnchor(
-          key: const ValueKey('account-menu-anchor'),
-          controller: _controller,
-          crossAxisUnconstrained: false,
-          childFocusNode: _focus,
-          consumeOutsideTap: true,
-          onOpen: () => _changed(true),
-          onClose: () => _changed(false),
-          style: MenuStyle(
-            alignment: Alignment.topLeft,
-            minimumSize: const WidgetStatePropertyAll(Size(240, 0)),
-            maximumSize: WidgetStatePropertyAll(
-              Size(
-                (MediaQuery.sizeOf(context).width - 24)
-                    .clamp(200, 340)
-                    .toDouble(),
-                double.infinity,
-              ),
-            ),
-          ),
-          menuChildren: [
-            Padding(
-              padding: const EdgeInsets.all(12),
-              child: Text(
-                email ?? context.tr('unavailable'),
-                key: const ValueKey('account-email'),
-              ),
-            ),
-            if (widget.showDashboard)
-              MenuItemButton(
-                focusNode: _first,
-                onPressed:
-                    widget.onDashboard ??
-                    () => NavigationService.go('/v1/dashboard'),
-                child: Text(context.tr('workspaceDashboardNav')),
-              ),
-            MenuItemButton(
-              focusNode: widget.showDashboard ? null : _first,
-              onPressed: () {
-                if (kIsWeb) {
-                  NavigationService.go('/plans');
-                } else {
-                  redirectToUrl(
-                    Uri.parse(
-                      app_settings.currentAppUrl,
-                    ).resolve('/plans').toString(),
-                  );
-                }
-              },
-              child: Text(context.tr('plans')),
-            ),
-            if (widget.includePreferences) ...[
-              const Divider(),
-              SizedBox(
-                width: (MediaQuery.sizeOf(context).width - 48)
-                    .clamp(200, 312)
-                    .toDouble(),
-                child: const AppPreferencesPanel(includeLegal: false),
-              ),
-              const LegalLinks(),
-            ],
-            if (LinuxAppUpdater.instance.supported)
-              MenuItemButton(
-                onPressed: () => showLinuxUpdateDialog(context),
-                child: Text(linuxUpdateText(context, 'title')),
-              ),
-            const Divider(),
-            MenuItemButton(
-              onPressed: widget.onLogout ?? defaultLogout,
-              child: Text(context.tr('logout')),
-            ),
-          ],
-          builder: (context, controller, _) {
-            void toggle() =>
-                controller.isOpen ? controller.close() : controller.open();
-            if (widget.iconOnly) {
-              return IconButton(
-                key: const ValueKey('account-menu-button'),
-                focusNode: _focus,
-                tooltip: context.tr('workspaceAccount'),
-                onPressed: toggle,
-                icon: avatar,
-              );
-            }
-            return Padding(
-              padding: const EdgeInsets.all(8),
-              child: TextButton(
-                key: const ValueKey('account-menu-button'),
-                focusNode: _focus,
-                onPressed: toggle,
-                child: Row(
-                  children: [
-                    avatar,
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(context.tr('workspaceAccount')),
-                          Text(
-                            email ?? context.tr('unavailable'),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        ),
       );
     },
   );
