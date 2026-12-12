@@ -9,6 +9,9 @@ class AppLocalizations {
   static const supportedLocales = [Locale('en'), Locale('pt'), Locale('th')];
   static const _copy = {
     'en': {
+      'workspaceCatalog': 'Browse quizzes',
+      'workspaceAccount': 'Account',
+
       "nativeTitle": "Sign in",
       "nativeHeading": "Finish signing in in your browser",
       "nativeInstructions":
@@ -663,6 +666,9 @@ class AppLocalizations {
       'ticketReplyHint': 'Write a reply…',
     },
     'pt': {
+      'workspaceCatalog': 'Explorar questionários',
+      'workspaceAccount': 'Conta',
+
       "nativeTitle": "Entrar",
       "nativeHeading": "Conclua o acesso no navegador",
       "nativeInstructions":
@@ -1329,6 +1335,9 @@ class AppLocalizations {
       'ticketReplyHint': 'Escreva uma resposta…',
     },
     'th': {
+      'workspaceCatalog': 'ค้นหาแบบทดสอบ',
+      'workspaceAccount': 'บัญชี',
+
       "nativeTitle": "เข้าสู่ระบบ",
       "nativeHeading": "เข้าสู่ระบบให้เสร็จในเบราว์เซอร์",
       "nativeInstructions":
@@ -1608,8 +1617,7 @@ class AppLocalizations {
           'โหลดข้อมูลภาพจาก Reports ไม่สำเร็จ โปรดลองอีกครั้ง',
       'questionVisualSaveError':
           'บันทึกภาพนี้ไม่สำเร็จ ระบบยังไม่ได้ยืนยันว่าบันทึกแล้ว',
-      'plansIntro':
-          'ฟรีในช่วง MVP เริ่มการเรียนรู้แบบโฟกัสด้วยความจุในเครื่อง',
+      'plansIntro': 'ฟรีในช่วง MVP เริ่มการเรียนรู้แบบโฟกัสด้วยความจุในเครื่อง',
       'planStudyTitle': 'เรียนรู้โดยไม่ต้องตั้งค่า',
       'planStudyBody':
           'สร้างการเรียนจากเนื้อหา สร้างคำถาม และจบด้วยใบรับรองที่แชร์ได้',
