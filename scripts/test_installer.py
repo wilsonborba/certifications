@@ -39,11 +39,12 @@ shutil.copyfile(source,output)
 ''');shim.chmod(0o755)
   self.make_archive();self.set_metadata()
  def tearDown(self):self.temp.cleanup()
- def make_archive(self,extra=None):
+ def make_archive(self,extra=None,elf=False):
   with tarfile.open(self.archive,'w:gz') as tar:
    files={'certifications/certifications':b'#!/bin/sh\nexit 0\n',
     'certifications/icon.png':b'private fixture icon',
     'certifications/install.sh':(ROOT/'scripts/install_linux.sh').read_bytes()}
+   if elf:files['certifications/certifications']=b'\x7fELFdependency-check-fixture'
    for name,data in files.items():
     entry=tarfile.TarInfo(name);entry.size=len(data);entry.mode=0o755 if not name.endswith('.png') else 0o644;tar.addfile(entry,io.BytesIO(data))
    if extra:
@@ -108,4 +109,12 @@ shutil.copyfile(source,output)
  def test_existing_unrelated_launcher_is_not_overwritten(self):
   target=Path(self.env['XDG_BIN_HOME']);target.mkdir();launcher=target/'certifications';launcher.write_text('unrelated file')
   result=self.run_installer();self.assertNotEqual(result.returncode,0);self.assertEqual(launcher.read_text(),'unrelated file')
+ def test_missing_soname_and_zero_exit_symbol_version_are_reported(self):
+  self.make_archive(elf=True);self.set_metadata()
+  for message,expected in [('libfixture_missing.so => not found\n','libfixture_missing.so'),("libc.so.6: version 'GLIBC_9.99' not found (required by fixture)\n",'GLIBC_9.99')]:
+   shim=self.shims/'ldd';shim.write_text('#!/usr/bin/env python3\nimport os,sys\nassert os.environ["LC_ALL"]=="C"\nassert os.environ["LD_LIBRARY_PATH"].endswith("/certifications/lib")\nprint('+repr(message)+')\nsys.exit(0)\n');shim.chmod(0o755)
+   self.env['LC_ALL']='fr_FR.UTF-8';self.env['LD_LIBRARY_PATH']='/unrelated/caller/path'
+   result=self.run_installer();self.assertNotEqual(result.returncode,0)
+   self.assertIn(expected,result.stderr);self.assertNotIn('Traceback',result.stderr);self.assertNotIn('Java runtime',result.stderr)
+   self.assertFalse((Path(self.env['XDG_DATA_HOME'])/'certifications/app').exists())
 if __name__=='__main__':unittest.main(verbosity=2)
