@@ -5,6 +5,8 @@ import 'package:certifications/core/utils/my_nagivation.dart';
 import 'package:certifications/domain/models/attempt_visual.dart';
 import 'package:certifications/domain/services/attempt_visual_service.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
+import 'reference_image_url.dart';
 
 /// One authenticated immutable reference at a time, so 64 attachments do not
 /// trigger 64 simultaneous downloads/decodes on a phone or a results page.
@@ -29,6 +31,7 @@ class _AttemptQuestionVisualsState extends State<AttemptQuestionVisuals> {
   Completer<void>? _cancel;
   late Future<AttemptVisualData?> _future;
   final Set<ImageProvider> _providers = {};
+  final Map<bool, String> _webUrls = {};
 
   @override
   void initState() {
@@ -41,6 +44,10 @@ class _AttemptQuestionVisualsState extends State<AttemptQuestionVisuals> {
       unawaited(provider.evict());
     }
     _providers.clear();
+    for (final url in _webUrls.values) {
+      revokeReferenceImageUrl(url);
+    }
+    _webUrls.clear();
   }
 
   void _begin() {
@@ -93,6 +100,49 @@ class _AttemptQuestionVisualsState extends State<AttemptQuestionVisuals> {
     return provider;
   }
 
+  Widget _imageError(BuildContext context, Object error, StackTrace? stack) =>
+      Column(
+        children: [
+          Text(context.tr('attemptVisualUnavailable')),
+          TextButton(
+            onPressed: () => setState(_begin),
+            child: Text(context.tr('retry')),
+          ),
+        ],
+      );
+
+  Widget _displayImage(
+    AttemptVisualData data,
+    String caption, {
+    int? width,
+    bool expanded = false,
+  }) {
+    if (kIsWeb) {
+      final url = _webUrls.putIfAbsent(
+        expanded,
+        () => createReferenceImageUrl(data.bytes),
+      );
+      // CanvasKit can decode this PNG successfully yet paint no pixels in
+      // Firefox's software path. Use the browser image surface, as the brand
+      // already does, without sending credentials or requests to another URL.
+      final image = Image.network(
+        url,
+        webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
+        fit: BoxFit.contain,
+        semanticLabel: caption,
+        errorBuilder: _imageError,
+      );
+      _providers.add(image.image);
+      return image;
+    }
+    return Image(
+      image: _provider(data, width: width),
+      fit: BoxFit.contain,
+      semanticLabel: caption,
+      errorBuilder: _imageError,
+    );
+  }
+
   void _zoom(AttemptVisualData data, String caption) {
     showDialog<void>(
       context: context,
@@ -122,11 +172,7 @@ class _AttemptQuestionVisualsState extends State<AttemptQuestionVisuals> {
                   minScale: 1,
                   maxScale: 4,
                   child: Center(
-                    child: Image(
-                      image: _provider(data),
-                      fit: BoxFit.contain,
-                      semanticLabel: caption,
-                    ),
+                    child: _displayImage(data, caption, expanded: true),
                   ),
                 ),
               ),
@@ -247,19 +293,10 @@ class _AttemptQuestionVisualsState extends State<AttemptQuestionVisuals> {
                         );
                         return SizedBox(
                           height: height,
-                          child: Image(
-                            image: _provider(data, width: cacheWidth),
-                            fit: BoxFit.contain,
-                            semanticLabel: caption,
-                            errorBuilder: (context, error, stack) => Column(
-                              children: [
-                                Text(context.tr('attemptVisualUnavailable')),
-                                TextButton(
-                                  onPressed: () => setState(_begin),
-                                  child: Text(context.tr('retry')),
-                                ),
-                              ],
-                            ),
+                          child: _displayImage(
+                            data,
+                            caption,
+                            width: cacheWidth,
                           ),
                         );
                       },
