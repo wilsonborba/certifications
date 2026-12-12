@@ -93,6 +93,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - *(downloads)* Align platform chooser with Certifications design ([`3e8b7e4`](https://github.com/wilsonborba/certifications/commit/3e8b7e49a50ac65c9116984b25ba794f947304b3))
 - *(build)* Label native releases with the version and Bangkok build time ([`d4884e9`](https://github.com/wilsonborba/certifications/commit/d4884e9d7bce1770b515a97739ded5ffaccbe60a))
 - *(deploy)* Guard preview targets and record release identity ([`91f305c`](https://github.com/wilsonborba/certifications/commit/91f305c271741b217f945026fce86ef4eb8d6024))
+- *(build)* Accept the Flutter executable in bounded build units ([`eb45953`](https://github.com/wilsonborba/certifications/commit/eb459539ccd67f7e193e5855a7f8b5fdd6b1f24e))
+- *(auth)* Serialize secure session changes across logout and sign in ([`8c31fe6`](https://github.com/wilsonborba/certifications/commit/8c31fe616a3ee817ca382927ec2a1582db60613f))
+- *(auth)* Integrate serialized native session cleanup ([`1b1f9de`](https://github.com/wilsonborba/certifications/commit/1b1f9de348824379228182bb9e3e903da4f207ad))
 
 ### 💼 Other Changes
 
@@ -172,6 +175,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - *(web)* Resolve Flutter analysis deprecations ([`a745bf5`](https://github.com/wilsonborba/certifications/commit/a745bf5f86bb38401114607416f887af49c69499))
 - *(changelog)* Include landing and native delivery updates ([`bb57af3`](https://github.com/wilsonborba/certifications/commit/bb57af32f5bd5d86515684fd33e69e44f32306d1))
 - *(native)* Retain versioned installed release build helper ([`35161ac`](https://github.com/wilsonborba/certifications/commit/35161acd659a5777a708248ae28c71969953eb97))
+- *(changelog)* Record preview deployment checks ([`a05d31f`](https://github.com/wilsonborba/certifications/commit/a05d31f87e4d86d4f7b83982897be060b4683a4a))
 ## [1.0.1] - 2026-12-09
 
 ### 🚀 Features
