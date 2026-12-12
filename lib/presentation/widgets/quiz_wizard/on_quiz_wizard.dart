@@ -102,6 +102,7 @@ class _OnQuizWizardScreenState extends State<OnQuizWizardScreen> {
         ..currentStep = widget.initialStep.clamp(0, 3));
 
   GenerationJob? _serverGeneration;
+  String? _existingQuizId;
   bool _generating = false;
   bool _analyzingSources = false;
   bool _analysisComplete = false;
@@ -154,6 +155,7 @@ class _OnQuizWizardScreenState extends State<OnQuizWizardScreen> {
     _selectionSyncGeneration++;
     _ownerStudyConfirmed = false;
     _serverGeneration = null;
+    _existingQuizId = null;
     _createdDraftInThisSession = false;
     _activeStudyId = widget.studyId;
     _hydratedSelectionFiles.clear();
@@ -265,6 +267,7 @@ class _OnQuizWizardScreenState extends State<OnQuizWizardScreen> {
       }
       _ownerStudyConfirmed = true;
       _serverGeneration = study.latestGeneration;
+      _existingQuizId = study.quizId.isEmpty ? null : study.quizId;
       if (wizardData.name.isEmpty && study.name.isNotEmpty) {
         wizardData.name = study.name;
       }
@@ -700,9 +703,14 @@ class _OnQuizWizardScreenState extends State<OnQuizWizardScreen> {
       final savedJobId = await _progressStore.getGenerationJobId(studyId);
       if (savedJobId != null && savedJobId.isNotEmpty) {
         try {
-          await _generationApi.get(savedJobId);
-          await _openGeneration(studyId, savedJobId);
-          return;
+          final existing = await _generationApi.get(savedJobId);
+          if (existing.status != 'completed' ||
+              widget.launchIntent != 'authoring') {
+            await _openGeneration(studyId, savedJobId);
+            return;
+          }
+          // An explicit author request after completion appends to the owned private quiz.
+          await _progressStore.clearGenerationJobId(studyId);
         } on GenerationApiException catch (error) {
           if (error.statusCode != 404) rethrow;
           await _progressStore.clearGenerationJobId(studyId);
@@ -737,6 +745,7 @@ class _OnQuizWizardScreenState extends State<OnQuizWizardScreen> {
           language: language,
           count: wizardData.questionCount,
           launchIntent: widget.launchIntent,
+          quizId: widget.launchIntent == 'authoring' ? _existingQuizId : null,
           idempotencyKey: idempotencyKey,
         ),
       );
@@ -769,6 +778,7 @@ class _OnQuizWizardScreenState extends State<OnQuizWizardScreen> {
 
   Future<void> _openGeneration(String studyId, String jobId) async {
     if (!mounted) return;
+    await _progressStore.saveGenerationJobId(studyId, jobId);
     await _progressStore.touch(studyId);
     if (!mounted) return;
     widget.onGenerate();
