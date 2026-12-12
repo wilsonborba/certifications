@@ -6,8 +6,8 @@ import 'package:certifications/domain/models/attempt_visual.dart';
 import 'package:certifications/domain/services/attempt_visual_service.dart';
 import 'package:flutter/material.dart';
 
-/// One authenticated immutable reference at a time, so64 attachments do not
-/// trigger64 simultaneous downloads/decodes on a phone or a results page.
+/// One authenticated immutable reference at a time, so 64 attachments do not
+/// trigger 64 simultaneous downloads/decodes on a phone or a results page.
 class AttemptQuestionVisuals extends StatefulWidget {
   const AttemptQuestionVisuals({
     super.key,
