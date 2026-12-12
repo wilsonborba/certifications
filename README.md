@@ -55,6 +55,12 @@ Opening a route or reloading performs no adoption, finalization or attempt creat
 
 Deploy the matching API lifecycle capabilities and migrations before this frontend. The neutral-preview producer must also be present; the client never falls back to an answer-bearing list. Actual Android/Linux and browser feature acceptance belongs to the release receipt, separately from widget and mock-transport tests.
 
+## Attempt reference images
+
+Ongoing/resumed attempts and permitted results render the neutral visual references from their saved question versions. Images are fetched only from the authenticated `/attempts/{attempt_id}/question_versions/{question_version_id}/visuals/{visual_id}` route. The frontend does not use author routes, arbitrary image URLs or the latest author version.
+
+PNG downloads reject redirects, stop above 4 MiB, enforce 4096x4096 dimensions and cancel when their question leaves the screen. One reference loads at a time, with loading/error/retry and keyboard-accessible enlargement. Cached image providers are evicted when the reference changes or its view is disposed. Actual native/browser acceptance remains part of the release receipt.
+
 ## Installed applications
 
 Android supports phones and tablets on Android 7.0 or newer. Linux packages target x64 desktops with GTK 3 and libsecret. Sign-in opens the system browser. Compare the four-character match code, approve the sign-in, then select **Finish sign in** in the app. Sessions and unfinished sign-ins use OS secure storage. Linux needs an unlocked Secret Service keyring. The app never stores credentials in draft files.
