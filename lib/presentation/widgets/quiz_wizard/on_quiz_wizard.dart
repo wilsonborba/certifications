@@ -741,6 +741,7 @@ class _OnQuizWizardScreenState extends State<OnQuizWizardScreen> {
   }
 
   Future<void> _generate() async {
+    if (_generating) return;
     _cancelSourceInspection();
     final locale = Localizations.localeOf(context).languageCode;
     setState(() {
@@ -751,7 +752,7 @@ class _OnQuizWizardScreenState extends State<OnQuizWizardScreen> {
 
     try {
       final studyId = await _ensureStudyDraft();
-      if (studyId == null) return;
+      if (studyId == null || !mounted) return;
 
       // Server discovery wins over a local pointer on another device. No POST on resume.
       if (_serverGeneration?.isActive == true) {
@@ -760,33 +761,73 @@ class _OnQuizWizardScreenState extends State<OnQuizWizardScreen> {
       }
       // A browser refresh or navigation back must resume the existing server
       // job instead of creating a second generation request.
-      final savedJobId = await _progressStore.getGenerationJobId(studyId);
+      String? replacesJobId;
+      final savedJobId =
+          _serverGeneration?.id ??
+          await _progressStore.getGenerationJobId(studyId);
       if (savedJobId != null && savedJobId.isNotEmpty) {
         try {
           final existing = await _generationApi.get(savedJobId);
-          if (existing.status != 'completed' ||
-              widget.launchIntent != 'authoring') {
+          if (existing.studyId != studyId) {
+            throw const GenerationApiException(
+              409,
+              code: 'generation_study_mismatch',
+            );
+          }
+          // Only this fresh Generate click may replace a confirmed terminal
+          // provider failure. Unknown outcomes and resumable jobs retain their
+          // existing identity, even without a device-local progress pointer.
+          final knownTerminalFailure =
+              existing.status == 'failed' &&
+              const {
+                'invalid_cortex_output',
+                'cortex_failed',
+              }.contains(existing.errorCode);
+          final appendAfterCompletion =
+              existing.status == 'completed' &&
+              widget.launchIntent == 'authoring';
+          if (!knownTerminalFailure && !appendAfterCompletion) {
             await _openGeneration(studyId, savedJobId);
             return;
           }
-          // An explicit author request after completion appends to the owned private quiz.
+          // Preserve existing sources/work, but never reuse the previous
+          // request's idempotency key for this explicitly requested new turn.
+          replacesJobId = existing.id;
           await _progressStore.clearGenerationJobId(studyId);
         } on GenerationApiException catch (error) {
-          if (error.statusCode != 404) rethrow;
+          if (error.statusCode != 404 ||
+              const {
+                'cortex_outcome_unknown',
+                'cannot_resume_unknown_cortex_outcome',
+              }.contains(_serverGeneration?.errorCode)) {
+            rethrow;
+          }
           await _progressStore.clearGenerationJobId(studyId);
         }
       }
 
+      if (!mounted) return;
       setState(() => _generateStep = 1);
       await _uploadAttachedFiles(studyId);
+      if (!mounted) return;
       setState(() => _generateStep = 2);
 
       // Persist before POST so a network timeout retries with the same key.
       var idempotencyKey = await _progressStore.getGenerationIdempotencyKey(
         studyId,
       );
-      if (idempotencyKey == null || idempotencyKey.isEmpty) {
-        idempotencyKey = '${DateTime.now().microsecondsSinceEpoch}-generation';
+      // Link this opaque key to the terminal turn it replaces. A retry after
+      // a lost POST response must keep its new key even when the study snapshot
+      // still points to the preceding failure/completed authoring turn.
+      final replacementPrefix = replacesJobId == null
+          ? ''
+          : 'after-$replacesJobId:';
+      if (idempotencyKey == null ||
+          idempotencyKey.isEmpty ||
+          (replacesJobId != null &&
+              !idempotencyKey.startsWith(replacementPrefix))) {
+        idempotencyKey =
+            '$replacementPrefix${DateTime.now().microsecondsSinceEpoch}-generation';
         await _progressStore.saveGenerationIdempotencyKey(
           studyId,
           idempotencyKey,
@@ -799,6 +840,7 @@ class _OnQuizWizardScreenState extends State<OnQuizWizardScreen> {
             'th' => 'th',
             _ => 'en',
           };
+      if (!mounted) return;
       final job = await _generationApi.start(
         studyId,
         StartGenerationRequest(
