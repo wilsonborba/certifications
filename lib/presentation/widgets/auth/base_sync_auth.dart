@@ -6,9 +6,6 @@ import 'package:certifications/domain/services/pending_intent_store.dart';
 import 'package:certifications/presentation/components/auth/login_redirect.dart';
 import 'package:certifications/presentation/components/auth/verify_session.dart';
 import 'package:certifications/presentation/components/quiz/futuristic_loading.dart';
-import 'package:certifications/presentation/widgets/attachment/on_attachment.dart';
-import 'package:certifications/presentation/widgets/quiz/on_shared_quiz.dart';
-import 'package:certifications/presentation/widgets/quiz/attempt_start_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:certifications/core/utils/location_adapter.dart';
@@ -44,7 +41,7 @@ abstract class BaseSyncAuthState<T extends BaseSyncAuth> extends State<T> {
           // stale route[0] under the landing screen — popUntil((r) =>
           // r.isFirst) elsewhere in the app (quiz cancel, quiz done) relies
           // on the landing screen actually being the first route.
-          NavigationService.pushReplacement(await _landingScreenAfterAuth());
+          NavigationService.go(await _landingPathAfterAuth(), replace: true);
           WidgetsBinding.instance.addPostFrameCallback((_) {
             cleanUrlAfterNav(path: _landingPath);
           });
@@ -74,7 +71,7 @@ abstract class BaseSyncAuthState<T extends BaseSyncAuth> extends State<T> {
           // Router.neglect(context, () {
           //   NavigationService.pushReplacement(const OnAttachmentScreen());
           // });
-          NavigationService.pushReplacement(await _landingScreenAfterAuth());
+          NavigationService.go(await _landingPathAfterAuth(), replace: true);
           WidgetsBinding.instance.addPostFrameCallback((_) {
             cleanUrlAfterNav(path: _landingPath);
           });
@@ -95,21 +92,21 @@ abstract class BaseSyncAuthState<T extends BaseSyncAuth> extends State<T> {
   /// The screen to land on right after authentication succeeds. If the
   /// visitor was redirected here mid-way through taking a shared quiz
   /// (#40), resumes exactly that instead of the generic logged-in home.
-  Future<Widget> _landingScreenAfterAuth() async {
-    final preparedStudyId = await PendingIntentStore.instance
+  Future<String> _landingPathAfterAuth() async {
+    final requested = await PendingIntentStore.instance.consumeReturnPath();
+    final prepared = await PendingIntentStore.instance
         .consumePreparedStudyIntent();
-    if (preparedStudyId != null) {
-      _landingPath = '/v1/studies/${Uri.encodeComponent(preparedStudyId)}';
-      return OnAttachmentScreen(preparedStudyId: preparedStudyId);
-    }
     final intent = await PendingIntentStore.instance.consumeQuizIntent();
-    final shareToken = intent?.shareToken;
-    if (shareToken != null) {
-      return OnSharedQuizScreen(shareToken: shareToken, resumed: true);
-    }
-    final quizId = intent?.quizId;
-    if (quizId != null) return AttemptStartScreen(quizId: quizId);
-    return const OnAttachmentScreen();
+    _landingPath =
+        requested ??
+        (prepared != null
+            ? '/v1/studies/${Uri.encodeComponent(prepared)}'
+            : intent?.quizId != null
+            ? '/v1/quizzes/${Uri.encodeComponent(intent!.quizId!)}?take=true'
+            : intent?.shareToken != null
+            ? '/quizzes/shared/${Uri.encodeComponent(intent!.shareToken!)}'
+            : '/v1/dashboard');
+    return _landingPath;
   }
 
   void _toLogin() async {
@@ -166,7 +163,6 @@ abstract class BaseSyncAuthState<T extends BaseSyncAuth> extends State<T> {
           messages: [
             context.tr('redirecting'),
             context.tr('pleaseWaitRedirect'),
-            context.tr('supportTip'),
           ],
           isActive: true,
           transparentBackground: true,

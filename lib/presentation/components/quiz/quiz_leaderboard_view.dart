@@ -108,7 +108,10 @@ class QuizLeaderboardView extends StatelessWidget {
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: scheme.primary.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(20),
@@ -142,20 +145,24 @@ class QuizLeaderboardScreen extends StatefulWidget {
     required this.quizTitle,
     required this.isDesktop,
     this.embedded = false,
+    this.api,
   });
 
   final String quizId;
   final String quizTitle;
   final bool isDesktop;
   final bool embedded;
+  final QuizApiService? api;
 
   @override
   State<QuizLeaderboardScreen> createState() => _QuizLeaderboardScreenState();
 }
 
 class _QuizLeaderboardScreenState extends State<QuizLeaderboardScreen> {
-  final _api = QuizApiService();
-  late Future<List<LeaderboardEntry>> _future = _api.getLeaderboard(widget.quizId);
+  late final _api = widget.api ?? QuizApiService();
+  late Future<List<LeaderboardEntry>> _future = _api.getLeaderboard(
+    widget.quizId,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -175,8 +182,9 @@ class _QuizLeaderboardScreenState extends State<QuizLeaderboardScreen> {
                   Text(context.tr('errorGeneric')),
                   const SizedBox(height: 12),
                   OutlinedButton(
-                    onPressed: () =>
-                        setState(() => _future = _api.getLeaderboard(widget.quizId)),
+                    onPressed: () => setState(() {
+                      _future = _api.getLeaderboard(widget.quizId);
+                    }),
                     child: Text(context.tr('retry')),
                   ),
                 ],
@@ -193,12 +201,17 @@ class _QuizLeaderboardScreenState extends State<QuizLeaderboardScreen> {
         if (widget.embedded) return content;
 
         return Scaffold(
-          appBar: AppBar(title: Text('${context.tr('leaderboard')} - ${widget.quizTitle}')),
+          appBar: AppBar(
+            title: Text('${context.tr('leaderboard')} - ${widget.quizTitle}'),
+          ),
           body: SafeArea(
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 800),
-                child: Padding(padding: const EdgeInsets.all(20), child: content),
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: content,
+                ),
               ),
             ),
           ),
