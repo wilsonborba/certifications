@@ -128,6 +128,7 @@ class LandingActions {
     required this.onStart,
     required this.onWaitlist,
     this.onDownload,
+    this.onBrowse,
   });
 
   /// Starts a new study (sign-in first without a session).
@@ -137,6 +138,7 @@ class LandingActions {
   final VoidCallback onWaitlist;
 
   final VoidCallback? onDownload;
+  final VoidCallback? onBrowse;
 }
 
 /// The width-limited column of a section with its gutters. A section is the
@@ -292,13 +294,14 @@ class HeroScrim extends StatelessWidget {
           key: const Key('hero-scrim'),
           decoration: BoxDecoration(
             gradient: RadialGradient(
-              radius: .5,
+              radius: 1.2,
+              center: const Alignment(0, -.4),
               colors: [
                 surface.withValues(alpha: heroScrimAlpha),
                 surface.withValues(alpha: heroScrimAlpha),
                 surface.withValues(alpha: 0),
               ],
-              stops: const [0, .35, 1],
+              stops: const [0, .85, 1],
               transform: _StretchX(
                 size.maxHeight == 0 ? 1 : size.maxWidth / size.maxHeight,
               ),
@@ -331,113 +334,222 @@ class _StretchX extends GradientTransform {
 /// on them (Craft). The bubbles stay still under reduced motion.
 class LandingHero extends StatelessWidget {
   const LandingHero({super.key, required this.actions});
-
   final LandingActions actions;
-
   @override
-  Widget build(BuildContext context) {
-    final narrow = isNarrow(context);
-    final text = Theme.of(context).textTheme;
-    return Stack(
-      key: const Key('landing-hero'),
-      children: [
-        Positioned.fill(
-          child: ExcludeSemantics(
-            child: LiquidMetalBackground(
-              blobCount: narrow ? 6 : 10,
-              blurSigma: 22,
-              speed: 28,
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, bounds) {
+      final wide = bounds.maxWidth >= 1000;
+      final narrow = bounds.maxWidth < 700;
+      final text = Theme.of(context).textTheme;
+      final introduction = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            context.tr('learnQuizCertified').toUpperCase(),
+            style: text.labelLarge!.copyWith(letterSpacing: 1.5),
+          ),
+          const SizedBox(height: 18),
+          Semantics(
+            header: true,
+            child: Text(
+              context.tr('welcomeTitle'),
+              key: const Key('hero-title'),
+              style: text.displayMedium!.copyWith(
+                fontSize: narrow ? 40 : 52,
+                fontWeight: FontWeight.w700,
+                height: 1.08,
+              ),
             ),
           ),
-        ),
-        // The bubbles add their colours, so where they overlap they turn
-        // white. A soft oval of the page colour behind the text keeps the
-        // title readable in both themes; the bubbles stay bright around it.
-        // A plain gradient, no blur.
-        const Positioned.fill(child: HeroScrim()),
-        Section(
-          // The bubbles show through the hero.
-          color: Colors.transparent,
-          top: narrow ? 120 : 160,
-          bottom: narrow ? 120 : 160,
-          child: Column(
+          const SizedBox(height: 20),
+          Text(
+            context.tr('lpHeroSub'),
+            style: text.titleMedium!.copyWith(height: 1.5),
+          ),
+          if (!wide) ...[
+            const SizedBox(height: 24),
+            const _WorkflowPreview(compact: true),
+          ],
+          const SizedBox(height: 28),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
             children: [
-              Text(
-                context.tr('learnQuizCertified').toUpperCase(),
-                style: text.labelLarge!.copyWith(letterSpacing: 2),
-              ),
-              const SizedBox(height: 20),
-              Semantics(
-                header: true,
-                child: Text(
-                  context.tr('welcomeTitle'),
-                  key: const Key('hero-title'),
-                  textAlign: TextAlign.center,
-                  style: text.displayMedium!.copyWith(
-                    fontSize: narrow ? 40 : 64,
-                    fontWeight: FontWeight.w700,
-                    height: 1.08,
+              FilledButton(
+                key: const Key('hero-start'),
+                onPressed: actions.onStart,
+                style: FilledButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 18,
                   ),
                 ),
+                child: Text(context.tr('valPropCtaGetStarted')),
               ),
-              const SizedBox(height: 20),
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 620),
-                child: Text(
-                  context.tr('lpHeroSub'),
-                  textAlign: TextAlign.center,
-                  style: text.titleMedium!.copyWith(height: 1.5),
-                ),
-              ),
-              const SizedBox(height: 36),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 12,
-                runSpacing: 12,
-                children: [
-                  ElevatedButton(
-                    key: const Key('hero-start'),
-                    onPressed: actions.onStart,
-                    style: ElevatedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 28,
-                        vertical: 18,
-                      ),
+              if (actions.onBrowse != null)
+                OutlinedButton(
+                  key: const Key('hero-browse'),
+                  onPressed: actions.onBrowse,
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: Theme.of(context).colorScheme.surface,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 18,
                     ),
-                    child: Text(context.tr('valPropCtaGetStarted')),
                   ),
-                  OutlinedButton(
-                    key: const Key('hero-waitlist'),
-                    onPressed: actions.onWaitlist,
-                    style: OutlinedButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 24,
-                        vertical: 18,
-                      ),
-                      backgroundColor: Theme.of(context).colorScheme.surface,
-                    ),
-                    child: Text(context.tr('valPropCtaJoinWaitlist')),
-                  ),
-                ],
+                  child: Text(context.tr('workspaceBrowseQuizzes')),
+                ),
+            ],
+          ),
+          if (actions.onDownload != null) ...[
+            const SizedBox(height: 16),
+            TextButton.icon(
+              key: const Key('hero-downloads'),
+              onPressed: actions.onDownload,
+              icon: const Icon(Icons.download_outlined),
+              label: Text(context.tr('lpDownloadApps')),
+            ),
+          ],
+        ],
+      );
+      return Stack(
+        key: const Key('landing-hero'),
+        children: [
+          Positioned.fill(
+            child: ExcludeSemantics(
+              child: LiquidMetalBackground(
+                blobCount: narrow ? 6 : 10,
+                blurSigma: 22,
+                speed: 28,
               ),
-              if (actions.onDownload != null) ...[
-                const SizedBox(height: 20),
-                TextButton.icon(
-                  key: const Key('hero-downloads'),
-                  onPressed: actions.onDownload,
-                  icon: const Icon(Icons.download_outlined),
-                  label: Text(context.tr('lpDownloadApps')),
+            ),
+          ),
+          const Positioned.fill(child: HeroScrim()),
+          Section(
+            color: Colors.transparent,
+            top: narrow ? 40 : 64,
+            bottom: narrow ? 48 : 64,
+            child: wide
+                ? Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      Expanded(flex: 6, child: introduction),
+                      const SizedBox(width: 56),
+                      const Expanded(flex: 5, child: _WorkflowPreview()),
+                    ],
+                  )
+                : introduction,
+          ),
+        ],
+      );
+    },
+  );
+}
+
+/// A factual workflow diagram, not invented app data or a staged live result.
+class _WorkflowPreview extends StatelessWidget {
+  const _WorkflowPreview({this.compact = false});
+  final bool compact;
+  static const steps = [
+    (Icons.description_outlined, 'landingFlowSources', 'landingPrepareBody'),
+    (Icons.fact_check_outlined, 'landingFlowAssessment', 'landingAssessBody'),
+    (Icons.insights_outlined, 'landingFlowResults', 'landingReviewBody'),
+  ];
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    if (compact) {
+      return Container(
+        key: const Key('hero-workflow'),
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: scheme.outlineVariant),
+        ),
+        child: LayoutBuilder(
+          builder: (context, bounds) => Wrap(
+            spacing: 8,
+            runSpacing: 12,
+            children: [
+              for (final step in steps)
+                SizedBox(
+                  width: (bounds.maxWidth - 16) / 3,
+                  child: Column(
+                    children: [
+                      Icon(step.$1, color: scheme.primary, size: 24),
+                      const SizedBox(height: 8),
+                      Text(
+                        context.tr(step.$2),
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context).textTheme.labelLarge,
+                      ),
+                    ],
+                  ),
                 ),
-                Text(
-                  context.tr('lpDownloadStatus'),
-                  textAlign: TextAlign.center,
-                  style: text.bodySmall,
-                ),
-              ],
             ],
           ),
         ),
-      ],
+      );
+    }
+    return Container(
+      key: const Key('hero-workflow'),
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: scheme.surface,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            context.tr('landingWorkflowTitle'),
+            style: Theme.of(
+              context,
+            ).textTheme.titleLarge!.copyWith(fontWeight: FontWeight.w700),
+          ),
+          const SizedBox(height: 24),
+          for (var i = 0; i < steps.length; i++) ...[
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(steps[i].$1, color: scheme.onPrimaryContainer),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        context.tr(steps[i].$2),
+                        style: Theme.of(context).textTheme.titleMedium!
+                            .copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        context.tr(steps[i].$3),
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (i < steps.length - 1)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+                child: Icon(Icons.arrow_downward, size: 18),
+              ),
+          ],
+        ],
+      ),
     );
   }
 }
