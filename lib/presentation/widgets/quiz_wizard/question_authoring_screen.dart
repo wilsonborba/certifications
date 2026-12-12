@@ -186,7 +186,7 @@ class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
     if (draft == null || !mounted) return;
     setState(() => _publishing = true);
     try {
-      await _authoring.publish(
+      final published = await _authoring.publish(
         studyId: widget.studyId,
         title: draft.title,
         tags: draft.tags,
@@ -194,7 +194,10 @@ class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
       if (!mounted) return;
       widget.onPublished();
       _showMessage(context.tr('questionPublished'));
-      Navigator.of(context).pop();
+      Navigator.pushReplacementNamed(
+        context,
+        '/v1/quizzes/${Uri.encodeComponent(published.id)}',
+      );
     } on QuestionAuthoringException catch (error) {
       if (mounted) {
         _showMessage(
