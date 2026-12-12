@@ -34,7 +34,12 @@ class GenerationJob {
   bool get isActive => status == 'queued' || status == 'running';
   bool get canResume =>
       (status == 'cancelled' || status == 'failed') &&
-      errorCode != 'cortex_outcome_unknown';
+      !const {
+        'cortex_outcome_unknown',
+        'cannot_resume_unknown_cortex_outcome',
+        'invalid_cortex_output',
+        'cortex_failed',
+      }.contains(errorCode);
 
   factory GenerationJob.fromJson(Map<String, dynamic> json) => GenerationJob(
     id: json['id'] as String,
