@@ -9,6 +9,17 @@ class AppLocalizations {
   static const supportedLocales = [Locale('en'), Locale('pt'), Locale('th')];
   static const _copy = {
     'en': {
+      "nativeTitle": "Sign in",
+      "nativeHeading": "Finish signing in in your browser",
+      "nativeInstructions":
+          "Compare the match code shown here with your browser. Return after you approve the sign in.",
+      "nativeMatchCode": "Match code: {code}",
+      "nativeFinish": "Finish sign in",
+      "nativeChecking": "Checking…",
+      "nativeRestart": "Start again",
+      "nativeNotFinished": "Finish signing in in your browser, then try again.",
+      "nativeFailed": "Could not finish sign in. Start again or try again.",
+
       'appName': 'Certifications',
       'ok': 'OK',
       'menu': 'Menu',
@@ -652,6 +663,18 @@ class AppLocalizations {
       'ticketReplyHint': 'Write a reply…',
     },
     'pt': {
+      "nativeTitle": "Entrar",
+      "nativeHeading": "Conclua o acesso no navegador",
+      "nativeInstructions":
+          "Compare este código com o código do navegador. Volte após aprovar o acesso.",
+      "nativeMatchCode": "Código de confirmação: {code}",
+      "nativeFinish": "Concluir acesso",
+      "nativeChecking": "Verificando…",
+      "nativeRestart": "Começar novamente",
+      "nativeNotFinished": "Conclua o acesso no navegador e tente novamente.",
+      "nativeFailed":
+          "Não foi possível concluir o acesso. Comece novamente ou tente outra vez.",
+
       'appName': 'Certifications',
       'ok': 'OK',
       'menu': 'Menu',
@@ -1306,6 +1329,17 @@ class AppLocalizations {
       'ticketReplyHint': 'Escreva uma resposta…',
     },
     'th': {
+      "nativeTitle": "เข้าสู่ระบบ",
+      "nativeHeading": "เข้าสู่ระบบให้เสร็จในเบราว์เซอร์",
+      "nativeInstructions":
+          "เปรียบเทียบรหัสที่แสดงที่นี่กับรหัสในเบราว์เซอร์ แล้วกลับมาหลังจากอนุมัติการเข้าสู่ระบบ",
+      "nativeMatchCode": "รหัสยืนยัน: {code}",
+      "nativeFinish": "เสร็จสิ้นการเข้าสู่ระบบ",
+      "nativeChecking": "กำลังตรวจสอบ…",
+      "nativeRestart": "เริ่มใหม่",
+      "nativeNotFinished": "เข้าสู่ระบบให้เสร็จในเบราว์เซอร์ แล้วลองอีกครั้ง",
+      "nativeFailed": "ไม่สามารถเข้าสู่ระบบได้ กรุณาเริ่มใหม่หรือลองอีกครั้ง",
+
       'appName': 'Certifications',
       'ok': 'ตกลง',
       'menu': 'เมนู',
