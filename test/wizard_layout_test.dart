@@ -74,6 +74,34 @@ QuizWizardData draft(int step, {int sources = 1}) => QuizWizardData()
     ),
   );
 void main() {
+  testWidgets('review count uses singular and plural in EN PT and TH', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 900);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    for (final sample in [
+      ('en', 'Easy', 'question', 'questions'),
+      ('pt', 'Fácil', 'pergunta', 'perguntas'),
+      ('th', 'ง่าย', 'คำถาม', 'คำถาม'),
+    ]) {
+      for (final count in [1, 2]) {
+        await tester.pumpWidget(
+          page(draft(3)..questionCount = count, locale: Locale(sample.$1)),
+        );
+        await tester.pumpAndSettle();
+        expect(
+          find.text(
+            '${sample.$2} • $count ${count == 1 ? sample.$3 : sample.$4}',
+          ),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+      }
+    }
+  });
+
   for (final size in [
     const Size(1280, 800),
     const Size(1440, 900),
