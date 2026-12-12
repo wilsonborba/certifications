@@ -17,7 +17,7 @@ Future<void> clearSessionArtifacts() async {
     debug('backend logOut failed: $e');
   }
   // cookies
-  deleteCookies(const ['csrf', 'sid']);
+  await clearSessionCredentials();
 }
 
 Future<void> defaultLogout() async {
@@ -25,11 +25,7 @@ Future<void> defaultLogout() async {
   // send to auth login screen with encrypted applicationInfo context
   try {
     final loginUrl = await urlRedirectionToAuth();
-    redirectToUrl(
-      loginUrl,
-      replace: true,
-      removeSlash: true,
-    );
+    redirectToUrl(loginUrl, replace: true, removeSlash: true);
   } catch (e) {
     debug('default logout redirect fallback to base auth: $e');
     redirectToUrl(
@@ -39,7 +35,6 @@ Future<void> defaultLogout() async {
     );
   }
 }
-
 
 void redirectToUrl(
   String url, {
