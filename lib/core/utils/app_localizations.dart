@@ -9,6 +9,91 @@ class AppLocalizations {
   static const supportedLocales = [Locale('en'), Locale('pt'), Locale('th')];
   static const _copy = {
     'en': {
+      "workspaceAttemptAbandoned": "Abandoned",
+      "back": "Back",
+
+      "workspacePendingAttempts": "Assessments to continue",
+      "sessionSignInPrompt": "Sign in to continue your studies.",
+
+      "landingNavFeatures": "Features",
+      "landingNavHow": "How it works",
+      "landingNavDownloads": "Downloads",
+
+      "workspaceDashboardIntro": "Your progress and your next step.",
+      "workspaceStudiesIntro":
+          "Manage your material and continue a study. Keep question authoring separate from taking an assessment.",
+      "workspaceHistoryIntro":
+          "Resume a saved attempt or review completed work.",
+      "workspaceCertificatesIntro":
+          "Your issued certificates, verification and downloads.",
+      "workspaceActivity": "Recent activity",
+      "workspaceOverview": "Overview",
+      "workspaceCreateAssessment": "Create assessment",
+      "workspaceAuthorQuestions": "Author questions",
+      "workspaceBrowseQuizzes": "Find a quiz",
+      "workspaceManageStudies": "Manage studies",
+      "workspaceMoreFilters": "More filters",
+      "workspaceClearFilters": "Clear filters",
+      "workspaceNoStudies": "No studies yet",
+      "workspaceNoStudiesBody":
+          "Create a study with your own material to begin.",
+      "workspaceNoAttempts": "No quiz attempts yet",
+      "workspaceNoAttemptsBody":
+          "Choose a published quiz to start. Saved attempts will appear here.",
+      "workspaceNoCertificates": "No certificates issued yet",
+      "workspaceNoCertificatesBody":
+          "Eligible completed attempts can issue certificates after holder name confirmation.",
+      "workspaceNoMatches": "No matching results",
+      "workspaceSignInRequired": "Sign in again",
+      "workspaceSignInBody":
+          "Your session is no longer available. Sign in and retry.",
+      "workspaceAccessDenied": "Access unavailable",
+      "workspaceAccessBody":
+          "You do not have permission to view this information.",
+      "workspaceUnavailable": "This section is unavailable",
+      "workspaceUnavailableBody":
+          "We could not load this information. Try again.",
+      "workspaceBasedOn": "Based on",
+      "workspaceAttempts": "attempts",
+      "workspaceProgressDetails": "Score details and provenance",
+      "workspaceGenerating": "Generating questions",
+      "workspaceReviewQuestions": "Review questions",
+      "workspaceContinueSetup": "Continue setup",
+      "workspaceOpenQuiz": "Open quiz",
+      "workspaceManage": "Manage",
+      "workspaceUntitled": "Untitled study",
+      "workspaceIssued": "Issued",
+      "workspaceVerify": "Verify and download",
+      "workspaceRevoked": "Revoked",
+      "workspaceActive": "Active",
+      "workspaceReviewResults": "Review results",
+      "workspaceResumeAttempt": "Resume attempt",
+      "workspaceStudyState": "Study status",
+      "workspaceSelected": "Selected",
+      "workspaceDeleteStudyBody":
+          "Delete this study and its material? This action cannot be undone.",
+      "workspaceLoading": "Loading your workspace",
+      "workspaceSearchCertificates": "Search certificate titles",
+      "workspaceOpenStudy": "Open study",
+      "workspaceNoActivity": "No activity yet",
+      "workspaceCatalogSearch": "Search published quizzes",
+      "workspaceQuestionCount": "{count} questions",
+      "workspaceQuizPresentationNotice":
+          "Review the quiz information before starting. Your answers and progress belong to a separate saved attempt.",
+      "workspaceQuizStatistics": "Quiz statistics",
+      "workspaceStudyMaterial": "Study material",
+      "workspaceQuizUnavailable": "This quiz is unavailable or is not public.",
+      "authoringTools": "Add or import questions",
+      "authoringGenerate": "Generate with AI",
+      "authoringTakeQuiz": "Take this quiz",
+      "manualAuthoringTitle": "Create a quiz",
+      "manualAuthoringCreate": "Open question editor",
+      "generationTakeQuiz": "Take the quiz",
+      "generationNeutralIntent": "Choose how to use these saved questions.",
+
+      'workspaceCatalog': 'Browse quizzes',
+      'workspaceAccount': 'Account',
+
       "nativeTitle": "Sign in",
       "nativeHeading": "Finish signing in in your browser",
       "nativeInstructions":
@@ -663,6 +748,92 @@ class AppLocalizations {
       'ticketReplyHint': 'Write a reply…',
     },
     'pt': {
+      "workspaceAttemptAbandoned": "Abandonado",
+      "back": "Voltar",
+
+      "workspacePendingAttempts": "Avaliações para continuar",
+      "sessionSignInPrompt": "Entre para continuar seus estudos.",
+
+      "landingNavFeatures": "Recursos",
+      "landingNavHow": "Como funciona",
+      "landingNavDownloads": "Downloads",
+
+      "workspaceDashboardIntro": "Seu progresso e seu próximo passo.",
+      "workspaceStudiesIntro":
+          "Gerencie seu material e continue um estudo. A criação de questões fica separada da avaliação.",
+      "workspaceHistoryIntro":
+          "Continue uma tentativa salva ou revise o trabalho concluído.",
+      "workspaceCertificatesIntro":
+          "Seus certificados emitidos, verificação e downloads.",
+      "workspaceActivity": "Atividade recente",
+      "workspaceOverview": "Visão geral",
+      "workspaceCreateAssessment": "Criar avaliação",
+      "workspaceAuthorQuestions": "Criar questões",
+      "workspaceBrowseQuizzes": "Encontrar questionário",
+      "workspaceManageStudies": "Gerenciar estudos",
+      "workspaceMoreFilters": "Mais filtros",
+      "workspaceClearFilters": "Limpar filtros",
+      "workspaceNoStudies": "Nenhum estudo ainda",
+      "workspaceNoStudiesBody":
+          "Crie um estudo com seu próprio material para começar.",
+      "workspaceNoAttempts": "Nenhuma tentativa ainda",
+      "workspaceNoAttemptsBody":
+          "Escolha um questionário publicado para começar. As tentativas salvas aparecerão aqui.",
+      "workspaceNoCertificates": "Nenhum certificado emitido ainda",
+      "workspaceNoCertificatesBody":
+          "Tentativas concluídas elegíveis permitem emitir certificados após confirmar o nome do titular.",
+      "workspaceNoMatches": "Nenhum resultado correspondente",
+      "workspaceSignInRequired": "Entrar novamente",
+      "workspaceSignInBody":
+          "Sua sessão não está mais disponível. Entre e tente novamente.",
+      "workspaceAccessDenied": "Acesso indisponível",
+      "workspaceAccessBody":
+          "Você não tem permissão para visualizar estas informações.",
+      "workspaceUnavailable": "Esta seção está indisponível",
+      "workspaceUnavailableBody":
+          "Não foi possível carregar estas informações. Tente novamente.",
+      "workspaceBasedOn": "Com base em",
+      "workspaceAttempts": "tentativas",
+      "workspaceProgressDetails": "Detalhes da pontuação e origem das questões",
+      "workspaceGenerating": "Gerando questões",
+      "workspaceReviewQuestions": "Revisar questões",
+      "workspaceContinueSetup": "Continuar preparação",
+      "workspaceOpenQuiz": "Abrir questionário",
+      "workspaceManage": "Gerenciar",
+      "workspaceUntitled": "Estudo sem título",
+      "workspaceIssued": "Emitido",
+      "workspaceVerify": "Verificar e baixar",
+      "workspaceRevoked": "Revogado",
+      "workspaceActive": "Ativo",
+      "workspaceReviewResults": "Revisar resultados",
+      "workspaceResumeAttempt": "Continuar tentativa",
+      "workspaceStudyState": "Estado do estudo",
+      "workspaceSelected": "Selecionado",
+      "workspaceDeleteStudyBody":
+          "Excluir este estudo e seu material? Esta ação não pode ser desfeita.",
+      "workspaceLoading": "Carregando seu espaço de estudos",
+      "workspaceSearchCertificates": "Buscar títulos de certificados",
+      "workspaceOpenStudy": "Abrir estudo",
+      "workspaceNoActivity": "Nenhuma atividade ainda",
+      "workspaceCatalogSearch": "Buscar questionários publicados",
+      "workspaceQuestionCount": "{count} questões",
+      "workspaceQuizPresentationNotice":
+          "Confira as informações antes de começar. Suas respostas e seu progresso pertencem a uma tentativa salva separada.",
+      "workspaceQuizStatistics": "Estatísticas do questionário",
+      "workspaceStudyMaterial": "Material de estudo",
+      "workspaceQuizUnavailable":
+          "Este questionário está indisponível ou não é público.",
+      "authoringTools": "Adicionar ou importar questões",
+      "authoringGenerate": "Gerar com IA",
+      "authoringTakeQuiz": "Responder este questionário",
+      "manualAuthoringTitle": "Criar questionário",
+      "manualAuthoringCreate": "Abrir editor de questões",
+      "generationTakeQuiz": "Responder ao questionário",
+      "generationNeutralIntent": "Escolha como usar estas questões salvas.",
+
+      'workspaceCatalog': 'Explorar questionários',
+      'workspaceAccount': 'Conta',
+
       "nativeTitle": "Entrar",
       "nativeHeading": "Conclua o acesso no navegador",
       "nativeInstructions":
@@ -1329,6 +1500,89 @@ class AppLocalizations {
       'ticketReplyHint': 'Escreva uma resposta…',
     },
     'th': {
+      "workspaceAttemptAbandoned": "ละทิ้งแล้ว",
+      "back": "กลับ",
+
+      "workspacePendingAttempts": "แบบประเมินที่ทำต่อได้",
+      "sessionSignInPrompt": "เข้าสู่ระบบเพื่อเรียนต่อ",
+
+      "landingNavFeatures": "คุณสมบัติ",
+      "landingNavHow": "วิธีใช้งาน",
+      "landingNavDownloads": "ดาวน์โหลด",
+
+      "workspaceDashboardIntro": "ความก้าวหน้าและขั้นตอนถัดไปของคุณ",
+      "workspaceStudiesIntro":
+          "จัดการเนื้อหาและศึกษาต่อ แยกการสร้างคำถามออกจากการทำแบบทดสอบ",
+      "workspaceHistoryIntro":
+          "ทำแบบทดสอบที่บันทึกไว้ต่อ หรือทบทวนงานที่เสร็จแล้ว",
+      "workspaceCertificatesIntro":
+          "ใบรับรองที่ออกแล้ว การตรวจสอบ และการดาวน์โหลด",
+      "workspaceActivity": "กิจกรรมล่าสุด",
+      "workspaceOverview": "ภาพรวม",
+      "workspaceCreateAssessment": "สร้างแบบทดสอบ",
+      "workspaceAuthorQuestions": "สร้างคำถาม",
+      "workspaceBrowseQuizzes": "ค้นหาแบบทดสอบ",
+      "workspaceManageStudies": "จัดการการเรียน",
+      "workspaceMoreFilters": "ตัวกรองเพิ่มเติม",
+      "workspaceClearFilters": "ล้างตัวกรอง",
+      "workspaceNoStudies": "ยังไม่มีการเรียน",
+      "workspaceNoStudiesBody": "สร้างการเรียนจากเนื้อหาของคุณเพื่อเริ่มต้น",
+      "workspaceNoAttempts": "ยังไม่มีการทำแบบทดสอบ",
+      "workspaceNoAttemptsBody":
+          "เลือกแบบทดสอบที่เผยแพร่เพื่อเริ่มต้น แบบทดสอบที่บันทึกไว้จะแสดงที่นี่",
+      "workspaceNoCertificates": "ยังไม่มีใบรับรองที่ออกแล้ว",
+      "workspaceNoCertificatesBody":
+          "การทำแบบทดสอบที่เสร็จสมบูรณ์และมีสิทธิ์สามารถออกใบรับรองได้หลังยืนยันชื่อผู้ถือ",
+      "workspaceNoMatches": "ไม่พบผลลัพธ์ที่ตรงกัน",
+      "workspaceSignInRequired": "เข้าสู่ระบบอีกครั้ง",
+      "workspaceSignInBody":
+          "เซสชันของคุณไม่พร้อมใช้งานแล้ว โปรดเข้าสู่ระบบและลองอีกครั้ง",
+      "workspaceAccessDenied": "ไม่สามารถเข้าถึงได้",
+      "workspaceAccessBody": "คุณไม่มีสิทธิ์ดูข้อมูลนี้",
+      "workspaceUnavailable": "ส่วนนี้ไม่พร้อมใช้งาน",
+      "workspaceUnavailableBody": "ไม่สามารถโหลดข้อมูลนี้ได้ โปรดลองอีกครั้ง",
+      "workspaceBasedOn": "อ้างอิงจาก",
+      "workspaceAttempts": "ครั้ง",
+      "workspaceProgressDetails": "รายละเอียดคะแนนและที่มาของคำถาม",
+      "workspaceGenerating": "กำลังสร้างคำถาม",
+      "workspaceReviewQuestions": "ทบทวนคำถาม",
+      "workspaceContinueSetup": "เตรียมเนื้อหาต่อ",
+      "workspaceOpenQuiz": "เปิดแบบทดสอบ",
+      "workspaceManage": "จัดการ",
+      "workspaceUntitled": "การเรียนที่ยังไม่มีชื่อ",
+      "workspaceIssued": "ออกแล้ว",
+      "workspaceVerify": "ตรวจสอบและดาวน์โหลด",
+      "workspaceRevoked": "เพิกถอนแล้ว",
+      "workspaceActive": "ใช้งานได้",
+      "workspaceReviewResults": "ทบทวนผลลัพธ์",
+      "workspaceResumeAttempt": "ทำแบบทดสอบต่อ",
+      "workspaceStudyState": "สถานะการเรียน",
+      "workspaceSelected": "เลือกแล้ว",
+      "workspaceDeleteStudyBody":
+          "ลบการเรียนนี้และเนื้อหาหรือไม่ การดำเนินการนี้ไม่สามารถยกเลิกได้",
+      "workspaceLoading": "กำลังโหลดพื้นที่การเรียนของคุณ",
+      "workspaceSearchCertificates": "ค้นหาชื่อใบรับรอง",
+      "workspaceOpenStudy": "เปิดการเรียน",
+      "workspaceNoActivity": "ยังไม่มีกิจกรรม",
+      "workspaceCatalogSearch": "ค้นหาแบบทดสอบที่เผยแพร่",
+      "workspaceQuestionCount": "{count} คำถาม",
+      "workspaceQuizPresentationNotice":
+          "ตรวจสอบข้อมูลแบบทดสอบก่อนเริ่ม คำตอบและความก้าวหน้าของคุณจะอยู่ในการทำแบบทดสอบที่บันทึกไว้แยกต่างหาก",
+      "workspaceQuizStatistics": "สถิติแบบทดสอบ",
+      "workspaceStudyMaterial": "เนื้อหาการเรียน",
+      "workspaceQuizUnavailable":
+          "แบบทดสอบนี้ไม่พร้อมใช้งานหรือไม่ได้เผยแพร่สู่สาธารณะ",
+      "authoringTools": "เพิ่มหรือนำเข้าคำถาม",
+      "authoringGenerate": "สร้างด้วย AI",
+      "authoringTakeQuiz": "ทำแบบทดสอบนี้",
+      "manualAuthoringTitle": "สร้างแบบทดสอบ",
+      "manualAuthoringCreate": "เปิดตัวแก้ไขคำถาม",
+      "generationTakeQuiz": "ทำแบบทดสอบ",
+      "generationNeutralIntent": "เลือกวิธีใช้คำถามที่บันทึกไว้เหล่านี้",
+
+      'workspaceCatalog': 'ค้นหาแบบทดสอบ',
+      'workspaceAccount': 'บัญชี',
+
       "nativeTitle": "เข้าสู่ระบบ",
       "nativeHeading": "เข้าสู่ระบบให้เสร็จในเบราว์เซอร์",
       "nativeInstructions":
@@ -1608,8 +1862,7 @@ class AppLocalizations {
           'โหลดข้อมูลภาพจาก Reports ไม่สำเร็จ โปรดลองอีกครั้ง',
       'questionVisualSaveError':
           'บันทึกภาพนี้ไม่สำเร็จ ระบบยังไม่ได้ยืนยันว่าบันทึกแล้ว',
-      'plansIntro':
-          'ฟรีในช่วง MVP เริ่มการเรียนรู้แบบโฟกัสด้วยความจุในเครื่อง',
+      'plansIntro': 'ฟรีในช่วง MVP เริ่มการเรียนรู้แบบโฟกัสด้วยความจุในเครื่อง',
       'planStudyTitle': 'เรียนรู้โดยไม่ต้องตั้งค่า',
       'planStudyBody':
           'สร้างการเรียนจากเนื้อหา สร้างคำถาม และจบด้วยใบรับรองที่แชร์ได้',
