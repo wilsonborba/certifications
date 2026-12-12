@@ -1,17 +1,14 @@
-import 'dart:typed_data';
-import 'dart:ui' as ui;
+import 'package:certifications/presentation/widgets/quiz_wizard/question_visual_dialog.dart';
+import 'dart:async';
 
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/domain/models/authoring.dart';
 import 'package:certifications/domain/models/public_question_catalog.dart';
-import 'package:certifications/domain/models/study.dart';
 import 'package:certifications/domain/services/public_question_api_service.dart';
 import 'package:certifications/domain/services/question_authoring_service.dart';
 import 'package:certifications/domain/services/study_api_service.dart';
 import 'package:flutter/material.dart';
 import 'package:certifications/presentation/components/workspace/authenticated_shell.dart';
-import 'package:flutter/rendering.dart';
-import 'package:reports_view/reports_view.dart' as reports;
 
 class QuestionAuthoringScreen extends StatefulWidget {
   const QuestionAuthoringScreen({
@@ -41,36 +38,58 @@ class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
   late final _publicQuestions =
       widget.publicQuestionService ?? PublicQuestionApiService();
   late final _studyApi = widget.studyApiService ?? StudyApiService();
-  late Future<List<AuthoringQuestion>> _questions = _authoring.list(
-    widget.studyId,
-  );
+  late Future<List<AuthoringQuestionPreview>> _questions = _authoring
+      .listPreview(widget.studyId);
   final _searchController = TextEditingController();
   PublicQuestionCatalogPage? _catalogPage;
   final Set<String> _selectedVersionIds = {};
   bool _loadingCatalog = false;
   bool _reusing = false;
   bool _publishing = false;
+  bool _editing = false;
+  Timer? _catalogDebounce;
+  int _catalogRevision = 0;
+  bool _catalogStarted = false;
+  String? _catalogError;
+  final Map<String, PublicQuestionCatalogItem> _selectedPreviews = {};
   String? _selectedQuestionId;
 
   @override
   void dispose() {
+    _catalogDebounce?.cancel();
+    _catalogRevision++;
     _searchController.dispose();
     super.dispose();
   }
 
   void _reloadQuestions() {
     setState(() {
-      _questions = _authoring.list(widget.studyId);
+      _questions = _authoring.listPreview(widget.studyId);
     });
   }
 
-  Future<void> _editQuestion([AuthoringQuestion? question]) async {
-    final draft = await showDialog<_QuestionDraft>(
-      context: context,
-      builder: (_) => _QuestionEditorDialog(question: question),
-    );
-    if (draft == null || !mounted) return;
+  Future<void> _editQuestion([AuthoringQuestionPreview? preview]) async {
+    if (_editing || ModalRoute.of(context)?.isCurrent != true) return;
+    setState(() => _editing = true);
+    var saving = false;
     try {
+      AuthoringQuestion? question;
+      if (preview != null) {
+        question = await _authoring.getForEdit(widget.studyId, preview.id);
+        if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+        if (question.versionId != preview.versionId) {
+          _reloadQuestions();
+          _showMessage(context.tr('questionChangedSincePreview'));
+          return;
+        }
+      }
+      if (!mounted || ModalRoute.of(context)?.isCurrent != true) return;
+      final draft = await showDialog<_QuestionDraft>(
+        context: context,
+        builder: (_) => _QuestionEditorDialog(question: question),
+      );
+      if (draft == null || !mounted) return;
+      saving = true;
       if (question == null) {
         final saved = await _authoring.create(
           studyId: widget.studyId,
@@ -97,23 +116,32 @@ class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
       if (mounted) _reloadQuestions();
     } on QuestionAuthoringException catch (error) {
       if (mounted) {
-        _showMessage(
-          context.trParams('questionSaveError', {
-            'status': '${error.statusCode}',
-          }),
-        );
+        if (error.statusCode == 409) {
+          _reloadQuestions();
+          _showMessage(context.tr('questionChangedSincePreview'));
+        } else if (!saving) {
+          _showMessage(context.tr('questionLoadError'));
+        } else {
+          _showMessage(
+            context.trParams('questionSaveError', {
+              'status': '${error.statusCode}',
+            }),
+          );
+        }
       }
     } on FormatException {
       if (mounted) _showMessage(context.tr('questionResponseInvalid'));
     } catch (_) {
       if (mounted) _showMessage(context.tr('errorGeneric'));
+    } finally {
+      if (mounted) setState(() => _editing = false);
     }
   }
 
-  Future<void> _addVisual(AuthoringQuestion question) async {
+  Future<void> _addVisual(AuthoringQuestionPreview question) async {
     final saved = await showDialog<bool>(
       context: context,
-      builder: (_) => _QuestionVisualDialog(
+      builder: (_) => QuestionVisualDialog(
         studyId: widget.studyId,
         question: question,
         authoring: _authoring,
@@ -132,24 +160,69 @@ class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
     if (imported == true && mounted) _reloadQuestions();
   }
 
-  Future<void> _searchCatalog({int offset = 0}) async {
-    setState(() => _loadingCatalog = true);
+  void _scheduleCatalogSearch(String value) {
+    _catalogDebounce?.cancel();
+    final revision = ++_catalogRevision;
+    setState(() {
+      _catalogStarted = true;
+      _catalogPage = null;
+      _catalogError = null;
+      _loadingCatalog = true;
+    });
+    _catalogDebounce = Timer(const Duration(milliseconds: 300), () {
+      unawaited(_loadCatalog(value.trim(), 0, revision));
+    });
+  }
+
+  Future<void> _searchCatalog({int offset = 0}) {
+    _catalogDebounce?.cancel();
+    final revision = ++_catalogRevision;
+    final query = _searchController.text.trim();
+    setState(() {
+      _catalogStarted = true;
+      _catalogPage = null;
+      _catalogError = null;
+      _loadingCatalog = true;
+    });
+    return _loadCatalog(query, offset, revision);
+  }
+
+  Future<void> _loadCatalog(String query, int offset, int revision) async {
     try {
       final page = await _publicQuestions.search(
-        query: _searchController.text.trim().isEmpty
-            ? null
-            : _searchController.text.trim(),
+        query: query.isEmpty ? null : query,
         limit: 20,
         offset: offset,
       );
-      if (mounted) setState(() => _catalogPage = page);
+      if (mounted && revision == _catalogRevision) {
+        setState(() => _catalogPage = page);
+      }
     } on FormatException {
-      if (mounted) _showMessage(context.tr('questionResponseInvalid'));
+      if (mounted && revision == _catalogRevision) {
+        setState(() => _catalogError = 'questionResponseInvalid');
+      }
     } catch (_) {
-      if (mounted) _showMessage(context.tr('errorGeneric'));
+      if (mounted && revision == _catalogRevision) {
+        setState(() => _catalogError = 'questionLoadError');
+      }
     } finally {
-      if (mounted) setState(() => _loadingCatalog = false);
+      if (mounted && revision == _catalogRevision) {
+        setState(() => _loadingCatalog = false);
+      }
     }
+  }
+
+  void _selectPublicQuestion(PublicQuestionCatalogItem item, bool selected) {
+    if (_reusing) return;
+    setState(() {
+      if (selected && _selectedVersionIds.length < 50) {
+        _selectedVersionIds.add(item.questionVersionId);
+        _selectedPreviews[item.questionVersionId] = item;
+      } else if (!selected) {
+        _selectedVersionIds.remove(item.questionVersionId);
+        _selectedPreviews.remove(item.questionVersionId);
+      }
+    });
   }
 
   Future<void> _reuseSelected() async {
@@ -162,6 +235,7 @@ class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
       );
       if (!mounted) return;
       _selectedVersionIds.clear();
+      _selectedPreviews.clear();
       _showMessage(
         context.trParams('questionReuseResult', {
           'added': '${result.addedCount}',
@@ -248,10 +322,11 @@ class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 960),
-          child: FutureBuilder<List<AuthoringQuestion>>(
+          child: FutureBuilder<List<AuthoringQuestionPreview>>(
             future: _questions,
             builder: (context, snapshot) {
-              final questions = snapshot.data ?? const <AuthoringQuestion>[];
+              final questions =
+                  snapshot.data ?? const <AuthoringQuestionPreview>[];
               final selectedIndex = questions.indexWhere(
                 (q) => q.id == _selectedQuestionId,
               );
@@ -312,13 +387,17 @@ class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
                   ExpansionTile(
                     key: const Key('authoring-discovery'),
                     title: Text(context.tr('reusePublicQuestions')),
+                    onExpansionChanged: (open) {
+                      if (open && !_catalogStarted) _searchCatalog();
+                    },
                     children: [_buildPublicCatalog(colors)],
                   ),
                   const SizedBox(height: 24),
-                  Text(
-                    context.tr('questionListTitle'),
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
+                  if (questions.isEmpty)
+                    Text(
+                      context.tr('questionListTitle'),
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
                   if (snapshot.connectionState == ConnectionState.waiting)
                     const Padding(
                       padding: EdgeInsets.all(24),
@@ -386,7 +465,9 @@ class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
                     ),
                     _QuestionCard(
                       question: questions[index],
-                      onEdit: () => _editQuestion(questions[index]),
+                      onEdit: _editing
+                          ? null
+                          : () => _editQuestion(questions[index]),
                       onAddVisual: () => _addVisual(questions[index]),
                     ),
                   ],
@@ -418,129 +499,166 @@ class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
 
   Widget _buildPublicCatalog(ColorScheme colors) {
     final page = _catalogPage;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              context.tr('reusePublicQuestions'),
-              style: Theme.of(context).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 6),
-            Text(context.tr('reusePublicQuestionsBody')),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _searchController,
-                    onSubmitted: (_) => _searchCatalog(),
-                    decoration: InputDecoration(
-                      labelText: context.tr('searchPublicQuestions'),
-                      border: const OutlineInputBorder(),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                IconButton.filledTonal(
-                  tooltip: context.tr('search'),
-                  onPressed: _loadingCatalog ? null : () => _searchCatalog(),
-                  icon: _loadingCatalog
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.search),
-                ),
-              ],
-            ),
-            if (page != null) ...[
-              const SizedBox(height: 8),
-              ...page.items.map(_buildCatalogItem),
-              Row(
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(context.tr('reusePublicQuestionsBody')),
+          const SizedBox(height: 12),
+          TextField(
+            key: const Key('public-question-search'),
+            controller: _searchController,
+            onChanged: _scheduleCatalogSearch,
+            onSubmitted: (_) => _searchCatalog(),
+            textInputAction: TextInputAction.search,
+            decoration: InputDecoration(
+              labelText: context.tr('searchPublicQuestions'),
+              border: const OutlineInputBorder(),
+              suffixIcon: Row(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  TextButton(
-                    onPressed: page.offset == 0 || _loadingCatalog
-                        ? null
-                        : () => _searchCatalog(
-                            offset: (page.offset - page.limit).clamp(
-                              0,
-                              1 << 30,
-                            ),
-                          ),
-                    child: Text(context.tr('previousPage')),
-                  ),
-                  if (page.items.isNotEmpty)
-                    Text(
-                      '${page.offset + 1}–${page.offset + page.items.length}',
+                  if (_searchController.text.isNotEmpty)
+                    IconButton(
+                      key: const Key('clear-public-question-search'),
+                      tooltip: context.tr('clearFilters'),
+                      icon: const Icon(Icons.clear),
+                      onPressed: () {
+                        _searchController.clear();
+                        _searchCatalog();
+                      },
                     ),
-                  TextButton(
-                    onPressed: !page.hasMore || _loadingCatalog
-                        ? null
-                        : () =>
-                              _searchCatalog(offset: page.offset + page.limit),
-                    child: Text(context.tr('nextPage')),
+                  IconButton(
+                    tooltip: context.tr('search'),
+                    onPressed: () => _searchCatalog(),
+                    icon: const Icon(Icons.search),
                   ),
                 ],
               ),
-              Align(
-                alignment: Alignment.centerRight,
-                child: FilledButton.tonalIcon(
-                  onPressed:
-                      _selectedVersionIds.isEmpty ||
-                          _selectedVersionIds.length > 50 ||
-                          _reusing
+            ),
+          ),
+          const SizedBox(height: 16),
+          const Divider(),
+          if (_loadingCatalog)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 12),
+              child: LinearProgressIndicator(),
+            ),
+          if (_catalogError != null)
+            _StatusCard(
+              message: context.tr(_catalogError!),
+              action: TextButton(
+                onPressed: () => _searchCatalog(),
+                child: Text(context.tr('retry')),
+              ),
+            ),
+          if (page != null && !_loadingCatalog) ...[
+            if (page.items.isEmpty)
+              _StatusCard(message: context.tr('publicQuestionNoResults')),
+            ...page.items.map(_buildCatalogItem),
+            Wrap(
+              spacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                TextButton(
+                  onPressed: page.offset == 0
                       ? null
-                      : _reuseSelected,
-                  icon: _reusing
-                      ? const SizedBox.square(
-                          dimension: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.playlist_add),
-                  label: Text(
-                    context.trParams('reuseSelectedCount', {
-                      'count': '${_selectedVersionIds.length}',
-                    }),
-                  ),
+                      : () => _searchCatalog(
+                          offset: (page.offset - page.limit).clamp(0, 1 << 30),
+                        ),
+                  child: Text(context.tr('previousPage')),
                 ),
-              ),
-            ],
-            if (page != null && page.items.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Text(context.tr('publicQuestionNoResults')),
-              ),
-            if (page == null)
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: colors.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(12),
+                if (page.items.isNotEmpty)
+                  Text('${page.offset + 1}–${page.offset + page.items.length}'),
+                TextButton(
+                  onPressed: !page.hasMore
+                      ? null
+                      : () => _searchCatalog(offset: page.offset + page.limit),
+                  child: Text(context.tr('nextPage')),
                 ),
-                child: Text(context.tr('publicQuestionPrivacyNotice')),
-              ),
+              ],
+            ),
           ],
-        ),
+          if (_selectedPreviews.isNotEmpty) ...[
+            const Divider(),
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final item in _selectedPreviews.values)
+                  InputChip(
+                    label: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 240),
+                      child: Text(
+                        item.prompt,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    onDeleted: _reusing
+                        ? null
+                        : () => _selectPublicQuestion(item, false),
+                  ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton.tonalIcon(
+              key: const Key('reuse-selected-questions'),
+              onPressed: _selectedVersionIds.isEmpty || _reusing
+                  ? null
+                  : _reuseSelected,
+              icon: _reusing
+                  ? const SizedBox.square(
+                      dimension: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Icon(Icons.playlist_add),
+              label: Text(
+                context.trParams('reuseSelectedCount', {
+                  'count': '${_selectedVersionIds.length}',
+                }),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Text(
+            context.tr('publicQuestionPrivacyNotice'),
+            style: Theme.of(context).textTheme.bodySmall,
+          ),
+        ],
       ),
     );
   }
 
-  Widget _buildCatalogItem(PublicQuestionCatalogItem item) => CheckboxListTile(
-    value: _selectedVersionIds.contains(item.questionVersionId),
-    onChanged: (selected) => setState(() {
-      if (selected == true && _selectedVersionIds.length < 50) {
-        _selectedVersionIds.add(item.questionVersionId);
-      } else {
-        _selectedVersionIds.remove(item.questionVersionId);
-      }
-    }),
-    controlAffinity: ListTileControlAffinity.leading,
-    title: Text(item.prompt),
-    subtitle: Text('${item.quizTitle} · ${item.language}'),
+  Widget _buildCatalogItem(PublicQuestionCatalogItem item) => Card(
+    margin: const EdgeInsets.symmetric(vertical: 6),
+    child: CheckboxListTile(
+      key: ValueKey('public-question-${item.questionVersionId}'),
+      value: _selectedVersionIds.contains(item.questionVersionId),
+      onChanged:
+          _reusing ||
+              (!_selectedVersionIds.contains(item.questionVersionId) &&
+                  _selectedVersionIds.length >= 50)
+          ? null
+          : (value) => _selectPublicQuestion(item, value == true),
+      controlAffinity: ListTileControlAffinity.leading,
+      title: Text(item.prompt),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('${item.quizTitle} · ${item.language}'),
+          const SizedBox(height: 6),
+          for (final text in item.alternatives)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 3),
+              child: Text('• $text'),
+            ),
+        ],
+      ),
+    ),
   );
 
   Widget _buildVisualNotice() => Card(
@@ -559,8 +677,8 @@ class _QuestionCard extends StatelessWidget {
     required this.onAddVisual,
   });
 
-  final AuthoringQuestion question;
-  final VoidCallback onEdit;
+  final AuthoringQuestionPreview question;
+  final VoidCallback? onEdit;
   final VoidCallback onAddVisual;
 
   @override
@@ -593,32 +711,19 @@ class _QuestionCard extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 3),
               child: Row(
                 children: [
-                  Icon(
-                    option.id == question.correctId
-                        ? Icons.check_circle
-                        : Icons.radio_button_unchecked,
-                    size: 18,
-                    color: option.id == question.correctId
-                        ? Theme.of(context).colorScheme.primary
-                        : null,
-                  ),
+                  const Icon(Icons.radio_button_unchecked, size: 18),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text('${option.id.toUpperCase()}. ${option.text}'),
+                    child: Text(
+                      option.id == null
+                          ? '• ${option.text}'
+                          : '${option.id!.toUpperCase()}. ${option.text}',
+                    ),
                   ),
                 ],
               ),
             ),
           const SizedBox(height: 8),
-          Text(question.explanation),
-          if (question.citationRef.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            Text(
-              context.trParams('questionCitationLabel', {
-                'citation': question.citationRef,
-              }),
-            ),
-          ],
           const SizedBox(height: 8),
           Text(
             context.trParams('questionOriginLabel', {
@@ -652,491 +757,6 @@ class _QuestionCard extends StatelessWidget {
       ),
     ),
   );
-}
-
-class _QuestionVisualDialog extends StatefulWidget {
-  const _QuestionVisualDialog({
-    required this.studyId,
-    required this.question,
-    required this.authoring,
-    required this.studies,
-  });
-
-  final String studyId;
-  final AuthoringQuestion question;
-  final QuestionAuthoringService authoring;
-  final StudyApiService studies;
-
-  @override
-  State<_QuestionVisualDialog> createState() => _QuestionVisualDialogState();
-}
-
-class _QuestionVisualDialogState extends State<_QuestionVisualDialog> {
-  final _previewKey = GlobalKey();
-  List<ReportPickerItem> _reports = const [];
-  List<ReportDatasetPickerItem> _datasets = const [];
-  ReportPickerItem? _report;
-  ReportDatasetPickerItem? _dataset;
-  reports.DatasetPage? _page;
-  reports.VisualTemplate? _template;
-  PreparedQuestionVisualJob? _pendingVisualJob;
-  Uint8List? _pendingVisualPng;
-  bool _loading = true;
-  bool _saving = false;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadReports();
-  }
-
-  String get _language {
-    final language = Localizations.localeOf(context).languageCode;
-    return language == 'pt' ? 'pt-BR' : language;
-  }
-
-  Future<void> _loadReports() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-      _reports = const [];
-      _datasets = const [];
-      _report = null;
-      _dataset = null;
-      _page = null;
-      _template = null;
-    });
-    try {
-      final reports = await widget.studies.listReports();
-      if (mounted) setState(() => _reports = reports);
-    } catch (_) {
-      if (mounted) {
-        setState(() => _error = context.tr('questionVisualLoadError'));
-      }
-    } finally {
-      if (mounted) setState(() => _loading = false);
-    }
-  }
-
-  Future<void> _selectReport(ReportPickerItem? report) async {
-    if (report == null) return;
-    _discardPendingVisualUpload();
-    setState(() {
-      _report = report;
-      _datasets = const [];
-      _dataset = null;
-      _page = null;
-      _template = null;
-      _loading = true;
-      _error = null;
-    });
-    try {
-      final datasets = await widget.studies.listReportDatasets(report);
-      if (mounted && _report == report) setState(() => _datasets = datasets);
-    } catch (_) {
-      if (mounted && _report == report) {
-        setState(() => _error = context.tr('questionVisualLoadError'));
-      }
-    } finally {
-      if (mounted && _report == report) setState(() => _loading = false);
-    }
-  }
-
-  Future<void> _selectDataset(
-    ReportDatasetPickerItem? dataset, {
-    bool preservePendingUpload = false,
-  }) async {
-    final report = _report;
-    if (dataset == null || report == null) return;
-    if (!preservePendingUpload) _discardPendingVisualUpload();
-    setState(() {
-      _dataset = dataset;
-      _page = null;
-      _template = null;
-      _loading = true;
-      _error = null;
-    });
-    try {
-      final results = await Future.wait<Object>([
-        widget.studies.getReportDatasetPage(dataset, language: _language),
-        widget.studies.listReportVisualTemplates(language: _language),
-      ]);
-      if (!mounted || _dataset != dataset) return;
-      final page = results[0] as reports.DatasetPage;
-      final templates = results[1] as List<reports.VisualTemplate>;
-      final binding = page.visual;
-      reports.VisualTemplate? template;
-      if (binding != null) {
-        for (final candidate in templates) {
-          if (candidate.templateId == binding.template &&
-              candidate.version == binding.version) {
-            template = candidate;
-            break;
-          }
-        }
-      }
-      setState(() {
-        _page = page;
-        _template = template;
-      });
-    } catch (_) {
-      if (mounted && _dataset == dataset) {
-        setState(() => _error = context.tr('questionVisualLoadError'));
-      }
-    } finally {
-      if (mounted && _dataset == dataset) setState(() => _loading = false);
-    }
-  }
-
-  bool get _canRender {
-    final page = _page;
-    final template = _template;
-    final binding = page?.visual;
-    return page != null &&
-        page.rows.isNotEmpty &&
-        page.rows.length == page.totalRows &&
-        template != null &&
-        (template.visual == 'auto' ||
-            reports.VisualChooser.visualFromName(template.visual) !=
-                reports.Visual.auto) &&
-        binding != null &&
-        reports.TemplateValidator.validate(
-          template,
-          binding,
-          page.descriptor,
-        ).isValid;
-  }
-
-  void _retry() {
-    if (_pendingVisualJob != null && _pendingVisualPng != null) {
-      _save();
-      return;
-    }
-    final dataset = _dataset;
-    if (dataset != null) {
-      _selectDataset(dataset, preservePendingUpload: true);
-      return;
-    }
-    final report = _report;
-    if (report != null) {
-      _selectReport(report);
-      return;
-    }
-    _loadReports();
-  }
-
-  void _discardPendingVisualUpload() {
-    _pendingVisualJob = null;
-    _pendingVisualPng = null;
-  }
-
-  Future<void> _save() async {
-    final page = _page;
-    final template = _template;
-    final binding = page?.visual;
-    final dataset = _dataset;
-    if (!_canRender ||
-        page == null ||
-        template == null ||
-        binding == null ||
-        dataset == null) {
-      return;
-    }
-    setState(() {
-      _saving = true;
-      _error = null;
-    });
-    ui.Image? image;
-    try {
-      var job = _pendingVisualJob;
-      var bytes = _pendingVisualPng;
-      if (job == null || bytes == null) {
-        job ??= await widget.authoring.prepareVisualJob(
-          studyId: widget.studyId,
-          question: widget.question,
-          templateId: template.templateId,
-          templateVersion: template.version,
-          mapping: binding.mapping,
-          config: binding.options,
-          source: ReportRenderSource(
-            project: dataset.project,
-            report: dataset.report,
-            dataset: dataset.datasetId,
-            language: _language,
-          ),
-        );
-        if (!mounted) return;
-        setState(() => _pendingVisualJob = job);
-        final authoritativePage = _preparedPage(page, job);
-        if (!reports.TemplateValidator.validate(
-          template,
-          authoritativePage.visual!,
-          authoritativePage.descriptor,
-        ).isValid) {
-          throw const FormatException(
-            'Prepared Reports fields do not match the template',
-          );
-        }
-        await Future<void>.delayed(const Duration(milliseconds: 1800));
-        await WidgetsBinding.instance.endOfFrame;
-        final renderObject = _previewKey.currentContext?.findRenderObject();
-        if (renderObject is! RenderRepaintBoundary || !renderObject.hasSize) {
-          throw const FormatException(
-            'Reports preview is not ready to capture',
-          );
-        }
-        final capturedImage = await renderObject.toImage(
-          pixelRatio: job.scale.toDouble(),
-        );
-        image = capturedImage;
-        if (capturedImage.width != job.width * job.scale ||
-            capturedImage.height != job.height * job.scale) {
-          throw const FormatException(
-            'Reports preview dimensions do not match',
-          );
-        }
-        final data = await capturedImage.toByteData(
-          format: ui.ImageByteFormat.png,
-        );
-        if (data == null) {
-          throw const FormatException('Reports PNG is unavailable');
-        }
-        final capturedBytes = data.buffer.asUint8List(
-          data.offsetInBytes,
-          data.lengthInBytes,
-        );
-        if (capturedBytes.length > 4 * 1024 * 1024) {
-          throw const FormatException('Reports PNG exceeds the upload limit');
-        }
-        final pngHeader = ByteData.sublistView(capturedBytes);
-        if (capturedBytes.length < 24 ||
-            capturedBytes[0] != 137 ||
-            capturedBytes[1] != 80 ||
-            capturedBytes[2] != 78 ||
-            capturedBytes[3] != 71 ||
-            capturedBytes[4] != 13 ||
-            capturedBytes[5] != 10 ||
-            capturedBytes[6] != 26 ||
-            capturedBytes[7] != 10 ||
-            pngHeader.getUint32(16) != capturedImage.width ||
-            pngHeader.getUint32(20) != capturedImage.height) {
-          throw const FormatException('Reports output is not a valid PNG');
-        }
-        bytes = Uint8List.fromList(capturedBytes);
-        _pendingVisualJob = job;
-        _pendingVisualPng = bytes;
-      }
-      await widget.authoring.uploadVisual(
-        studyId: widget.studyId,
-        question: widget.question,
-        job: job,
-        pngBytes: bytes,
-      );
-      if (mounted) {
-        _discardPendingVisualUpload();
-        Navigator.of(context).pop(true);
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() => _error = context.tr('questionVisualSaveError'));
-      }
-    } finally {
-      image?.dispose();
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
-  reports.DatasetPage _preparedPage(
-    reports.DatasetPage loadedPage,
-    PreparedQuestionVisualJob job,
-  ) => reports.DatasetPage(
-    descriptor: reports.DatasetDescriptor(
-      datasetId: loadedPage.descriptor.datasetId,
-      title: loadedPage.descriptor.title,
-      description: loadedPage.descriptor.description,
-      equation: loadedPage.descriptor.equation,
-      fields: job.fields
-          .map(reports.FieldInfo.fromJson)
-          .toList(growable: false),
-      filters: loadedPage.descriptor.filters,
-      dataTier: loadedPage.descriptor.dataTier,
-      canView: loadedPage.descriptor.canView,
-      visibility: loadedPage.descriptor.visibility,
-      meta: loadedPage.descriptor.meta,
-    ),
-    rows: job.rows,
-    offset: 0,
-    limit: job.rows.length,
-    totalRows: job.rows.length,
-    lineage: loadedPage.lineage,
-    visual: reports.CardVisualBinding(
-      template: job.templateId,
-      version: job.templateVersion,
-      mapping: job.mapping,
-      options: job.config.map((key, value) => MapEntry(key, '$value')),
-    ),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    final loadedPage = _page;
-    final job = _pendingVisualJob;
-    final template = _template;
-    final page = loadedPage == null || job == null
-        ? loadedPage
-        : _preparedPage(loadedPage, job);
-    final binding = page?.visual;
-    final height = MediaQuery.sizeOf(context).height;
-    return Dialog(
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxWidth: 920, maxHeight: height * 0.9),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                context.tr('questionVisualTitle'),
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 12),
-              if (_reports.isNotEmpty)
-                DropdownButtonFormField<ReportPickerItem>(
-                  initialValue: _report,
-                  decoration: InputDecoration(
-                    labelText: context.tr('questionVisualSelectReport'),
-                  ),
-                  items: [
-                    for (final report in _reports)
-                      DropdownMenuItem(
-                        value: report,
-                        child: Text(
-                          '${report.title} · ${report.project}/${report.report}',
-                        ),
-                      ),
-                  ],
-                  onChanged: _loading || _saving ? null : _selectReport,
-                ),
-              if (_datasets.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                DropdownButtonFormField<ReportDatasetPickerItem>(
-                  initialValue: _dataset,
-                  decoration: InputDecoration(
-                    labelText: context.tr('questionVisualSelectDataset'),
-                  ),
-                  items: [
-                    for (final dataset in _datasets)
-                      DropdownMenuItem(
-                        value: dataset,
-                        child: Text('${dataset.title} · ${dataset.datasetId}'),
-                      ),
-                  ],
-                  onChanged: _loading || _saving ? null : _selectDataset,
-                ),
-              ],
-              if (_loading)
-                const Padding(
-                  padding: EdgeInsets.all(24),
-                  child: Center(child: CircularProgressIndicator()),
-                )
-              else if (_error != null)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(_error!),
-                      TextButton(
-                        onPressed: _saving ? null : _retry,
-                        child: Text(context.tr('retry')),
-                      ),
-                    ],
-                  ),
-                )
-              else if (_reports.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  child: Text(context.tr('questionVisualNoReports')),
-                )
-              else if (_report != null && !_loading && _datasets.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  child: Text(context.tr('questionVisualNoDatasets')),
-                )
-              else if (_dataset != null && !_canRender)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 16),
-                  child: Text(
-                    page != null && page.totalRows > page.rows.length
-                        ? context.tr('questionVisualDatasetTooLarge')
-                        : context.tr('questionVisualUnavailable'),
-                  ),
-                )
-              else if (_canRender &&
-                  page != null &&
-                  template != null &&
-                  binding != null) ...[
-                const SizedBox(height: 12),
-                Text(
-                  '${_dataset!.title} · ${template.title} v${template.version}',
-                ),
-                const SizedBox(height: 8),
-                Expanded(
-                  child: SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: SingleChildScrollView(
-                      child: RepaintBoundary(
-                        key: _previewKey,
-                        child: SizedBox(
-                          width: 800,
-                          height: 480,
-                          child: reports.VisualChooser.buildTemplate(
-                            page: page,
-                            template: template,
-                            binding: binding,
-                            full: true,
-                            height: 480,
-                            title: template.title,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 16),
-              Wrap(
-                alignment: WrapAlignment.end,
-                spacing: 8,
-                children: [
-                  TextButton(
-                    onPressed: _saving
-                        ? null
-                        : () => Navigator.of(context).pop(),
-                    child: Text(context.tr('cancel')),
-                  ),
-                  FilledButton.icon(
-                    onPressed: _canRender && !_loading && !_saving
-                        ? _save
-                        : null,
-                    icon: _saving
-                        ? const SizedBox.square(
-                            dimension: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.save_outlined),
-                    label: Text(context.tr('questionVisualSave')),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 String _originLabel(BuildContext context, String origin) => switch (origin) {
