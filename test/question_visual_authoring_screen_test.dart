@@ -1,3 +1,4 @@
+import 'package:certifications/domain/models/reports_discovery.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/core/utils/my_theme.dart';
 import 'package:certifications/dal/remote/api_adapter.dart';
@@ -217,6 +218,63 @@ class _FakeStudyApi extends StudyApiService {
   );
 
   @override
+  Future<void> requireReportsViewer() async {}
+  @override
+  Future<ReportsDiscoveryPage<ReportProject>> reportProjects({
+    String language = 'en',
+    int page = 1,
+  }) async => const ReportsDiscoveryPage(
+    items: [
+      ReportProject(slug: 'project-a', name: 'Project A', reportCount: 1),
+    ],
+    page: 1,
+    pageSize: 100,
+    total: 1,
+  );
+  @override
+  Future<ReportsDiscoveryPage<ReportSearchItem>> searchProjectReports(
+    String project, {
+    String query = '',
+    String? tier,
+    String language = 'en',
+    int page = 1,
+  }) async => const ReportsDiscoveryPage(
+    items: [
+      ReportSearchItem(
+        project: 'project-a',
+        report: 'report-a',
+        title: 'Monthly report',
+        isRestricted: true,
+        canView: true,
+      ),
+    ],
+    page: 1,
+    pageSize: 12,
+    total: 1,
+  );
+  @override
+  Future<List<reports.VisualTemplate>> projectVisualTemplates(
+    String project, {
+    String language = 'en',
+  }) => listReportVisualTemplates(language: language);
+  @override
+  Future<Study> get(String id) async => Study.fromJson({
+    'study': {'id': id},
+    'sources': [
+      {
+        'id': 'report-source',
+        'source_kind': 'report',
+        'external_ref': dataset.externalRef,
+        'status': 'ready',
+        'selection_kind': 'all',
+        'selection_spec': '',
+      },
+    ],
+  });
+  @override
+  Future<void> discardReportVisualJob(String id) async {}
+
+  @override
   Future<List<ReportPickerItem>> listReports() async => const [report];
 
   @override
@@ -291,7 +349,9 @@ class _FakeStudyApi extends StudyApiService {
           'accepted_types': ['integer', 'float'],
         },
       ],
-      'options': [],
+      'options': [
+        {'option_name': 'title', 'value_type': 'text', 'default_value': ''},
+      ],
     }),
   ];
 }
@@ -362,15 +422,15 @@ void main() {
 
     await tester.tap(find.text('Add Reports visual'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(DropdownButtonFormField<ReportPickerItem>));
+    await tester.tap(find.text('Project A'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Monthly report · project-a/report-a').last);
+    await tester.tap(find.text('Monthly report').last);
     await tester.pumpAndSettle();
     await tester.tap(
       find.byType(DropdownButtonFormField<ReportDatasetPickerItem>),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Monthly counts · counts').last);
+    await tester.tap(find.text('Monthly counts').last);
     await tester.pumpAndSettle();
 
     expect(find.byType(reports.ChartFrame), findsOneWidget);
@@ -457,15 +517,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add Reports visual'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(DropdownButtonFormField<ReportPickerItem>));
+    await tester.tap(find.text('Project A'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Monthly report · project-a/report-a').last);
+    await tester.tap(find.text('Monthly report').last);
     await tester.pumpAndSettle();
     await tester.tap(
       find.byType(DropdownButtonFormField<ReportDatasetPickerItem>),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Monthly counts · counts').last);
+    await tester.tap(find.text('Monthly counts').last);
     await tester.pumpAndSettle();
 
     expect(
@@ -516,15 +576,15 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Add Reports visual'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(DropdownButtonFormField<ReportPickerItem>));
+    await tester.tap(find.text('Project A'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Monthly report · project-a/report-a').last);
+    await tester.tap(find.text('Monthly report').last);
     await tester.pumpAndSettle();
     await tester.tap(
       find.byType(DropdownButtonFormField<ReportDatasetPickerItem>),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Monthly counts · counts').last);
+    await tester.tap(find.text('Monthly counts').last);
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Save visual to question'));
@@ -544,7 +604,7 @@ void main() {
     expect(authoring.uploadCalls, 1);
     expect(authoring.questions.single.visuals, hasLength(1));
 
-    await tester.tap(find.text('Save visual to question'));
+    await tester.tap(find.text('Retry'));
     await tester.pump();
     await tester.pumpAndSettle();
 

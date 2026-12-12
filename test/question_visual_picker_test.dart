@@ -417,6 +417,31 @@ void main() {
       },
     );
   }
+  for (final language in ['pt', 'th']) {
+    testWidgets(
+      '$language picker remains usable on a narrow enlarged-text screen',
+      (tester) async {
+        tester.view.physicalSize = const Size(390, 900);
+        tester.view.devicePixelRatio = 1;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+        final locale = Locale(language);
+        await tester.pumpWidget(
+          host(Studies(), Authoring(), locale: locale, scale: 1.5),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Open'));
+        await tester.pumpAndSettle();
+        await chooseDataset(tester);
+        expect(
+          find.text(AppLocalizations(locale).text('questionVisualTitle')),
+          findsOneWidget,
+        );
+        expect(tester.takeException(), isNull);
+        await tester.pumpWidget(const SizedBox());
+      },
+    );
+  }
   testWidgets(
     'denied viewer is distinct from an empty search and has no Save',
     (tester) async {

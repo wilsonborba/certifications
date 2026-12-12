@@ -117,6 +117,48 @@ void main() {
       );
     },
   );
+  test(
+    'renderer uses chosen axes and metadata rather than unrelated source columns',
+    () {
+      final original = DatasetPage(
+        descriptor: DatasetDescriptor(
+          datasetId: 'counts',
+          title: 'Counts',
+          description: '',
+          equation: null,
+          fields: [
+            const FieldInfo(
+              name: 'unrelated',
+              label: 'Wrong axis',
+              type: 'string',
+              role: 'dimension',
+            ),
+            ...descriptor.fields,
+          ],
+          filters: [],
+        ),
+        rows: const [
+          {'unrelated': 'Other', 'category': 'Chosen', 'value': 20},
+        ],
+        offset: 0,
+        limit: 1,
+        totalRows: 1,
+      );
+      final binding = ReportVisualSelection.initial(template, descriptor);
+      final projected = ReportVisualSelection.project(
+        original,
+        template,
+        binding,
+      );
+      expect(projected.descriptor.fields.map((field) => field.name), [
+        'category',
+        'value',
+      ]);
+      expect(projected.descriptor.fields.last.unit, 'people');
+      expect(original.descriptor.fields.first.name, 'unrelated');
+      expect(projected.rows, same(original.rows));
+    },
+  );
   test('bad typed option cannot reach save', () {
     const binding = CardVisualBinding(
       template: 'bar',
