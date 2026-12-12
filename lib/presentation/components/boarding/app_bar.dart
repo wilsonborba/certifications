@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:certifications/core/settings.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
+import 'package:certifications/core/utils/app_preferences.dart';
 import 'package:certifications/core/utils/my_nagivation.dart';
 import 'package:certifications/domain/services/session_service.dart';
 import 'package:certifications/presentation/components/auth/login_redirect.dart';
@@ -24,6 +25,7 @@ class BoardingAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.onLogout,
     this.onSection,
     this.sessionAware = true,
+    this.sessionService,
   });
   final String logoAsset, logoSemanticLabel;
   final double maxActionLayoutWidth;
@@ -31,6 +33,7 @@ class BoardingAppBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback? onHome, onAbout, onPlans, onLogin, onSignUp, onLogout;
   final ValueChanged<String>? onSection;
   final bool sessionAware;
+  final SessionService? sessionService;
   @override
   Size get preferredSize => const Size.fromHeight(80);
   @override
@@ -45,12 +48,14 @@ class _PublicHeader extends StatefulWidget {
 }
 
 class _PublicHeaderState extends State<_PublicHeader> {
+  SessionService get session =>
+      widget.config.sessionService ?? SessionService.instance;
   late final Future<SessionStatus> check = widget.config.sessionAware
-      ? SessionService.instance.refresh()
+      ? session.refresh()
       : Future.value(SessionStatus.anonymous);
   bool get signedIn =>
       widget.config.sessionAware &&
-      SessionService.instance.status == SessionStatus.authenticated;
+      session.status == SessionStatus.authenticated;
   void signIn({bool signup = false}) async {
     final callback = signup ? widget.config.onSignUp : widget.config.onLogin;
     if (callback != null) {
@@ -70,7 +75,7 @@ class _PublicHeaderState extends State<_PublicHeader> {
   Widget build(BuildContext context) => FutureBuilder<SessionStatus>(
     future: check,
     builder: (context, _) => ListenableBuilder(
-      listenable: SessionService.instance,
+      listenable: session,
       builder: (context, _) => LayoutBuilder(
         builder: (context, bounds) {
           final wide =
@@ -78,100 +83,203 @@ class _PublicHeaderState extends State<_PublicHeader> {
               widget.config.maxActionLayoutWidth *
                   MediaQuery.textScalerOf(context).scale(16) /
                   16;
-          return AppBar(
-            automaticallyImplyLeading: false,
-            toolbarHeight: 80,
-            titleSpacing: 16,
-            title: InkWell(
-              onTap: widget.config.onHome ?? () => NavigationService.go('/'),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    width: 44,
-                    height: 44,
-                    child: kIsWeb
-                        ? Image.network(
-                            Uri.base
-                                .resolve('/assets/${widget.config.logoAsset}')
-                                .toString(),
-                            semanticLabel: widget.config.logoSemanticLabel,
-                            webHtmlElementStrategy:
-                                WebHtmlElementStrategy.prefer,
-                          )
-                        : Image.asset(
-                            widget.config.logoAsset,
-                            semanticLabel: widget.config.logoSemanticLabel,
-                          ),
-                  ),
-                  const SizedBox(width: 12),
-                  Flexible(
-                    child: Text(
-                      context.tr('appName'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w700,
-                        fontSize: 21,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            actions: [
-              if (wide) ...[
-                if (widget.config.onSection != null) ...[
-                  TextButton(
-                    onPressed: () => section('features'),
-                    child: Text(context.tr('landingNavFeatures')),
-                  ),
-                  TextButton(
-                    onPressed: () => section('how'),
-                    child: Text(context.tr('landingNavHow')),
-                  ),
-                ],
-                TextButton(
-                  onPressed: () => NavigationService.go('/v1/catalog'),
-                  child: Text(context.tr('workspaceBrowseQuizzes')),
-                ),
-                TextButton(
-                  onPressed: download,
-                  child: Text(context.tr('landingNavDownloads')),
+          final brand = InkWell(
+            onTap: widget.config.onHome ?? () => NavigationService.go('/'),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: kIsWeb
+                      ? Image.network(
+                          Uri.base
+                              .resolve('/assets/${widget.config.logoAsset}')
+                              .toString(),
+                          semanticLabel: widget.config.logoSemanticLabel,
+                          webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
+                        )
+                      : Image.asset(
+                          widget.config.logoAsset,
+                          semanticLabel: widget.config.logoSemanticLabel,
+                        ),
                 ),
                 const SizedBox(width: 12),
-                if (signedIn)
-                  FilledButton(
-                    onPressed: () => NavigationService.go('/v1/dashboard'),
-                    child: Text(context.tr('workspaceOverview')),
-                  )
-                else ...[
-                  TextButton(
-                    onPressed: () => signIn(),
-                    child: Text(context.tr('logIn')),
+                Flexible(
+                  child: Text(
+                    context.tr('appName'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 21,
+                    ),
                   ),
-                  FilledButton(
-                    onPressed: () => signIn(signup: true),
-                    child: Text(context.tr('signUp')),
-                  ),
-                ],
-              ],
-              if (wide) const InlineAppPreferences(),
-              if (wide && signedIn)
-                WorkspaceAccountMenu(
-                  iconOnly: true,
-                  includePreferences: false,
-                  onLogout: widget.config.onLogout,
                 ),
-              if (!wide)
+              ],
+            ),
+          );
+          if (!wide) {
+            return AppBar(
+              automaticallyImplyLeading: false,
+              toolbarHeight: 80,
+              titleSpacing: 16,
+              title: brand,
+              actions: [
                 IconButton(
                   key: const ValueKey('public-menu-button'),
                   tooltip: context.tr('menu'),
                   icon: const Icon(Icons.menu),
                   onPressed: () => Scaffold.of(context).openEndDrawer(),
                 ),
-              const SizedBox(width: 12),
+                const SizedBox(width: 12),
+              ],
+            );
+          }
+          final tabPadding = bounds.maxWidth < 1400 ? 4.0 : 8.0;
+          final tabs = Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (widget.config.onSection != null) ...[
+                TextButton(
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.symmetric(horizontal: tabPadding),
+                  ),
+                  onPressed: () => section('features'),
+                  child: Text(context.tr('landingNavFeatures')),
+                ),
+                TextButton(
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.symmetric(horizontal: tabPadding),
+                  ),
+                  onPressed: () => section('how'),
+                  child: Text(context.tr('landingNavHow')),
+                ),
+              ],
+              TextButton(
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.symmetric(horizontal: tabPadding),
+                ),
+                onPressed: () => NavigationService.go('/v1/catalog'),
+                child: Text(context.tr('workspaceBrowseQuizzes')),
+              ),
+              TextButton(
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.symmetric(horizontal: tabPadding),
+                ),
+                onPressed: download,
+                child: Text(context.tr('landingNavDownloads')),
+              ),
             ],
+          );
+          final preferences = AppPreferencesScope.maybeOf(context);
+          final right = Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Semantics(
+                label: context.tr('language'),
+                container: true,
+                explicitChildNodes: true,
+                child: const LanguageChoices(),
+              ),
+              if (preferences != null)
+                IconButton(
+                  key: const ValueKey('public-header-theme'),
+                  tooltip: context.tr('theme'),
+                  onPressed: () => preferences.setTheme(
+                    Theme.of(context).brightness == Brightness.dark
+                        ? ThemeMode.light
+                        : ThemeMode.dark,
+                  ),
+                  icon: Icon(
+                    Theme.of(context).brightness == Brightness.dark
+                        ? Icons.light_mode_outlined
+                        : Icons.dark_mode_outlined,
+                  ),
+                ),
+              const SizedBox(width: 8),
+              SizedBox(
+                height: 32,
+                child: VerticalDivider(
+                  width: 1,
+                  color: Theme.of(context).dividerColor,
+                ),
+              ),
+              const SizedBox(width: 12),
+              if (signedIn) ...[
+                WorkspaceSessionScope(
+                  session: session,
+                  child: WorkspaceAccountMenu(
+                    iconOnly: true,
+                    showDashboard: true,
+                    includePreferences: false,
+                    onLogout: widget.config.onLogout,
+                  ),
+                ),
+              ] else ...[
+                FilledButton(
+                  key: const ValueKey('public-header-signup'),
+                  onPressed: () => signIn(signup: true),
+                  child: Text(context.tr('publicHeaderSignUp')),
+                ),
+                const SizedBox(width: 4),
+                TextButton(
+                  key: const ValueKey('public-header-login'),
+                  onPressed: () => signIn(),
+                  child: Text(context.tr('logIn')),
+                ),
+              ],
+            ],
+          );
+          return AppBar(
+            automaticallyImplyLeading: false,
+            automaticallyImplyActions: false,
+            toolbarHeight: 80,
+            titleSpacing: 0,
+            title: SizedBox(
+              width: double.infinity,
+              height: 80,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: FocusTraversalGroup(
+                  policy: OrderedTraversalPolicy(),
+                  child: Stack(
+                    children: [
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: FocusTraversalOrder(
+                          order: const NumericFocusOrder(0),
+                          child: SizedBox(
+                            key: const ValueKey('public-header-brand'),
+                            child: brand,
+                          ),
+                        ),
+                      ),
+                      Align(
+                        alignment: Alignment.center,
+                        child: FocusTraversalOrder(
+                          order: const NumericFocusOrder(1),
+                          child: SizedBox(
+                            key: const ValueKey('public-header-tabs'),
+                            child: tabs,
+                          ),
+                        ),
+                      ),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: FocusTraversalOrder(
+                          order: const NumericFocusOrder(2),
+                          child: SizedBox(
+                            key: const ValueKey('public-header-right'),
+                            child: right,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           );
         },
       ),
@@ -193,18 +301,20 @@ class MobileSideMenu extends StatelessWidget {
     this.onLogout,
     this.onSection,
     this.sessionAware = true,
+    this.sessionService,
   });
   final String? currentTab;
   final VoidCallback? onHome, onAbout, onPlans, onLogin, onSignUp, onLogout;
   final ValueChanged<String>? onSection;
   final bool sessionAware;
+  final SessionService? sessionService;
+  SessionService get session => sessionService ?? SessionService.instance;
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: SessionService.instance,
+    listenable: session,
     builder: (context, _) {
       final signedIn =
-          sessionAware &&
-          SessionService.instance.status == SessionStatus.authenticated;
+          sessionAware && session.status == SessionStatus.authenticated;
       final scaffold = Scaffold.maybeOf(context);
       final wide =
           MediaQuery.sizeOf(context).width >=
@@ -306,21 +416,15 @@ class MobileSideMenu extends StatelessWidget {
                       ),
                     ),
                     if (signedIn) ...[
-                      ListTile(
-                        title: Text(context.tr('workspaceOverview')),
-                        onTap: () =>
-                            run(() => NavigationService.go('/v1/dashboard')),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Text(
-                          SessionService.instance.email ??
-                              context.tr('unavailable'),
+                      WorkspaceSessionScope(
+                        session: session,
+                        child: WorkspaceAccountMenu(
+                          showDashboard: true,
+                          includePreferences: false,
+                          onDashboard: () =>
+                              run(() => NavigationService.go('/v1/dashboard')),
+                          onLogout: () => run(onLogout ?? defaultLogout),
                         ),
-                      ),
-                      ListTile(
-                        title: Text(context.tr('logout')),
-                        onTap: () => run(onLogout ?? defaultLogout),
                       ),
                     ] else ...[
                       ListTile(
