@@ -242,9 +242,9 @@ void main() {
     await tester.tap(find.byTooltip('Menu'));
     await tester.pumpAndSettle();
     expect(find.text('Attempt history'), findsOneWidget);
-    await tester.ensureVisible(find.text('Overview'));
+    await tester.ensureVisible(find.text('Dashboard'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Overview'));
+    await tester.tap(find.text('Dashboard'));
     await tester.pumpAndSettle();
     expect(find.text('dashboard reached'), findsOneWidget);
 
