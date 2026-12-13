@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.0] - 2026-12-13
+
+### Quiz composition and public question reuse
+
+- Separate Compose quiz and Reuse public questions into two full-width screens. Add route `/v1/studies/:study_id/public-questions` with debounced search, language and origin filters, responsive multi-column cards, real pagination, and a persistent selection action bar.
+- Show an answer-disclosure warning before Edit, Add manual question, and Import CSV on undisclosed drafts, with a persistent checkbox to stop showing the warning while still sending explicit practice-only confirmation on reveal.
+- Hide the Edit button on immutable reused public questions and display a neutral read-only badge instead.
+
+### Model-generated visuals
+
+- Remove the manual Asodya Reports project and dataset picker from Compose quiz.
+- Upgrade `reports_view` to `^0.3.0` and render structured `visual_spec` charts, tables, and directed diagrams natively across Compose quiz, Quiz attempt, and Attempt results with full-size enlargement and safe table fallback.
+
+### Attempt and results review layout
+
+- Widen desktop workspace, composition, attempt, and results layouts with balanced semantic colors across light and dark themes.
+- Localize the default attempt monitoring notice in English, Portuguese, and Thai, and show visuals alongside choices in a two-column layout on wide desktops.
+- Separate the Attempt results score summary and certificate card, space the breakdown metric cards into a horizontal grid with gutters, color-code answer feedback, and frame explanations in spaced callout panels.
+
 ## [2.2.2] - 2026-12-13
 
 ### Reports authoring preview
