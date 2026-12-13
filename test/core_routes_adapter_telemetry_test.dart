@@ -79,6 +79,13 @@ void main() {
           'study_questions',
         ),
         (
+          '/v1/studies/s42/public-questions',
+          CertificationsScreen.studyPublicQuestions,
+          's42',
+          true,
+          'study_public_questions',
+        ),
+        (
           '/v1/attempts/a7',
           CertificationsScreen.attempt,
           'a7',
@@ -213,6 +220,7 @@ void main() {
         '/v1/studies/s1',
         '/v1/generations/g1',
         '/v1/studies/s1/questions',
+        '/v1/studies/s1/public-questions',
         '/v1/attempts/a7',
         '/v1/attempts/a7/results',
         '/v1/history',
