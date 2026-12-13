@@ -1,3 +1,11 @@
+# Secrets, local caches, and IDE metadata
+.env
+.env.*
+!.env.example
+.idea/
+*.iml
+/.cache/
+
 # Local documentation directory (AI Agent Working Rules #9)
 docs/
 
