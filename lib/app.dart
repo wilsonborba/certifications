@@ -21,6 +21,7 @@ import 'package:certifications/presentation/widgets/certificates/certificate_ver
 import 'package:certifications/presentation/widgets/landing/landing_scaffold.dart';
 import 'package:certifications/presentation/widgets/plans/on_plans.dart';
 import 'package:certifications/presentation/widgets/quiz/on_shared_quiz.dart';
+import 'package:certifications/presentation/widgets/quiz_wizard/public_question_picker_screen.dart';
 import 'package:certifications/presentation/widgets/quiz_wizard/study_questions_entry.dart';
 import 'package:certifications/presentation/widgets/generation_progress_screen.dart';
 import 'package:certifications/presentation/widgets/quiz/attempt_screen.dart';
@@ -376,6 +377,11 @@ class _AppState extends State<App> {
         title = 'quizComposeTitle';
         content = StudyQuestionsEntry(studyId: route.id!);
         break;
+      case CertificationsScreen.studyPublicQuestions:
+        back = '/v1/studies/${Uri.encodeComponent(route.id!)}/questions';
+        title = 'reusePublicQuestions';
+        content = PublicQuestionPickerScreen(studyId: route.id!);
+        break;
       case CertificationsScreen.generation:
         back = '/v1/studies';
         title = 'workspaceGenerating';
@@ -500,6 +506,7 @@ class _VisibleTitleObserver extends NavigatorObserver {
         CertificationsScreen.studyNew => 'quizCreate',
         CertificationsScreen.studyDetail => 'workspaceStudyWorkspace',
         CertificationsScreen.studyQuestions => 'quizComposeTitle',
+        CertificationsScreen.studyPublicQuestions => 'reusePublicQuestions',
         CertificationsScreen.catalog => 'workspaceCatalog',
         CertificationsScreen.quizDetail => 'workspaceOpenQuiz',
         CertificationsScreen.ownedQuizStatistics ||
