@@ -51,6 +51,11 @@ const certificationsScreens = <TrailScreen>[
     label: 'Question review',
   ),
   TrailScreen(
+    name: 'study_public_questions',
+    route: '/v1/studies/:study_id/public-questions',
+    label: 'Reuse public questions',
+  ),
+  TrailScreen(
     name: 'attempt',
     route: '/v1/attempts/:attempt_id',
     label: 'Quiz attempt',

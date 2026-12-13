@@ -11,6 +11,7 @@ enum CertificationsScreen {
   studyDetail,
   generation,
   studyQuestions,
+  studyPublicQuestions,
   attempt,
   attemptResults,
   history,
@@ -44,6 +45,7 @@ class CertificationsRoute {
     CertificationsScreen.studyDetail ||
     CertificationsScreen.generation ||
     CertificationsScreen.studyQuestions ||
+    CertificationsScreen.studyPublicQuestions ||
     CertificationsScreen.attempt ||
     CertificationsScreen.attemptResults ||
     CertificationsScreen.history ||
@@ -222,6 +224,14 @@ class CertificationsRoute {
           return CertificationsRoute(
             screen: CertificationsScreen.studyQuestions,
             routeTemplate: '/v1/studies/:study_id/questions',
+            id: segs[2],
+            queryParameters: qp,
+          );
+        }
+        if (segs[1] == 'studies' && segs[3] == 'public-questions') {
+          return CertificationsRoute(
+            screen: CertificationsScreen.studyPublicQuestions,
+            routeTemplate: '/v1/studies/:study_id/public-questions',
             id: segs[2],
             queryParameters: qp,
           );
