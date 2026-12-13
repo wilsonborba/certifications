@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.2] - 2026-12-13
+
+### Visual contrast and layout polish
+
+- Allow two-line wrapping on desktop sidebar navigation labels so Portuguese items such as `Histórico de tentativas` and `Explorar questionários` render without clipping.
+- Soften the active collapsed sidebar icon container (`primary` 12% tint with 28% border) so the active icon keeps high contrast in light and dark modes.
+- Set explicit `onSecondaryContainer` foreground contrast and bold weight on the selected language pill inside `SidebarAccountPanel`.
+- Harmonize the expanded `Questões` mini-stat tile tint (`primary` 8% fill and 24% border) to match the calm visual weight of the neighboring study stat tiles.
+
 ## [2.3.1] - 2026-12-13
 
 ### Studies management UX
