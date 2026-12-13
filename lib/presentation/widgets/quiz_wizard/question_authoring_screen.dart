@@ -1,16 +1,17 @@
-import 'package:certifications/presentation/widgets/quiz_wizard/question_visual_dialog.dart';
 import 'dart:async';
 
 import 'package:certifications/core/utils/app_localizations.dart';
+import 'package:certifications/core/utils/app_preferences.dart';
 import 'package:certifications/core/utils/my_theme.dart';
 import 'package:certifications/domain/models/authoring.dart';
 import 'package:certifications/domain/models/study.dart';
-import 'package:certifications/domain/models/public_question_catalog.dart';
 import 'package:certifications/domain/services/public_question_api_service.dart';
 import 'package:certifications/domain/services/question_authoring_service.dart';
 import 'package:certifications/domain/services/study_api_service.dart';
-import 'package:flutter/material.dart';
+import 'package:certifications/presentation/components/quiz/question_visual_spec_view.dart';
 import 'package:certifications/presentation/components/workspace/authenticated_shell.dart';
+import 'package:certifications/presentation/widgets/quiz_wizard/public_question_picker_screen.dart';
+import 'package:flutter/material.dart';
 
 class QuestionAuthoringScreen extends StatefulWidget {
   const QuestionAuthoringScreen({
@@ -21,6 +22,7 @@ class QuestionAuthoringScreen extends StatefulWidget {
     this.authoringService,
     this.publicQuestionService,
     this.studyApiService,
+    this.preferences,
   });
 
   final String studyId;
@@ -29,6 +31,7 @@ class QuestionAuthoringScreen extends StatefulWidget {
   final QuestionAuthoringService? authoringService;
   final PublicQuestionApiService? publicQuestionService;
   final StudyApiService? studyApiService;
+  final AppPreferences? preferences;
 
   @override
   State<QuestionAuthoringScreen> createState() =>
@@ -37,28 +40,36 @@ class QuestionAuthoringScreen extends StatefulWidget {
 
 class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
   late final _authoring = widget.authoringService ?? QuestionAuthoringService();
-  late final _publicQuestions =
-      widget.publicQuestionService ?? PublicQuestionApiService();
   late final _studyApi = widget.studyApiService ?? StudyApiService();
   late Future<List<AuthoringQuestionPreview>> _questions = _authoring
       .listPreview(widget.studyId);
-  final _searchController = TextEditingController();
-  PublicQuestionCatalogPage? _catalogPage;
-  final Set<String> _selectedVersionIds = {};
-  bool _loadingCatalog = false;
-  bool _reusing = false;
+  AppPreferences? _fallbackPreferences;
+
   bool _publishing = false;
   bool _editing = false;
   bool _changingLifecycle = false;
   bool _loadingStudy = true;
   Study? _currentStudy;
+  String? _selectedQuestionId;
+
   bool get _canEdit =>
       _currentStudy?.canEditQuiz == true && !_changingLifecycle;
+
+  AppPreferences get _preferences =>
+      widget.preferences ??
+      AppPreferencesScope.maybeOf(context) ??
+      (_fallbackPreferences ??= AppPreferences());
 
   @override
   void initState() {
     super.initState();
     unawaited(_refreshStudy());
+  }
+
+  @override
+  void dispose() {
+    _fallbackPreferences?.dispose();
+    super.dispose();
   }
 
   Future<void> _refreshStudy() async {
@@ -102,6 +113,36 @@ class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
         ),
       ) ==
       true;
+
+  /// Confirms an answer-revealing draft action (Edit, Add manual question,
+  /// Import CSV) unless the study is already disclosed or the user previously
+  /// opted out via the persistent checkbox.
+  Future<bool> _confirmAnswerDisclosure({
+    required String titleKey,
+    required String bodyKey,
+    required String confirmKey,
+  }) async {
+    if (_currentStudy?.answerKnowledgeKnown == true) return true;
+    final prefs = _preferences;
+    if (prefs.suppressAnswerDisclosureWarning) return true;
+    final decision = await showDialog<_DisclosureDecision>(
+      context: context,
+      builder: (_) => _AnswerDisclosureDialog(
+        titleKey: titleKey,
+        bodyKey: bodyKey,
+        confirmKey: confirmKey,
+      ),
+    );
+    if (decision == null || !decision.confirmed) return false;
+    if (decision.dontShowAgain) {
+      unawaited(
+        prefs
+            .setSuppressAnswerDisclosureWarning(true)
+            .catchError((Object _) {}),
+      );
+    }
+    return true;
+  }
 
   Future<void> _adoptDraft() async {
     final study = _currentStudy;
@@ -169,21 +210,6 @@ class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
     }
   }
 
-  Timer? _catalogDebounce;
-  int _catalogRevision = 0;
-  bool _catalogStarted = false;
-  String? _catalogError;
-  final Map<String, PublicQuestionCatalogItem> _selectedPreviews = {};
-  String? _selectedQuestionId;
-
-  @override
-  void dispose() {
-    _catalogDebounce?.cancel();
-    _catalogRevision++;
-    _searchController.dispose();
-    super.dispose();
-  }
-
   void _reloadQuestions() {
     unawaited(_refreshStudy());
     setState(() {
@@ -191,18 +217,47 @@ class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
     });
   }
 
+  Future<void> _openPublicQuestionPicker() async {
+    if (!_canEdit) return;
+    final dynamic result;
+    if (widget.publicQuestionService != null) {
+      result = await Navigator.of(context).push<bool>(
+        MaterialPageRoute<bool>(
+          settings: RouteSettings(
+            name:
+                '/v1/studies/${Uri.encodeComponent(widget.studyId)}/public-questions',
+          ),
+          builder: (_) => PublicQuestionPickerScreen(
+            studyId: widget.studyId,
+            studyTitle: widget.studyTitle,
+            publicQuestionService: widget.publicQuestionService,
+          ),
+        ),
+      );
+    } else {
+      result = await Navigator.of(context).pushNamed(
+        '/v1/studies/${Uri.encodeComponent(widget.studyId)}/public-questions',
+      );
+    }
+    if (!mounted) return;
+    if (result == true) {
+      _reloadQuestions();
+    }
+  }
+
   Future<void> _editQuestion([AuthoringQuestionPreview? preview]) async {
     if (!_canEdit || _editing || ModalRoute.of(context)?.isCurrent != true) {
       return;
     }
-    if (_currentStudy?.answerKnowledgeKnown != true &&
-        !await _confirm(
-          preview == null ? 'quizManualTitle' : 'quizRevealTitle',
-          preview == null ? 'quizManualNotice' : 'quizRevealNotice',
-          preview == null ? 'addManualQuestion' : 'quizRevealConfirm',
-        )) {
+    if (preview?.sourceScope == 'reused_public_question_version') {
       return;
     }
+    final allowed = await _confirmAnswerDisclosure(
+      titleKey: preview == null ? 'quizManualTitle' : 'quizRevealTitle',
+      bodyKey: preview == null ? 'quizManualNotice' : 'quizRevealNotice',
+      confirmKey: preview == null ? 'addManualQuestion' : 'quizRevealConfirm',
+    );
+    if (!allowed) return;
     if (!mounted || !_canEdit || ModalRoute.of(context)?.isCurrent != true) {
       return;
     }
@@ -283,125 +338,20 @@ class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
     }
   }
 
-  Future<void> _addVisual(AuthoringQuestionPreview question) async {
-    if (!_canEdit) return;
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (_) => QuestionVisualDialog(
-        studyId: widget.studyId,
-        question: question,
-        authoring: _authoring,
-        studies: _studyApi,
-      ),
-    );
-    if (saved == true && mounted) _reloadQuestions();
-  }
-
   Future<void> _importCsv() async {
     if (!_canEdit) return;
-    if (_currentStudy?.answerKnowledgeKnown != true &&
-        !await _confirm('quizManualTitle', 'quizManualNotice', 'importCsv')) {
-      return;
-    }
-    if (!mounted || !_canEdit) return;
+    final allowed = await _confirmAnswerDisclosure(
+      titleKey: 'quizManualTitle',
+      bodyKey: 'quizManualNotice',
+      confirmKey: 'importCsv',
+    );
+    if (!allowed || !mounted || !_canEdit) return;
     final imported = await showDialog<bool>(
       context: context,
       builder: (_) =>
           _CsvImportDialog(studyId: widget.studyId, service: _authoring),
     );
     if (imported == true && mounted) _reloadQuestions();
-  }
-
-  void _scheduleCatalogSearch(String value) {
-    _catalogDebounce?.cancel();
-    final revision = ++_catalogRevision;
-    setState(() {
-      _catalogStarted = true;
-      _catalogPage = null;
-      _catalogError = null;
-      _loadingCatalog = true;
-    });
-    _catalogDebounce = Timer(const Duration(milliseconds: 300), () {
-      unawaited(_loadCatalog(value.trim(), 0, revision));
-    });
-  }
-
-  Future<void> _searchCatalog({int offset = 0}) {
-    _catalogDebounce?.cancel();
-    final revision = ++_catalogRevision;
-    final query = _searchController.text.trim();
-    setState(() {
-      _catalogStarted = true;
-      _catalogPage = null;
-      _catalogError = null;
-      _loadingCatalog = true;
-    });
-    return _loadCatalog(query, offset, revision);
-  }
-
-  Future<void> _loadCatalog(String query, int offset, int revision) async {
-    try {
-      final page = await _publicQuestions.search(
-        query: query.isEmpty ? null : query,
-        limit: 20,
-        offset: offset,
-      );
-      if (mounted && revision == _catalogRevision) {
-        setState(() => _catalogPage = page);
-      }
-    } on FormatException {
-      if (mounted && revision == _catalogRevision) {
-        setState(() => _catalogError = 'questionResponseInvalid');
-      }
-    } catch (_) {
-      if (mounted && revision == _catalogRevision) {
-        setState(() => _catalogError = 'questionLoadError');
-      }
-    } finally {
-      if (mounted && revision == _catalogRevision) {
-        setState(() => _loadingCatalog = false);
-      }
-    }
-  }
-
-  void _selectPublicQuestion(PublicQuestionCatalogItem item, bool selected) {
-    if (_reusing || !_canEdit) return;
-    setState(() {
-      if (selected && _selectedVersionIds.length < 50) {
-        _selectedVersionIds.add(item.questionVersionId);
-        _selectedPreviews[item.questionVersionId] = item;
-      } else if (!selected) {
-        _selectedVersionIds.remove(item.questionVersionId);
-        _selectedPreviews.remove(item.questionVersionId);
-      }
-    });
-  }
-
-  Future<void> _reuseSelected() async {
-    if (_selectedVersionIds.isEmpty || _selectedVersionIds.length > 50) return;
-    setState(() => _reusing = true);
-    try {
-      final result = await _publicQuestions.reuseSelected(
-        studyId: widget.studyId,
-        questionVersionIds: _selectedVersionIds.toList(growable: false),
-      );
-      if (!mounted) return;
-      _selectedVersionIds.clear();
-      _selectedPreviews.clear();
-      _showMessage(
-        context.trParams('questionReuseResult', {
-          'added': '${result.addedCount}',
-          'present': '${result.alreadyPresentCount}',
-        }),
-      );
-      _reloadQuestions();
-    } on FormatException {
-      if (mounted) _showMessage(context.tr('questionResponseInvalid'));
-    } catch (_) {
-      if (mounted) _showMessage(context.tr('errorGeneric'));
-    } finally {
-      if (mounted) setState(() => _reusing = false);
-    }
   }
 
   Future<void> _publish() async {
@@ -490,14 +440,17 @@ class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final horizontalPadding = screenWidth < 600 ? 16.0 : 28.0;
+
     return Scaffold(
       appBar: WorkspaceShellScope.contains(context)
           ? null
           : AppBar(title: Text(context.tr('quizComposeTitle'))),
-      body: Center(
+      body: Align(
+        alignment: Alignment.topCenter,
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 960),
+          constraints: const BoxConstraints(maxWidth: 1360),
           child: FutureBuilder<List<AuthoringQuestionPreview>>(
             future: _questions,
             builder: (context, snapshot) {
@@ -507,253 +460,50 @@ class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
                 (q) => q.id == _selectedQuestionId,
               );
               final index = selectedIndex < 0 ? 0 : selectedIndex;
-              return ListView(
-                padding: const EdgeInsets.all(20),
-                children: [
-                  Text(
-                    widget.studyTitle,
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    context.tr(
-                      _currentStudy?.isQuizActive == true
-                          ? 'quizActiveNotice'
-                          : 'quizComposeDescription',
+              final waiting =
+                  snapshot.connectionState == ConnectionState.waiting;
+
+              return LayoutBuilder(
+                builder: (context, bounds) {
+                  final wide = bounds.maxWidth >= 1024;
+                  final mainColumn = _buildMainColumn(
+                    context,
+                    snapshot: snapshot,
+                    questions: questions,
+                    index: index,
+                  );
+                  final railColumn = _buildActionRail(
+                    context,
+                    hasQuestions: questions.isNotEmpty,
+                    waiting: waiting,
+                  );
+
+                  return SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(
+                      horizontalPadding,
+                      screenWidth < 600 ? 16 : 24,
+                      horizontalPadding,
+                      32,
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  if (_loadingStudy) const LinearProgressIndicator(),
-                  if (!_loadingStudy &&
-                      (_currentStudy == null ||
-                          (!_currentStudy!.isQuizDraft &&
-                              !_currentStudy!.isQuizActive &&
-                              !_currentStudy!.canAdoptDraft)))
-                    _StatusCard(
-                      message: context.tr('quizStateUnavailable'),
-                      action: TextButton(
-                        onPressed: _refreshStudy,
-                        child: Text(context.tr('retry')),
-                      ),
-                    ),
-                  if (_currentStudy != null &&
-                      (_currentStudy!.isQuizDraft ||
-                          _currentStudy!.isQuizActive ||
-                          _currentStudy!.canAdoptDraft))
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Chip(
-                        avatar: Icon(
-                          _currentStudy!.isQuizActive
-                              ? Icons.check_circle_outline
-                              : Icons.edit_note,
-                          color: _currentStudy!.isQuizActive
-                              ? NovaColors.positiveText
-                              : NovaColors.infoText,
-                        ),
-                        backgroundColor: _currentStudy!.isQuizActive
-                            ? NovaColors.positiveSurface
-                            : NovaColors.infoSurface,
-                        label: Text(
-                          context.tr(
-                            _currentStudy!.isQuizActive
-                                ? 'quizActive'
-                                : 'quizDraft',
+                    child: wide
+                        ? Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(flex: 7, child: mainColumn),
+                              const SizedBox(width: 24),
+                              SizedBox(width: 340, child: railColumn),
+                            ],
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              mainColumn,
+                              const SizedBox(height: 20),
+                              railColumn,
+                            ],
                           ),
-                          style: TextStyle(
-                            color: _currentStudy!.isQuizActive
-                                ? NovaColors.positiveText
-                                : NovaColors.infoText,
-                          ),
-                        ),
-                      ),
-                    ),
-                  if (_currentStudy?.answerKnowledgeKnown == true)
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: Chip(
-                        avatar: const Icon(
-                          Icons.visibility_outlined,
-                          color: NovaColors.warningText,
-                        ),
-                        backgroundColor: NovaColors.warningSurface,
-                        label: Text(
-                          context.tr('quizPracticeOnly'),
-                          style: const TextStyle(color: NovaColors.warningText),
-                        ),
-                      ),
-                    ),
-                  const SizedBox(height: 20),
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 8,
-                    children: [
-                      if (_currentStudy?.isQuizActive == true)
-                        FilledButton.icon(
-                          onPressed: _takeOwnedQuiz,
-                          icon: const Icon(Icons.play_arrow),
-                          label: Text(context.tr('authoringTakeQuiz')),
-                        ),
-                      if (_canEdit)
-                        OutlinedButton.icon(
-                          onPressed: () => Navigator.pushNamed(
-                            context,
-                            '/v1/studies/${Uri.encodeComponent(widget.studyId)}?intent=authoring',
-                          ),
-                          icon: const Icon(Icons.auto_awesome),
-                          label: Text(context.tr('authoringGenerate')),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  if (_canEdit)
-                    ExpansionTile(
-                      key: const Key('authoring-tools'),
-                      title: Text(context.tr('authoringTools')),
-                      children: [
-                        _buildVisualNotice(),
-                        Wrap(
-                          spacing: 12,
-                          runSpacing: 8,
-                          children: [
-                            FilledButton.icon(
-                              onPressed: () => _editQuestion(),
-                              icon: const Icon(Icons.add),
-                              label: Text(context.tr('addManualQuestion')),
-                            ),
-                            OutlinedButton.icon(
-                              onPressed: _importCsv,
-                              icon: const Icon(Icons.upload_file_outlined),
-                              label: Text(context.tr('importCsv')),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  if (_canEdit)
-                    ExpansionTile(
-                      key: const Key('authoring-discovery'),
-                      title: Text(context.tr('reusePublicQuestions')),
-                      onExpansionChanged: (open) {
-                        if (open && !_catalogStarted) _searchCatalog();
-                      },
-                      children: [_buildPublicCatalog(colors)],
-                    ),
-                  const SizedBox(height: 24),
-                  if (questions.isEmpty)
-                    Text(
-                      context.tr('questionListTitle'),
-                      style: Theme.of(context).textTheme.titleLarge,
-                    ),
-                  if (snapshot.connectionState == ConnectionState.waiting)
-                    const Padding(
-                      padding: EdgeInsets.all(24),
-                      child: Center(child: CircularProgressIndicator()),
-                    )
-                  else if (snapshot.hasError)
-                    _StatusCard(
-                      message: context.tr('questionLoadError'),
-                      action: TextButton(
-                        onPressed: _reloadQuestions,
-                        child: Text(context.tr('retry')),
-                      ),
-                    )
-                  else if ((snapshot.data ?? const []).isEmpty)
-                    _StatusCard(message: context.tr('questionListEmpty'))
-                  else ...[
-                    DropdownButtonFormField<String>(
-                      key: ValueKey('authoring-question-$index'),
-                      initialValue: questions[index].id,
-                      isExpanded: true,
-                      decoration: InputDecoration(
-                        labelText: context.tr('questionListTitle'),
-                      ),
-                      items: [
-                        for (var i = 0; i < questions.length; i++)
-                          DropdownMenuItem(
-                            value: questions[i].id,
-                            child: Text(
-                              '${i + 1}. ${questions[i].prompt}',
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                      ],
-                      onChanged: (id) =>
-                          setState(() => _selectedQuestionId = id),
-                    ),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        IconButton(
-                          key: const Key('authoring-previous-question'),
-                          tooltip: context.tr('previous'),
-                          onPressed: index > 0
-                              ? () => setState(
-                                  () => _selectedQuestionId =
-                                      questions[index - 1].id,
-                                )
-                              : null,
-                          icon: const Icon(Icons.chevron_left),
-                        ),
-                        Text('${index + 1} / ${questions.length}'),
-                        IconButton(
-                          key: const Key('authoring-next-question'),
-                          tooltip: context.tr('next'),
-                          onPressed: index + 1 < questions.length
-                              ? () => setState(
-                                  () => _selectedQuestionId =
-                                      questions[index + 1].id,
-                                )
-                              : null,
-                          icon: const Icon(Icons.chevron_right),
-                        ),
-                      ],
-                    ),
-                    _QuestionCard(
-                      question: questions[index],
-                      onEdit: !_canEdit || _editing
-                          ? null
-                          : () => _editQuestion(questions[index]),
-                      onAddVisual: _canEdit
-                          ? () => _addVisual(questions[index])
-                          : null,
-                    ),
-                  ],
-                  const SizedBox(height: 20),
-                  if (_currentStudy?.canAdoptDraft == true)
-                    FilledButton.icon(
-                      onPressed: _changingLifecycle ? null : _adoptDraft,
-                      icon: const Icon(Icons.edit_note),
-                      label: Text(context.tr('quizContinueDraft')),
-                    ),
-                  if (_canEdit) Text(context.tr('quizDraftSaved')),
-                  const SizedBox(height: 12),
-                  if (_currentStudy?.canFinalizeQuiz == true)
-                    FilledButton.icon(
-                      onPressed: _changingLifecycle ? null : _finishQuiz,
-                      icon: const Icon(Icons.check_circle_outline),
-                      label: Text(context.tr('quizFinish')),
-                    ),
-                  const SizedBox(height: 12),
-                  if (_currentStudy?.canPublishQuiz == true)
-                    OutlinedButton.icon(
-                      onPressed:
-                          _publishing ||
-                              snapshot.connectionState ==
-                                  ConnectionState.waiting ||
-                              (snapshot.data ?? const []).isEmpty
-                          ? null
-                          : _publish,
-                      icon: _publishing
-                          ? const SizedBox.square(
-                              dimension: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.public),
-                      label: Text(context.tr('publishQuestionSet')),
-                    ),
-                ],
+                  );
+                },
               );
             },
           ),
@@ -762,266 +512,793 @@ class _QuestionAuthoringScreenState extends State<QuestionAuthoringScreen> {
     );
   }
 
-  Widget _buildPublicCatalog(ColorScheme colors) {
-    final page = _catalogPage;
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(context.tr('reusePublicQuestionsBody')),
-          const SizedBox(height: 12),
-          TextField(
-            key: const Key('public-question-search'),
-            controller: _searchController,
-            onChanged: _scheduleCatalogSearch,
-            onSubmitted: (_) => _searchCatalog(),
-            textInputAction: TextInputAction.search,
-            decoration: InputDecoration(
-              labelText: context.tr('searchPublicQuestions'),
-              border: const OutlineInputBorder(),
-              suffixIcon: Row(
-                mainAxisSize: MainAxisSize.min,
+  Widget _buildMainColumn(
+    BuildContext context, {
+    required AsyncSnapshot<List<AuthoringQuestionPreview>> snapshot,
+    required List<AuthoringQuestionPreview> questions,
+    required int index,
+  }) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final semantic = SemanticPalette.of(context);
+    final study = _currentStudy;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          widget.studyTitle,
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          context.tr(
+            study?.isQuizActive == true
+                ? 'quizActiveNotice'
+                : 'quizComposeDescription',
+          ),
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 14),
+        if (_loadingStudy) const LinearProgressIndicator(),
+        if (!_loadingStudy &&
+            (study == null ||
+                (!study.isQuizDraft &&
+                    !study.isQuizActive &&
+                    !study.canAdoptDraft)))
+          _StatusCard(
+            message: context.tr('quizStateUnavailable'),
+            action: TextButton(
+              onPressed: _refreshStudy,
+              child: Text(context.tr('retry')),
+            ),
+          ),
+        if (study != null &&
+            (study.isQuizDraft || study.isQuizActive || study.canAdoptDraft))
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _StatusPill(
+                icon: study.isQuizActive
+                    ? Icons.check_circle_outline
+                    : Icons.edit_note,
+                label: context.tr(
+                  study.isQuizActive ? 'quizActive' : 'quizDraft',
+                ),
+                foreground: study.isQuizActive
+                    ? semantic.positive
+                    : semantic.info,
+                background: study.isQuizActive
+                    ? semantic.positiveBg
+                    : semantic.infoBg,
+                border: study.isQuizActive
+                    ? semantic.positiveBorder
+                    : semantic.infoBorder,
+              ),
+              if (study.answerKnowledgeKnown)
+                _StatusPill(
+                  icon: Icons.visibility_outlined,
+                  label: context.tr('quizPracticeOnly'),
+                  foreground: semantic.warning,
+                  background: semantic.warningBg,
+                  border: semantic.warningBorder,
+                )
+              else
+                _StatusPill(
+                  icon: Icons.visibility_off_outlined,
+                  label: context.tr('quizAnswersHiddenBadge'),
+                  foreground: semantic.positive,
+                  background: semantic.positiveBg,
+                  border: semantic.positiveBorder,
+                ),
+            ],
+          ),
+        const SizedBox(height: 20),
+        if (snapshot.connectionState == ConnectionState.waiting)
+          const Padding(
+            padding: EdgeInsets.all(32),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (snapshot.hasError)
+          _StatusCard(
+            message: context.tr('questionLoadError'),
+            action: TextButton(
+              onPressed: _reloadQuestions,
+              child: Text(context.tr('retry')),
+            ),
+          )
+        else if (questions.isEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (_searchController.text.isNotEmpty)
-                    IconButton(
-                      key: const Key('clear-public-question-search'),
-                      tooltip: context.tr('clearFilters'),
-                      icon: const Icon(Icons.clear),
-                      onPressed: () {
-                        _searchController.clear();
-                        _searchCatalog();
-                      },
+                  Text(
+                    context.tr('questionListTitle'),
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
                     ),
-                  IconButton(
-                    tooltip: context.tr('search'),
-                    onPressed: () => _searchCatalog(),
-                    icon: const Icon(Icons.search),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    context.tr('questionListEmpty'),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          )
+        else ...[
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DropdownButtonFormField<String>(
+                    key: ValueKey('authoring-question-$index'),
+                    initialValue: questions[index].id,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      labelText: context.tr('questionListTitle'),
+                    ),
+                    items: [
+                      for (var i = 0; i < questions.length; i++)
+                        DropdownMenuItem(
+                          value: questions[i].id,
+                          child: Text(
+                            '${i + 1}. ${questions[i].prompt}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: (id) => setState(() => _selectedQuestionId = id),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      IconButton(
+                        key: const Key('authoring-previous-question'),
+                        tooltip: context.tr('previous'),
+                        onPressed: index > 0
+                            ? () => setState(
+                                () => _selectedQuestionId =
+                                    questions[index - 1].id,
+                              )
+                            : null,
+                        icon: const Icon(Icons.chevron_left),
+                      ),
+                      Text(
+                        '${index + 1} / ${questions.length}',
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      IconButton(
+                        key: const Key('authoring-next-question'),
+                        tooltip: context.tr('next'),
+                        onPressed: index + 1 < questions.length
+                            ? () => setState(
+                                () => _selectedQuestionId =
+                                    questions[index + 1].id,
+                              )
+                            : null,
+                        icon: const Icon(Icons.chevron_right),
+                      ),
+                    ],
                   ),
                 ],
               ),
             ),
           ),
           const SizedBox(height: 16),
-          const Divider(),
-          if (_loadingCatalog)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 12),
-              child: LinearProgressIndicator(),
-            ),
-          if (_catalogError != null)
-            _StatusCard(
-              message: context.tr(_catalogError!),
-              action: TextButton(
-                onPressed: () => _searchCatalog(),
-                child: Text(context.tr('retry')),
-              ),
-            ),
-          if (page != null && !_loadingCatalog) ...[
-            if (page.items.isEmpty)
-              _StatusCard(message: context.tr('publicQuestionNoResults')),
-            ...page.items.map(_buildCatalogItem),
-            Wrap(
-              spacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                TextButton(
-                  onPressed: page.offset == 0
-                      ? null
-                      : () => _searchCatalog(
-                          offset: (page.offset - page.limit).clamp(0, 1 << 30),
-                        ),
-                  child: Text(context.tr('previousPage')),
-                ),
-                if (page.items.isNotEmpty)
-                  Text('${page.offset + 1}–${page.offset + page.items.length}'),
-                TextButton(
-                  onPressed: !page.hasMore
-                      ? null
-                      : () => _searchCatalog(offset: page.offset + page.limit),
-                  child: Text(context.tr('nextPage')),
-                ),
-              ],
-            ),
-          ],
-          if (_selectedPreviews.isNotEmpty) ...[
-            const Divider(),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final item in _selectedPreviews.values)
-                  InputChip(
-                    label: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 240),
-                      child: Text(
-                        item.prompt,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    onDeleted: _reusing
-                        ? null
-                        : () => _selectPublicQuestion(item, false),
-                  ),
-              ],
-            ),
-          ],
-          const SizedBox(height: 12),
-          Align(
-            alignment: Alignment.centerRight,
-            child: FilledButton.tonalIcon(
-              key: const Key('reuse-selected-questions'),
-              onPressed: _selectedVersionIds.isEmpty || _reusing
-                  ? null
-                  : _reuseSelected,
-              icon: _reusing
-                  ? const SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.playlist_add),
-              label: Text(
-                context.trParams('reuseSelectedCount', {
-                  'count': '${_selectedVersionIds.length}',
-                }),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            context.tr('publicQuestionPrivacyNotice'),
-            style: Theme.of(context).textTheme.bodySmall,
+          _QuestionCard(
+            question: questions[index],
+            onEdit:
+                !_canEdit ||
+                    _editing ||
+                    questions[index].sourceScope ==
+                        'reused_public_question_version'
+                ? null
+                : () => _editQuestion(questions[index]),
           ),
         ],
-      ),
+      ],
     );
   }
 
-  Widget _buildCatalogItem(PublicQuestionCatalogItem item) => Card(
-    margin: const EdgeInsets.symmetric(vertical: 6),
-    child: CheckboxListTile(
-      key: ValueKey('public-question-${item.questionVersionId}'),
-      value: _selectedVersionIds.contains(item.questionVersionId),
-      onChanged:
-          _reusing ||
-              (!_selectedVersionIds.contains(item.questionVersionId) &&
-                  _selectedVersionIds.length >= 50)
-          ? null
-          : (value) => _selectPublicQuestion(item, value == true),
-      controlAffinity: ListTileControlAffinity.leading,
-      title: Text(item.prompt),
-      subtitle: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('${item.quizTitle} · ${item.language}'),
-          const SizedBox(height: 6),
-          for (final text in item.alternatives)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 3),
-              child: Text('• $text'),
+  Widget _buildActionRail(
+    BuildContext context, {
+    required bool hasQuestions,
+    required bool waiting,
+  }) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final semantic = SemanticPalette.of(context);
+    final study = _currentStudy;
+    final cards = <Widget>[];
+
+    if (study?.isQuizActive == true) {
+      cards.add(
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                FilledButton.icon(
+                  onPressed: _takeOwnedQuiz,
+                  icon: const Icon(Icons.play_arrow),
+                  label: Text(context.tr('authoringTakeQuiz')),
+                ),
+              ],
             ),
+          ),
+        ),
+      );
+    }
+
+    if (_canEdit) {
+      cards.add(
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Icon(Icons.auto_awesome, size: 20, color: semantic.info),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        context.tr('authoringGenerate'),
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  context.tr('authoringGenerateCardBody'),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.pushNamed(
+                    context,
+                    '/v1/studies/${Uri.encodeComponent(widget.studyId)}?intent=authoring',
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: semantic.info,
+                    side: BorderSide(color: semantic.infoBorder),
+                  ),
+                  icon: const Icon(Icons.auto_awesome),
+                  label: Text(context.tr('authoringGenerate')),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      cards.add(
+        Card(
+          key: const Key('authoring-public-bank-card'),
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.library_books_outlined,
+                      size: 20,
+                      color: semantic.positive,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        context.tr('reusePublicQuestions'),
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  context.tr('authoringPublicBankCardBody'),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                OutlinedButton.icon(
+                  key: const Key('open-public-question-picker'),
+                  onPressed: _openPublicQuestionPicker,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: semantic.positive,
+                    side: BorderSide(color: semantic.positiveBorder),
+                  ),
+                  icon: const Icon(Icons.playlist_add),
+                  label: Text(context.tr('reusePublicQuestions')),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      cards.add(
+        Card(
+          key: const Key('authoring-manual-card'),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppTheme.radiusLarge),
+            side: BorderSide(color: semantic.warningBorder),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.edit_note_outlined,
+                      size: 20,
+                      color: semantic.warning,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        context.tr('authoringTools'),
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  context.tr('authoringManualPracticeCaption'),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: semantic.warning,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                OutlinedButton.icon(
+                  onPressed: () => _editQuestion(),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: scheme.onSurface,
+                    side: BorderSide(color: scheme.outlineVariant),
+                  ),
+                  icon: const Icon(Icons.add),
+                  label: Text(context.tr('addManualQuestion')),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: _importCsv,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: scheme.onSurface,
+                    side: BorderSide(color: scheme.outlineVariant),
+                  ),
+                  icon: const Icon(Icons.upload_file_outlined),
+                  label: Text(context.tr('importCsv')),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    final hasLifecycleActions =
+        study?.canAdoptDraft == true ||
+        _canEdit ||
+        study?.canFinalizeQuiz == true ||
+        study?.canPublishQuiz == true;
+
+    if (hasLifecycleActions) {
+      final lifecycleButtons = <Widget>[];
+      if (study?.canAdoptDraft == true) {
+        lifecycleButtons.add(
+          FilledButton.icon(
+            onPressed: _changingLifecycle ? null : _adoptDraft,
+            icon: const Icon(Icons.edit_note),
+            label: Text(context.tr('quizContinueDraft')),
+          ),
+        );
+      }
+      if (study?.canFinalizeQuiz == true) {
+        lifecycleButtons.add(
+          FilledButton.icon(
+            onPressed: _changingLifecycle ? null : _finishQuiz,
+            icon: const Icon(Icons.check_circle_outline),
+            label: Text(context.tr('quizFinish')),
+          ),
+        );
+      }
+      if (study?.canPublishQuiz == true) {
+        lifecycleButtons.add(
+          OutlinedButton.icon(
+            onPressed: _publishing || waiting || !hasQuestions
+                ? null
+                : _publish,
+            style: OutlinedButton.styleFrom(
+              foregroundColor: scheme.onSurface,
+              side: BorderSide(color: scheme.outlineVariant),
+            ),
+            icon: _publishing
+                ? const SizedBox.square(
+                    dimension: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.public),
+            label: Text(context.tr('publishQuestionSet')),
+          ),
+        );
+      }
+
+      cards.add(
+        Card(
+          key: const Key('authoring-lifecycle-card'),
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  context.tr('authoringLifecycleTitle'),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (_canEdit) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    context.tr('quizDraftSaved'),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+                for (var i = 0; i < lifecycleButtons.length; i++) ...[
+                  SizedBox(height: i == 0 ? 14 : 12),
+                  lifecycleButtons[i],
+                ],
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (var i = 0; i < cards.length; i++) ...[
+          if (i > 0) const SizedBox(height: 16),
+          cards[i],
+        ],
+      ],
+    );
+  }
+}
+
+class _DisclosureDecision {
+  const _DisclosureDecision({
+    required this.confirmed,
+    required this.dontShowAgain,
+  });
+
+  final bool confirmed;
+  final bool dontShowAgain;
+}
+
+class _AnswerDisclosureDialog extends StatefulWidget {
+  const _AnswerDisclosureDialog({
+    required this.titleKey,
+    required this.bodyKey,
+    required this.confirmKey,
+  });
+
+  final String titleKey;
+  final String bodyKey;
+  final String confirmKey;
+
+  @override
+  State<_AnswerDisclosureDialog> createState() =>
+      _AnswerDisclosureDialogState();
+}
+
+class _AnswerDisclosureDialogState extends State<_AnswerDisclosureDialog> {
+  bool _dontShowAgain = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final semantic = SemanticPalette.of(context);
+    return AlertDialog(
+      title: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: semantic.warningBg,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: semantic.warningBorder),
+            ),
+            child: Icon(
+              Icons.warning_amber_rounded,
+              color: semantic.warning,
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(child: Text(context.tr(widget.titleKey))),
         ],
       ),
-    ),
-  );
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 460),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(context.tr(widget.bodyKey), style: theme.textTheme.bodyMedium),
+            const SizedBox(height: 16),
+            CheckboxListTile(
+              key: const Key('answer-disclosure-suppress-checkbox'),
+              value: _dontShowAgain,
+              onChanged: (value) =>
+                  setState(() => _dontShowAgain = value == true),
+              controlAffinity: ListTileControlAffinity.leading,
+              contentPadding: EdgeInsets.zero,
+              dense: true,
+              title: Text(
+                context.tr('answerDisclosureSuppressCheckbox'),
+                style: theme.textTheme.bodyMedium,
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(
+            const _DisclosureDecision(confirmed: false, dontShowAgain: false),
+          ),
+          child: Text(context.tr('cancel')),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(
+            _DisclosureDecision(confirmed: true, dontShowAgain: _dontShowAgain),
+          ),
+          child: Text(context.tr(widget.confirmKey)),
+        ),
+      ],
+    );
+  }
+}
 
-  Widget _buildVisualNotice() => Card(
-    child: ListTile(
-      leading: const Icon(Icons.insert_chart_outlined),
-      title: Text(context.tr('questionVisualTitle')),
-      subtitle: Text(context.tr('questionVisualBody')),
+class _StatusPill extends StatelessWidget {
+  const _StatusPill({
+    required this.icon,
+    required this.label,
+    required this.foreground,
+    required this.background,
+    required this.border,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color foreground;
+  final Color background;
+  final Color border;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    decoration: BoxDecoration(
+      color: background,
+      borderRadius: BorderRadius.circular(999),
+      border: Border.all(color: border),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 16, color: foreground),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: Theme.of(context).textTheme.labelMedium?.copyWith(
+            color: foreground,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
     ),
   );
 }
 
 class _QuestionCard extends StatelessWidget {
-  const _QuestionCard({
-    required this.question,
-    required this.onEdit,
-    required this.onAddVisual,
-  });
+  const _QuestionCard({required this.question, required this.onEdit});
 
   final AuthoringQuestionPreview question;
   final VoidCallback? onEdit;
-  final VoidCallback? onAddVisual;
 
   @override
-  Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.only(top: 10),
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Text(
-                  question.prompt,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-              ),
-              IconButton(
-                tooltip: context.tr('editQuestion'),
-                onPressed: onEdit,
-                icon: const Icon(Icons.edit_outlined),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          for (final option in question.alternatives)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 3),
-              child: Row(
-                children: [
-                  const Icon(Icons.radio_button_unchecked, size: 18),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      option.id == null
-                          ? '• ${option.text}'
-                          : '${option.id!.toUpperCase()}. ${option.text}',
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final semantic = SemanticPalette.of(context);
+    final isReused = question.sourceScope == 'reused_public_question_version';
+    final isAi = question.origin == 'generated_with_cortex';
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    question.prompt,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                ],
-              ),
-            ),
-          const SizedBox(height: 8),
-          const SizedBox(height: 8),
-          Text(
-            context.trParams('questionOriginLabel', {
-              'origin': _originLabel(context, question.origin),
-            }),
-            style: Theme.of(context).textTheme.labelSmall,
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              OutlinedButton.icon(
-                onPressed:
-                    question.sourceScope == 'reused_public_question_version'
-                    ? null
-                    : onAddVisual,
-                icon: const Icon(Icons.insert_chart_outlined),
-                label: Text(context.tr('questionVisualAdd')),
-              ),
-              if (question.visuals.isNotEmpty)
-                Text(
-                  context.trParams('questionVisualSavedCount', {
-                    'count': '${question.visuals.length}',
-                  }),
                 ),
+                const SizedBox(width: 12),
+                if (isReused)
+                  Container(
+                    key: const Key('reused-question-badge'),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: scheme.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: scheme.outlineVariant),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.lock_outline,
+                          size: 14,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          context.tr('reusedQuestionBadge'),
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  IconButton(
+                    tooltip: context.tr('editQuestion'),
+                    onPressed: onEdit,
+                    icon: const Icon(Icons.edit_outlined),
+                  ),
+              ],
+            ),
+            if (question.visualSpec != null) ...[
+              const SizedBox(height: 16),
+              QuestionVisualSpecView(visualSpec: question.visualSpec!),
             ],
-          ),
-        ],
+            const SizedBox(height: 16),
+            for (final option in question.alternatives)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: scheme.outlineVariant.withValues(alpha: 0.7),
+                    ),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Icon(
+                          Icons.radio_button_unchecked,
+                          size: 18,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          option.id == null
+                              ? '• ${option.text}'
+                              : '${option.id!.toUpperCase()}. ${option.text}',
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isAi ? semantic.infoBg : scheme.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: isAi ? semantic.infoBorder : scheme.outlineVariant,
+                    ),
+                  ),
+                  child: Text(
+                    context.trParams('questionOriginLabel', {
+                      'origin': _originLabel(context, question.origin),
+                    }),
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: isAi ? semantic.info : scheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                if (question.visuals.isNotEmpty)
+                  Text(
+                    context.trParams('questionVisualSavedCount', {
+                      'count': '${question.visuals.length}',
+                    }),
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 String _originLabel(BuildContext context, String origin) => switch (origin) {
