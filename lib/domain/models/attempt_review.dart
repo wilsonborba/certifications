@@ -142,6 +142,7 @@ class AttemptResultQuestion {
     required this.isCorrect,
     this.selectedOptionId,
     this.visuals = const [],
+    this.visualSpec,
     this.correctId,
     this.explanation,
     this.citationRef,
@@ -155,26 +156,33 @@ class AttemptResultQuestion {
   final List<dynamic> alternatives;
   final String? selectedOptionId;
   final List<AttemptVisualReference> visuals;
+  final Map<String, dynamic>? visualSpec;
   final String? correctId;
   final bool isCorrect;
   final String? explanation;
   final String? citationRef;
 
-  factory AttemptResultQuestion.fromJson(Map<String, dynamic> json) =>
-      AttemptResultQuestion(
-        questionId: json['question_id'] as String,
-        questionVersionId: json['question_version_id'] as String,
-        language: json['language'] as String,
-        origin: json['origin'] as String,
-        prompt: json['prompt'] as String,
-        alternatives: json['alternatives'] as List<dynamic>,
-        selectedOptionId: json['selected_option_id'] as String?,
-        visuals: AttemptVisualReference.parse(json['visuals']),
-        correctId: json['correct_id'] as String?,
-        isCorrect: json['is_correct'] as bool,
-        explanation: json['explanation'] as String?,
-        citationRef: json['citation_ref'] as String?,
-      );
+  factory AttemptResultQuestion.fromJson(Map<String, dynamic> json) {
+    final rawSpec = json['visual_spec'];
+    final parsedSpec = rawSpec is Map && rawSpec.isNotEmpty
+        ? Map<String, dynamic>.unmodifiable(rawSpec.cast<String, dynamic>())
+        : null;
+    return AttemptResultQuestion(
+      questionId: json['question_id'] as String,
+      questionVersionId: json['question_version_id'] as String,
+      language: json['language'] as String,
+      origin: json['origin'] as String,
+      prompt: json['prompt'] as String,
+      alternatives: json['alternatives'] as List<dynamic>,
+      selectedOptionId: json['selected_option_id'] as String?,
+      visuals: AttemptVisualReference.parse(json['visuals']),
+      visualSpec: parsedSpec,
+      correctId: json['correct_id'] as String?,
+      isCorrect: json['is_correct'] as bool,
+      explanation: json['explanation'] as String?,
+      citationRef: json['citation_ref'] as String?,
+    );
+  }
 }
 
 class AttemptOverview {

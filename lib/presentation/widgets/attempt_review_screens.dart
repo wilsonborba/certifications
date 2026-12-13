@@ -1,5 +1,6 @@
 import 'package:certifications/presentation/components/workspace/authenticated_shell.dart';
 import 'package:certifications/core/utils/my_nagivation.dart';
+import 'package:certifications/core/utils/my_theme.dart';
 import 'package:certifications/presentation/components/workspace/workspace_content.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/domain/models/attempt_review.dart';
@@ -12,6 +13,7 @@ import 'package:certifications/presentation/components/certificates/certificate_
 import 'package:flutter/material.dart';
 import 'package:certifications/domain/services/attempt_visual_service.dart';
 import 'package:certifications/presentation/components/quiz/attempt_question_visuals.dart';
+import 'package:certifications/presentation/components/quiz/question_visual_spec_view.dart';
 import 'package:intl/intl.dart';
 import 'package:reports_view/reports_view.dart';
 
@@ -645,46 +647,169 @@ class _AttemptResultsScreenState extends State<AttemptResultsScreen> {
           );
         }
         final result = snapshot.data!;
-        return Center(
+        final screenWidth = MediaQuery.sizeOf(context).width;
+        final horizontalPadding = screenWidth < 600 ? 16.0 : 28.0;
+        final hasStats = [
+          'overall',
+          'generated_with_cortex',
+          'supplied_by_creator',
+        ].any((group) => result.stats[group] is Map<String, dynamic>);
+
+        return Align(
+          alignment: Alignment.topCenter,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 900),
-            child: ListView(
-              padding: const EdgeInsets.all(20),
-              children: [
-                Text(
-                  result.scorePct == null
-                      ? context.tr('unavailable')
-                      : '${_localizedDecimal(context, result.scorePct!)}%',
-                  style: Theme.of(context).textTheme.headlineMedium,
-                ),
-                Text(
-                  '${_localizedCount(context, result.scoreCorrect)} / ${_localizedCount(context, result.scoreTotal)}',
-                ),
-                if (result.status == 'completed') ...[
-                  const SizedBox(height: 16),
-                  CertificateIssueCard(
-                    attemptId: widget.attemptId,
-                    service: widget.certificateService,
+            constraints: const BoxConstraints(maxWidth: 1280),
+            child: LayoutBuilder(
+              builder: (context, bounds) {
+                final wideHero = bounds.maxWidth >= 960;
+                final scoreCard = _ScoreSummaryCard(result: result);
+                final certificateCard = result.status == 'completed'
+                    ? CertificateIssueCard(
+                        attemptId: widget.attemptId,
+                        service: widget.certificateService,
+                      )
+                    : null;
+
+                return ListView(
+                  padding: EdgeInsets.fromLTRB(
+                    horizontalPadding,
+                    screenWidth < 600 ? 16 : 24,
+                    horizontalPadding,
+                    32,
                   ),
-                ],
-                _ResultStats(values: result.stats),
-                const SizedBox(height: 20),
-                for (var i = 0; i < result.questions.length; i++)
-                  _ResultQuestion(
-                    index: i + 1,
-                    question: result.questions[i],
-                    attemptId: widget.attemptId,
-                    visualService: _visuals,
-                  ),
-                const SizedBox(height: 16),
-                _ActivitySummary(values: result.activitySummary),
-              ],
+                  children: [
+                    if (certificateCard != null && wideHero)
+                      Row(
+                        key: const Key('results-hero-row'),
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(flex: 5, child: scoreCard),
+                          const SizedBox(width: 20),
+                          Expanded(flex: 7, child: certificateCard),
+                        ],
+                      )
+                    else ...[
+                      scoreCard,
+                      if (certificateCard != null) ...[
+                        const SizedBox(height: 16),
+                        certificateCard,
+                      ],
+                    ],
+                    if (hasStats) ...[
+                      const SizedBox(height: 20),
+                      _ResultStats(values: result.stats),
+                    ],
+                    if (result.questions.isNotEmpty) ...[
+                      const SizedBox(height: 28),
+                      Text(
+                        context.tr('resultsQuestionReviewTitle'),
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      for (var i = 0; i < result.questions.length; i++)
+                        _ResultQuestion(
+                          index: i + 1,
+                          question: result.questions[i],
+                          attemptId: widget.attemptId,
+                          visualService: _visuals,
+                        ),
+                    ],
+                    const SizedBox(height: 16),
+                    _ActivitySummary(values: result.activitySummary),
+                  ],
+                );
+              },
             ),
           ),
         );
       },
     ),
   );
+}
+
+class _ScoreSummaryCard extends StatelessWidget {
+  const _ScoreSummaryCard({required this.result});
+  final AttemptResults result;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final semantic = SemanticPalette.of(context);
+    final pct = result.scorePct;
+    final (accent, badgeBg, badgeBorder) = pct == null
+        ? (scheme.onSurface, scheme.surfaceContainerHigh, scheme.outlineVariant)
+        : pct >= 70
+        ? (semantic.positive, semantic.positiveBg, semantic.positiveBorder)
+        : pct >= 50
+        ? (semantic.warning, semantic.warningBg, semantic.warningBorder)
+        : (semantic.negative, semantic.negativeBg, semantic.negativeBorder);
+
+    return Card(
+      key: const Key('results-score-card'),
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 10,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  context.tr('resultsScoreSummaryTitle'),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                if (result.status == 'completed')
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: badgeBg,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: badgeBorder),
+                    ),
+                    child: Text(
+                      context.tr('attemptCompleted'),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: accent,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Text(
+              pct == null
+                  ? context.tr('unavailable')
+                  : '${_localizedDecimal(context, pct)}%',
+              style: theme.textTheme.displaySmall?.copyWith(
+                color: accent,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              '${_localizedCount(context, result.scoreCorrect)} / ${_localizedCount(context, result.scoreTotal)}',
+              style: theme.textTheme.titleMedium?.copyWith(
+                color: scheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
 class _ResultQuestion extends StatelessWidget {
@@ -699,41 +824,167 @@ class _ResultQuestion extends StatelessWidget {
   final int index;
   final AttemptResultQuestion question;
   @override
-  Widget build(BuildContext context) => Card(
-    margin: const EdgeInsets.only(bottom: 12),
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '$index. ${question.prompt}',
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
-          const SizedBox(height: 10),
-          if (question.visuals.isNotEmpty)
-            AttemptQuestionVisuals(
-              attemptId: attemptId,
-              questionVersionId: question.questionVersionId,
-              visuals: question.visuals,
-              service: visualService,
-              returnPath:
-                  '/v1/attempts/${Uri.encodeComponent(attemptId)}/results',
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final semantic = SemanticPalette.of(context);
+    final hasSpec = question.visualSpec != null;
+    final hasLegacyVisuals = !hasSpec && question.visuals.isNotEmpty;
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 16),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Text(
+                    '$index. ${question.prompt}',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: question.isCorrect
+                        ? semantic.positiveBg
+                        : semantic.negativeBg,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(
+                      color: question.isCorrect
+                          ? semantic.positiveBorder
+                          : semantic.negativeBorder,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        question.isCorrect
+                            ? Icons.check_circle_outline
+                            : Icons.cancel_outlined,
+                        size: 15,
+                        color: question.isCorrect
+                            ? semantic.positive
+                            : semantic.negative,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        context.tr(
+                          question.isCorrect
+                              ? 'resultsCorrectBadge'
+                              : 'resultsIncorrectBadge',
+                        ),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: question.isCorrect
+                              ? semantic.positive
+                              : semantic.negative,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-          for (final option in question.alternatives)
-            _OptionLine(option: option, question: question),
-          if (question.explanation?.isNotEmpty == true) ...[
-            const SizedBox(height: 8),
-            Text(question.explanation!),
+            const SizedBox(height: 14),
+            if (hasSpec) ...[
+              QuestionVisualSpecView(visualSpec: question.visualSpec!),
+              const SizedBox(height: 16),
+            ] else if (hasLegacyVisuals) ...[
+              AttemptQuestionVisuals(
+                attemptId: attemptId,
+                questionVersionId: question.questionVersionId,
+                visuals: question.visuals,
+                service: visualService,
+                returnPath:
+                    '/v1/attempts/${Uri.encodeComponent(attemptId)}/results',
+              ),
+              const SizedBox(height: 16),
+            ],
+            for (final option in question.alternatives)
+              _OptionLine(option: option, question: question),
+            if (question.explanation?.isNotEmpty == true) ...[
+              const SizedBox(height: 14),
+              Container(
+                key: ValueKey('result-explanation-${question.questionId}'),
+                decoration: BoxDecoration(
+                  color: semantic.infoBg,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: semantic.infoBorder),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: IntrinsicHeight(
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Container(width: 4, color: semantic.info),
+                      Expanded(
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                context.tr('explanation'),
+                                style: theme.textTheme.labelMedium?.copyWith(
+                                  color: semantic.info,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                question.explanation!,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  color: scheme.onSurface,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+            if (question.citationRef?.isNotEmpty == true) ...[
+              const SizedBox(height: 12),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.menu_book_outlined,
+                    size: 16,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: SelectableText(
+                      question.citationRef!,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ],
-          if (question.citationRef?.isNotEmpty == true) ...[
-            const SizedBox(height: 8),
-            SelectableText(question.citationRef!),
-          ],
-        ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _OptionLine extends StatelessWidget {
@@ -742,6 +993,9 @@ class _OptionLine extends StatelessWidget {
   final AttemptResultQuestion question;
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final semantic = SemanticPalette.of(context);
     final map = option is Map<String, dynamic>
         ? option as Map<String, dynamic>
         : const <String, dynamic>{};
@@ -750,15 +1004,109 @@ class _OptionLine extends StatelessWidget {
         .toString();
     final selected = id != null && id == question.selectedOptionId;
     final correct = id != null && id == question.correctId;
-    final tags = [
-      if (selected) context.tr('yourAnswer'),
-      if (correct) context.tr('answerKey'),
-    ];
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Text('$label${tags.isEmpty ? '' : ' · ${tags.join(' · ')}'}'),
+
+    final Color background;
+    final Color border;
+    final Color iconColor;
+    final IconData icon;
+    if (correct) {
+      background = semantic.positiveBg;
+      border = semantic.positiveBorder;
+      iconColor = semantic.positive;
+      icon = Icons.check_circle_rounded;
+    } else if (selected) {
+      background = semantic.negativeBg;
+      border = semantic.negativeBorder;
+      iconColor = semantic.negative;
+      icon = Icons.cancel_rounded;
+    } else {
+      background = scheme.surfaceContainerLow;
+      border = scheme.outlineVariant.withValues(alpha: 0.7);
+      iconColor = scheme.onSurfaceVariant;
+      icon = Icons.radio_button_unchecked;
+    }
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: border),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: Icon(icon, size: 18, color: iconColor),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  label,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: correct || selected
+                        ? FontWeight.w600
+                        : FontWeight.w400,
+                    color: scheme.onSurface,
+                  ),
+                ),
+                if (selected)
+                  _OptionTag(
+                    label: context.tr('yourAnswer'),
+                    foreground: correct ? semantic.positive : semantic.negative,
+                    border: correct
+                        ? semantic.positiveBorder
+                        : semantic.negativeBorder,
+                  ),
+                if (correct)
+                  _OptionTag(
+                    label: context.tr('answerKey'),
+                    foreground: semantic.positive,
+                    border: semantic.positiveBorder,
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
+}
+
+class _OptionTag extends StatelessWidget {
+  const _OptionTag({
+    required this.label,
+    required this.foreground,
+    required this.border,
+  });
+
+  final String label;
+  final Color foreground;
+  final Color border;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.8),
+      borderRadius: BorderRadius.circular(999),
+      border: Border.all(color: border),
+    ),
+    child: Text(
+      label,
+      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+        color: foreground,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+  );
 }
 
 class _ActivitySummary extends StatelessWidget {
@@ -815,19 +1163,21 @@ class _ActivitySummary extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final disclaimer = values['disclaimer'] ?? '';
-    return ExpansionTile(
-      title: Text(context.tr('attemptActivity')),
-      subtitle: Text(
-        '${context.tr('certificateCompleteness')}: '
-        '${_completenessLabel(context)} · $disclaimer',
+    return Card(
+      child: ExpansionTile(
+        title: Text(context.tr('attemptActivity')),
+        subtitle: Text(
+          '${context.tr('certificateCompleteness')}: '
+          '${_completenessLabel(context)} · $disclaimer',
+        ),
+        children: [
+          for (final (key, label) in _metricLabels)
+            ListTile(
+              title: Text(context.tr(label)),
+              trailing: Text(_metricValue(context, key)),
+            ),
+        ],
       ),
-      children: [
-        for (final (key, label) in _metricLabels)
-          ListTile(
-            title: Text(context.tr(label)),
-            trailing: Text(_metricValue(context, key)),
-          ),
-      ],
     );
   }
 }
@@ -837,36 +1187,99 @@ class _ResultStats extends StatelessWidget {
   final Map<String, dynamic> values;
 
   @override
-  Widget build(BuildContext context) => Column(
-    children: [
+  Widget build(BuildContext context) {
+    final semantic = SemanticPalette.of(context);
+    final groups = [
       for (final group in [
+        'overall',
         'generated_with_cortex',
         'supplied_by_creator',
-        'overall',
       ])
-        if (values[group] is Map<String, dynamic>)
-          Builder(
-            builder: (context) {
-              final item = values[group] as Map<String, dynamic>;
-              final pct = item['percentage'];
-              final correct = item['correct'];
-              final denominator = (item['total'] as num?)?.toInt() ?? 0;
-              return _Metric(
-                label: context.tr(switch (group) {
-                  'generated_with_cortex' => 'generatedQuestions',
-                  'supplied_by_creator' => 'creatorQuestions',
-                  _ => 'overallQuestions',
-                }),
-                value: denominator == 0 || pct == null
-                    ? context.tr('noScoreSample')
-                    : correct is! num
-                    ? context.tr('unavailable')
-                    : '${_localizedDecimal(context, pct as num)}% · ${_localizedCount(context, correct)} / ${_localizedCount(context, denominator)}',
-              );
-            },
+        if (values[group] is Map<String, dynamic>) group,
+    ];
+    if (groups.isEmpty) return const SizedBox.shrink();
+
+    Widget buildCard(String group) {
+      final item = values[group] as Map<String, dynamic>;
+      final pct = item['percentage'];
+      final correct = item['correct'];
+      final denominator = (item['total'] as num?)?.toInt() ?? 0;
+      final label = context.tr(switch (group) {
+        'generated_with_cortex' => 'generatedQuestions',
+        'supplied_by_creator' => 'creatorQuestions',
+        _ => 'overallQuestions',
+      });
+      final value = denominator == 0 || pct == null
+          ? context.tr('noScoreSample')
+          : correct is! num
+          ? context.tr('unavailable')
+          : '${_localizedDecimal(context, pct as num)}% · ${_localizedCount(context, correct)} / ${_localizedCount(context, denominator)}';
+      final (icon, iconColor) = switch (group) {
+        'generated_with_cortex' => (Icons.auto_awesome_outlined, semantic.info),
+        'supplied_by_creator' => (Icons.edit_outlined, semantic.warning),
+        _ => (Icons.analytics_outlined, semantic.positive),
+      };
+      return Card(
+        key: ValueKey('result-stat-$group'),
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(icon, size: 18, color: iconColor),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                value,
+                style: Theme.of(
+                  context,
+                ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+              ),
+            ],
           ),
-    ],
-  );
+        ),
+      );
+    }
+
+    return LayoutBuilder(
+      key: const Key('results-breakdown-grid'),
+      builder: (context, bounds) {
+        if (bounds.maxWidth >= 720) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < groups.length; i++) ...[
+                if (i > 0) const SizedBox(width: 16),
+                Expanded(child: buildCard(groups[i])),
+              ],
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (var i = 0; i < groups.length; i++) ...[
+              if (i > 0) const SizedBox(height: 12),
+              buildCard(groups[i]),
+            ],
+          ],
+        );
+      },
+    );
+  }
 }
 
 class AttemptDashboardScreen extends StatefulWidget {
