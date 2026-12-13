@@ -9,6 +9,8 @@ class AppPreferences extends ChangeNotifier {
   final LocalSourceAdapter _storage;
   ThemeMode themeMode = ThemeMode.system;
   Locale? locale;
+  bool suppressAnswerDisclosureWarning = false;
+
   Future<void> load() async {
     final stored = await _storage.read<Map<String, dynamic>>('preferences');
     if (stored == null) return;
@@ -18,6 +20,8 @@ class AppPreferences extends ChangeNotifier {
     );
     final language = stored['language'] as String?;
     locale = language == null ? null : Locale(language);
+    suppressAnswerDisclosureWarning =
+        stored['suppress_answer_disclosure_warning'] == true;
     notifyListeners();
   }
 
@@ -33,9 +37,16 @@ class AppPreferences extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> setSuppressAnswerDisclosureWarning(bool value) async {
+    suppressAnswerDisclosureWarning = value;
+    await _save();
+    notifyListeners();
+  }
+
   Future<void> _save() => _storage.upsert('preferences', {
     'theme': themeMode.name,
     'language': locale?.languageCode,
+    'suppress_answer_disclosure_warning': suppressAnswerDisclosureWarning,
   });
 }
 

@@ -39,7 +39,8 @@ class AuthoringQuestion implements QuestionRevision {
             (value) =>
                 QuestionVisual.fromJson((value as Map).cast<String, dynamic>()),
           )
-          .toList(growable: false);
+          .toList(growable: false),
+      visualSpec = _optionalVisualSpec(json['visual_spec']);
 
   @override
   final String id;
@@ -55,6 +56,14 @@ class AuthoringQuestion implements QuestionRevision {
   final String explanation;
   final String citationRef;
   final List<QuestionVisual> visuals;
+  final Map<String, dynamic>? visualSpec;
+
+  static Map<String, dynamic>? _optionalVisualSpec(Object? value) {
+    if (value == null) return null;
+    if (value is! Map) return null;
+    final map = value.cast<String, dynamic>();
+    return map.isEmpty ? null : Map<String, dynamic>.unmodifiable(map);
+  }
 
   static String _requiredString(Map<String, dynamic> json, String key) {
     final value = json[key];
@@ -148,7 +157,8 @@ class AuthoringQuestionPreview implements QuestionRevision {
           .map(
             (v) => QuestionVisual.fromJson((v as Map).cast<String, dynamic>()),
           )
-          .toList(growable: false) {
+          .toList(growable: false),
+      visualSpec = AuthoringQuestion._optionalVisualSpec(json['visual_spec']) {
     const privateFields = {
       'correct_id',
       'answer',
@@ -183,6 +193,7 @@ class AuthoringQuestionPreview implements QuestionRevision {
   final String prompt;
   final List<AuthoringPreviewAlternative> alternatives;
   final List<QuestionVisual> visuals;
+  final Map<String, dynamic>? visualSpec;
   static List<AuthoringPreviewAlternative> _previewAlternatives(Object? value) {
     if (value is! List) {
       throw const FormatException('Invalid preview alternatives');
