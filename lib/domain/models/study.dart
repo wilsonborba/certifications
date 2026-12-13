@@ -208,6 +208,26 @@ class Study {
   bool get isQuizDraft => quizLifecycle == 'draft';
   bool get isQuizActive => quizLifecycle == 'active';
 
+  /// Batched study summary metrics returned by `GET /studies`.
+  int get sourceCount =>
+      (_study['source_count'] as num?)?.toInt() ??
+      (_hasSourcesField ? sources.length : 0);
+  int get questionCount => (_study['question_count'] as num?)?.toInt() ?? 0;
+  int get aiQuestionCount =>
+      (_study['ai_question_count'] as num?)?.toInt() ?? 0;
+  int get creatorQuestionCount =>
+      (_study['creator_question_count'] as num?)?.toInt() ?? 0;
+  int get attemptCount => (_study['attempt_count'] as num?)?.toInt() ?? 0;
+
+  /// Effective user-facing status for the Studies list.
+  /// Draft quizzes stay `draft` even while the backing study row is `active`.
+  String get effectiveStatus {
+    if (latestGeneration?.isActive == true) return 'generating';
+    if (isQuizDraft || canAdoptDraft || status == 'draft') return 'draft';
+    if (isQuizActive) return 'active';
+    return status;
+  }
+
   GenerationJob? get latestGeneration {
     final value = _study['latest_generation'];
     return value is Map
@@ -237,8 +257,10 @@ class Study {
   int? get remainingAccountBytes =>
       (_quota?['remaining_account_bytes'] as num?)?.toInt();
   int? get retainedSizeBytes => null;
-  DateTime? get createdAt {
-    final value = _study['created_at'];
+  DateTime? get createdAt => _parseTimestamp(_study['created_at']);
+  DateTime? get updatedAt => _parseTimestamp(_study['updated_at']);
+
+  static DateTime? _parseTimestamp(Object? value) {
     if (value is num) {
       return DateTime.fromMillisecondsSinceEpoch(
         value.toInt() * 1000,
