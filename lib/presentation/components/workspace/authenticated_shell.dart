@@ -111,7 +111,7 @@ class AuthenticatedShell extends StatelessWidget {
             leading: Icon(destination.$3),
             title: Text(
               context.tr(destination.$2),
-              maxLines: 1,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
             ),
             onTap: () {
@@ -271,26 +271,40 @@ class _WorkspaceDesktopSidebarState extends State<_WorkspaceDesktopSidebar> {
                               ? Center(
                                   child: Tooltip(
                                     message: context.tr(destination.$2),
-                                    child: Material(
-                                      color: selected == destination.$1
-                                          ? scheme.primaryContainer.withValues(
-                                              alpha: 0.65,
-                                            )
-                                          : Colors.transparent,
-                                      borderRadius: BorderRadius.circular(12),
-                                      child: InkWell(
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        color: selected == destination.$1
+                                            ? scheme.primary.withValues(
+                                                alpha: 0.12,
+                                              )
+                                            : Colors.transparent,
                                         borderRadius: BorderRadius.circular(12),
-                                        onTap: () => NavigationService.go(
-                                          destination.$1,
-                                        ),
-                                        child: SizedBox(
-                                          width: 48,
-                                          height: 48,
-                                          child: Icon(
-                                            destination.$3,
-                                            color: selected == destination.$1
-                                                ? scheme.primary
-                                                : scheme.onSurfaceVariant,
+                                        border: selected == destination.$1
+                                            ? Border.all(
+                                                color: scheme.primary
+                                                    .withValues(alpha: 0.28),
+                                              )
+                                            : null,
+                                      ),
+                                      child: Material(
+                                        color: Colors.transparent,
+                                        borderRadius: BorderRadius.circular(12),
+                                        child: InkWell(
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                          onTap: () => NavigationService.go(
+                                            destination.$1,
+                                          ),
+                                          child: SizedBox(
+                                            width: 48,
+                                            height: 48,
+                                            child: Icon(
+                                              destination.$3,
+                                              color: selected == destination.$1
+                                                  ? scheme.primary
+                                                  : scheme.onSurfaceVariant,
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -305,7 +319,7 @@ class _WorkspaceDesktopSidebarState extends State<_WorkspaceDesktopSidebar> {
                                   leading: Icon(destination.$3),
                                   title: Text(
                                     context.tr(destination.$2),
-                                    maxLines: 1,
+                                    maxLines: 2,
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                   onTap: () =>
@@ -826,6 +840,14 @@ class _SidebarAccountPanelState extends State<SidebarAccountPanel> {
                                                                     ? scheme
                                                                           .secondaryContainer
                                                                     : null,
+                                                                foregroundColor:
+                                                                    langCode ==
+                                                                        _languages[i]
+                                                                            .$1
+                                                                    ? scheme
+                                                                          .onSecondaryContainer
+                                                                    : scheme
+                                                                          .onSurfaceVariant,
                                                                 shape: RoundedRectangleBorder(
                                                                   borderRadius:
                                                                       BorderRadius.circular(
@@ -844,6 +866,13 @@ class _SidebarAccountPanelState extends State<SidebarAccountPanel> {
                                                                     _languages[i]
                                                                         .$1
                                                                         .toUpperCase(),
+                                                                    style: TextStyle(
+                                                                      fontWeight:
+                                                                          langCode ==
+                                                                              _languages[i].$1
+                                                                          ? FontWeight.w600
+                                                                          : FontWeight.w500,
+                                                                    ),
                                                                   ),
                                                                 ),
                                                               ),

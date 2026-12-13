@@ -984,8 +984,8 @@ class _OnStudyDashboardScreenState extends State<OnStudyDashboardScreen> {
                 value: '${study.questionCount}',
                 caption: breakdown,
                 accent: scheme.primary,
-                surface: scheme.primaryContainer.withValues(alpha: 0.35),
-                border: scheme.outlineVariant,
+                surface: scheme.primary.withValues(alpha: 0.08),
+                border: scheme.primary.withValues(alpha: 0.24),
               ),
               _StudyMiniStatTile(
                 icon: Icons.history,

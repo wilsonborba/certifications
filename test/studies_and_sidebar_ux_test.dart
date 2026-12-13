@@ -409,6 +409,26 @@ void main() {
         expect(rect.right, lessThanOrEqualTo(sidebarRect.right));
       }
 
+      // Selected language pill uses onSecondaryContainer foreground for high contrast.
+      final selectedLangBtn = tester.widget<TextButton>(
+        find.byKey(const ValueKey('language-en')),
+      );
+      final themeScheme = Theme.of(
+        tester.element(find.byKey(const ValueKey('language-en'))),
+      ).colorScheme;
+      expect(
+        selectedLangBtn.style?.foregroundColor?.resolve(const {}),
+        themeScheme.onSecondaryContainer,
+      );
+
+      // Desktop sidebar nav titles allow 2 lines so Portuguese labels do not clip.
+      final navTile = tester.widget<ListTile>(
+        find
+            .descendant(of: sidebarFinder, matching: find.byType(ListTile))
+            .first,
+      );
+      expect((navTile.title! as Text).maxLines, 2);
+
       // Collapse sidebar -> animates to 72px, closes account panel, persists state.
       await tester.tap(find.byKey(const ValueKey('sidebar-collapse-toggle')));
       await tester.pumpAndSettle();
