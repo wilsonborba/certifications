@@ -325,8 +325,9 @@ Future<void> _openPicker(
     ),
   );
   await t.pumpAndSettle();
-  await t.ensureVisible(find.byKey(const Key('authoring-discovery')));
-  await t.tap(find.byKey(const Key('authoring-discovery')));
+  final openPicker = find.byKey(const Key('open-public-question-picker'));
+  await t.ensureVisible(openPicker);
+  await t.tap(openPicker);
   await t.pumpAndSettle();
 }
 
@@ -435,7 +436,19 @@ void main() {
     t,
   ) async {
     final service = _FakeQuestionAuthoringService();
-    await _openPicker(t, service, _FakePublicQuestionService());
+    await t.pumpWidget(
+      _app(
+        home: QuestionAuthoringScreen(
+          studyApiService: _LifecycleStudies(),
+          studyId: 'study1',
+          studyTitle: 'Study title',
+          onPublished: () {},
+          authoringService: service,
+          publicQuestionService: _FakePublicQuestionService(),
+        ),
+      ),
+    );
+    await t.pumpAndSettle();
     final q = service.questions.single;
     service.questions = [
       AuthoringQuestion.fromJson({
@@ -452,9 +465,6 @@ void main() {
         'visuals': [],
       }),
     ];
-    await t.ensureVisible(find.text('Reuse public questions'));
-    await t.tap(find.text('Reuse public questions'));
-    await t.pumpAndSettle();
     final edit = find.byTooltip('Edit question');
     await t.ensureVisible(edit);
     await t.pumpAndSettle();
@@ -556,8 +566,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('The first option is correct.'), findsNothing);
       expect(find.text('Second explanation'), findsNothing);
-      expect(find.byKey(const Key('authoring-tools')), findsOneWidget);
-      expect(find.byKey(const Key('authoring-discovery')), findsOneWidget);
+      expect(find.byKey(const Key('authoring-manual-card')), findsOneWidget);
+      expect(
+        find.byKey(const Key('open-public-question-picker')),
+        findsOneWidget,
+      );
       await tester.ensureVisible(
         find.byKey(const Key('authoring-next-question')),
       );
@@ -719,9 +732,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('authoring-tools')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Import CSV'));
+    final importBtn = find.text('Import CSV');
+    await tester.ensureVisible(importBtn);
+    await tester.tap(importBtn);
     await tester.pumpAndSettle();
     final csvField = find.byWidgetPredicate(
       (widget) =>
@@ -774,16 +787,13 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('authoring-discovery')));
-    await tester.pumpAndSettle();
-    final searchIcon = find.byIcon(Icons.search);
-    await tester.ensureVisible(searchIcon);
-    await tester.pumpAndSettle();
-    expect(tester.getRect(searchIcon).bottom, lessThanOrEqualTo(600));
-    await tester.tap(searchIcon);
+    final openPicker = find.byKey(const Key('open-public-question-picker'));
+    await tester.ensureVisible(openPicker);
+    await tester.tap(openPicker);
     await tester.pumpAndSettle();
 
     expect(find.text('No public questions found.'), findsOneWidget);
+    expect(find.text('Showing 1-0'), findsNothing);
     expect(find.text('1–0'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -809,9 +819,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('authoring-tools')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Import CSV'));
+    final importBtn = find.text('Import CSV');
+    await tester.ensureVisible(importBtn);
+    await tester.tap(importBtn);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Preview'));
     await tester.pumpAndSettle();

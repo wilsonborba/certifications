@@ -13,6 +13,7 @@ class PublicQuestionCatalogItem {
     required this.origin,
     required this.prompt,
     required this.alternatives,
+    this.visualSpec,
   });
 
   factory PublicQuestionCatalogItem.fromJson(Map<String, dynamic> json) {
@@ -54,6 +55,12 @@ class PublicQuestionCatalogItem {
       origin: _requiredString(json, 'origin'),
       prompt: _requiredString(json, 'prompt'),
       alternatives: List.unmodifiable(alternatives),
+      visualSpec:
+          json['visual_spec'] is Map && (json['visual_spec'] as Map).isNotEmpty
+          ? Map<String, dynamic>.unmodifiable(
+              (json['visual_spec'] as Map).cast<String, dynamic>(),
+            )
+          : null,
     );
   }
 
@@ -81,6 +88,7 @@ class PublicQuestionCatalogItem {
 
   /// Text-only preview; correctness and other private fields are never retained.
   final List<String> alternatives;
+  final Map<String, dynamic>? visualSpec;
 
   static String _requiredString(Map<String, dynamic> json, String key) {
     final value = json[key];
@@ -117,19 +125,22 @@ class PublicQuestionCatalogPage {
     required this.limit,
     required this.offset,
     required this.hasMore,
+    this.total,
   });
   factory PublicQuestionCatalogPage.fromJson(Map<String, dynamic> json) {
     final raw = json['items'],
         limit = json['limit'],
         offset = json['offset'],
-        more = json['has_more'];
+        more = json['has_more'],
+        rawTotal = json['total'];
     if (raw is! List ||
         limit is! int ||
         limit < 1 ||
         limit > 50 ||
         offset is! int ||
         offset < 0 ||
-        more is! bool) {
+        more is! bool ||
+        (rawTotal != null && (rawTotal is! int || rawTotal < 0))) {
       throw const FormatException('Invalid public question page');
     }
     return PublicQuestionCatalogPage(
@@ -144,12 +155,14 @@ class PublicQuestionCatalogPage {
       limit: limit,
       offset: offset,
       hasMore: more,
+      total: rawTotal as int?,
     );
   }
   final List<PublicQuestionCatalogItem> items;
   final int limit;
   final int offset;
   final bool hasMore;
+  final int? total;
 }
 
 class PublicQuestionReuseResult {
