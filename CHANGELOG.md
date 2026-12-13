@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.3.1] - 2026-12-13
+
+### Studies management UX
+
+- Parse batched study summary counts (`source_count`, `question_count`, `ai_question_count`, `creator_question_count`, `attempt_count`) and compute effective study status so draft quizzes display as Draft rather than Active.
+- Remove the Expired filter chip from the Studies status bar, keeping All statuses, Draft, and Active with semantic blue and emerald highlights.
+- Style Studies status badges, card icons, and primary action buttons with semantic blue (Draft and Generating), emerald (Active), and amber (Resume attempt and Practice mode) accents.
+- Replace the Quick info popup dialog with a smooth inline expandable card chevron displaying structured mini-stat tiles (Files, Questions with AI/Creator breakdown, Attempts, Certificate eligibility, and Updated date) and remove redundant duplicate actions from the overflow menu.
+
+### Collapsible sidebar and inline account menu
+
+- Persist desktop sidebar collapse state in `AppPreferences` and animate the left sidebar smoothly between 240px and 72px with tooltipped icon rail controls.
+- Replace the overflowing sidebar account flyout with an inline expandable `SidebarAccountPanel` strictly constrained inside the sidebar and mobile drawer wall, keeping keyboard Escape, outside-tap, and Android nested Back dismissal intact.
+- Keep the Studies sidebar item active on `/v1/studies/:study_id/public-questions` and widen the desktop Public Question Picker language dropdown to 220px so Portuguese labels render without truncation.
+
 ## [2.3.0] - 2026-12-13
 
 ### Quiz composition and public question reuse

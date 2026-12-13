@@ -411,7 +411,7 @@ class _PublicQuestionPickerScreenState
               onSubmitted: (_) => _search(offset: 0),
             );
             final languageDropdown = SizedBox(
-              width: wide ? 180 : double.infinity,
+              width: wide ? 220 : double.infinity,
               child: DropdownButtonFormField<String?>(
                 key: const Key('public-question-language-filter'),
                 initialValue: _languageFilter,
