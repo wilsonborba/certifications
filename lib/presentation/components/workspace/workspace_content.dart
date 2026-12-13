@@ -22,7 +22,7 @@ class WorkspacePage extends StatelessWidget {
         child: Align(
           alignment: Alignment.topCenter,
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1200),
+            constraints: const BoxConstraints(maxWidth: 1360),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: children,
@@ -216,7 +216,7 @@ class WorkspacePagination extends StatelessWidget {
         Text(
           count == 0
               ? '0 / ${workspaceCount(context, total)}'
-              : '${workspaceCount(context, offset + 1)}–${workspaceCount(context, offset + count)} / ${workspaceCount(context, total)}',
+              : '${workspaceCount(context, offset + 1)}-${workspaceCount(context, offset + count)} / ${workspaceCount(context, total)}',
         ),
         TextButton(onPressed: onNext, child: Text(context.tr('nextPage'))),
       ],

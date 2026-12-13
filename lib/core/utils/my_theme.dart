@@ -47,6 +47,71 @@ abstract final class NovaColors {
   static const negativeText = Color(0xFFB3202A);
   static const infoSurface = Color(0xFFC7EDFF);
   static const infoText = Color(0xFF005E8A);
+
+  // Semantic accents aligned with the Certifications Visa UI Kit so
+  // status, feedback, and chart surfaces stay clear without purple overload.
+  static const emerald = Color(0xFF059669);
+  static const emeraldDark = Color(0xFF34D399);
+  static const emeraldSurface = Color(0xFFECFDF5);
+  static const emeraldSurfaceDark = Color(0xFF0B3B2E);
+  static const emeraldBorder = Color(0xFFA7F3D0);
+  static const emeraldBorderDark = Color(0xFF10B981);
+
+  static const blue = Color(0xFF2563EB);
+  static const blueDark = Color(0xFF60A5FA);
+  static const blueSurface = Color(0xFFEFF6FF);
+  static const blueSurfaceDark = Color(0xFF172B4D);
+  static const blueBorder = Color(0xFFBFDBFE);
+  static const blueBorderDark = Color(0xFF3B82F6);
+
+  static const amber = Color(0xFFD97706);
+  static const amberDark = Color(0xFFFBBF24);
+  static const amberSurface = Color(0xFFFFFBEB);
+  static const amberSurfaceDark = Color(0xFF422A07);
+  static const amberBorder = Color(0xFFFDE68A);
+  static const amberBorderDark = Color(0xFFD97706);
+
+  static const rose = Color(0xFFDC2626);
+  static const roseDark = Color(0xFFF87171);
+  static const roseSurface = Color(0xFFFEF2F2);
+  static const roseSurfaceDark = Color(0xFF451215);
+  static const roseBorder = Color(0xFFFECACA);
+  static const roseBorderDark = Color(0xFFEF4444);
+}
+
+/// Brightness-aware semantic palette used across authoring, attempts,
+/// results review, and public question selection.
+class SemanticPalette {
+  const SemanticPalette._(this.isDark);
+
+  factory SemanticPalette.of(BuildContext context) =>
+      SemanticPalette._(Theme.of(context).brightness == Brightness.dark);
+
+  final bool isDark;
+
+  Color get positive => isDark ? NovaColors.emeraldDark : NovaColors.emerald;
+  Color get positiveBg =>
+      isDark ? NovaColors.emeraldSurfaceDark : NovaColors.emeraldSurface;
+  Color get positiveBorder =>
+      isDark ? NovaColors.emeraldBorderDark : NovaColors.emeraldBorder;
+
+  Color get info => isDark ? NovaColors.blueDark : NovaColors.blue;
+  Color get infoBg =>
+      isDark ? NovaColors.blueSurfaceDark : NovaColors.blueSurface;
+  Color get infoBorder =>
+      isDark ? NovaColors.blueBorderDark : NovaColors.blueBorder;
+
+  Color get warning => isDark ? NovaColors.amberDark : NovaColors.amber;
+  Color get warningBg =>
+      isDark ? NovaColors.amberSurfaceDark : NovaColors.amberSurface;
+  Color get warningBorder =>
+      isDark ? NovaColors.amberBorderDark : NovaColors.amberBorder;
+
+  Color get negative => isDark ? NovaColors.roseDark : NovaColors.rose;
+  Color get negativeBg =>
+      isDark ? NovaColors.roseSurfaceDark : NovaColors.roseSurface;
+  Color get negativeBorder =>
+      isDark ? NovaColors.roseBorderDark : NovaColors.roseBorder;
 }
 
 /// The design system of Certifications (certifications#52): the Visa Product
@@ -215,28 +280,41 @@ abstract final class AppTheme {
           accent: scheme.primary,
           onAccent: scheme.onPrimary,
           positive: scheme.brightness == Brightness.light
-              ? NovaColors.positiveText
-              : const Color(0xFF71C998),
+              ? NovaColors.emerald
+              : NovaColors.emeraldDark,
           warning: scheme.brightness == Brightness.light
-              ? const Color(0xFF9B6603)
-              : const Color(0xFFFFD166),
-          negative: scheme.error,
+              ? NovaColors.amber
+              : NovaColors.amberDark,
+          negative: scheme.brightness == Brightness.light
+              ? NovaColors.rose
+              : NovaColors.roseDark,
           info: scheme.brightness == Brightness.light
-              ? const Color(0xFF005E8A)
-              : const Color(0xFF80D7FF),
+              ? NovaColors.blue
+              : NovaColors.blueDark,
           caution: scheme.brightness == Brightness.light
               ? const Color(0xFFA65300)
               : const Color(0xFFFFAD76),
-          series: [
-            scheme.primary,
-            scheme.secondary,
-            scheme.error,
-            const Color(0xFF009D9A),
-            const Color(0xFF8A3FFC),
-            const Color(0xFFEE5396),
-            const Color(0xFF0043CE),
-            const Color(0xFF198038),
-          ],
+          series: scheme.brightness == Brightness.light
+              ? const [
+                  NovaColors.blue,
+                  NovaColors.emerald,
+                  NovaColors.amber,
+                  Color(0xFF7C3AED),
+                  NovaColors.rose,
+                  Color(0xFF0D9488),
+                  Color(0xFF4F46E5),
+                  Color(0xFF475569),
+                ]
+              : const [
+                  NovaColors.blueDark,
+                  NovaColors.emeraldDark,
+                  NovaColors.amberDark,
+                  Color(0xFFA78BFA),
+                  NovaColors.roseDark,
+                  Color(0xFF2DD4BF),
+                  Color(0xFF818CF8),
+                  Color(0xFF94A3B8),
+                ],
         ),
       ],
     );
