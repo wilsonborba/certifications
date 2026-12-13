@@ -10,6 +10,7 @@ class AppPreferences extends ChangeNotifier {
   ThemeMode themeMode = ThemeMode.system;
   Locale? locale;
   bool suppressAnswerDisclosureWarning = false;
+  bool sidebarCollapsed = false;
 
   Future<void> load() async {
     final stored = await _storage.read<Map<String, dynamic>>('preferences');
@@ -22,6 +23,7 @@ class AppPreferences extends ChangeNotifier {
     locale = language == null ? null : Locale(language);
     suppressAnswerDisclosureWarning =
         stored['suppress_answer_disclosure_warning'] == true;
+    sidebarCollapsed = stored['sidebar_collapsed'] == true;
     notifyListeners();
   }
 
@@ -43,10 +45,18 @@ class AppPreferences extends ChangeNotifier {
     notifyListeners();
   }
 
+  Future<void> setSidebarCollapsed(bool value) async {
+    if (sidebarCollapsed == value) return;
+    sidebarCollapsed = value;
+    await _save();
+    notifyListeners();
+  }
+
   Future<void> _save() => _storage.upsert('preferences', {
     'theme': themeMode.name,
     'language': locale?.languageCode,
     'suppress_answer_disclosure_warning': suppressAnswerDisclosureWarning,
+    'sidebar_collapsed': sidebarCollapsed,
   });
 }
 
