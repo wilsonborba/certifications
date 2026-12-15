@@ -97,6 +97,7 @@ class ReportVisualSelection {
       totalRows: page.totalRows,
       lineage: page.lineage,
       visual: binding,
+      visualTemplate: template,
     );
   }
 

@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:certifications/core/utils/app_localizations.dart';
+import 'package:certifications/core/utils/my_theme.dart';
 import 'package:certifications/domain/models/attempt.dart';
 import 'package:certifications/domain/services/attempt_api_service.dart';
 import 'package:flutter/material.dart';
 import 'package:certifications/domain/services/attempt_visual_service.dart';
 import 'package:certifications/presentation/components/quiz/attempt_question_visuals.dart';
+import 'package:certifications/presentation/components/quiz/question_visual_spec_view.dart';
 import 'package:certifications/presentation/components/workspace/authenticated_shell.dart';
 
 /// A taking view backed only by the server's answer-key-free attempt DTO.
@@ -29,6 +31,9 @@ class AttemptScreen extends StatefulWidget {
 
 class _AttemptScreenState extends State<AttemptScreen>
     with WidgetsBindingObserver {
+  static const String _defaultMonitoringNoticeEn =
+      'Observable browser focus and visibility events are recorded during active attempts without automated cheating verdicts.';
+
   late final AttemptApiService _api = widget.api ?? AttemptApiService();
   late final _visuals = widget.visualService ?? AttemptVisualService();
   AttemptView? _attempt;
@@ -264,6 +269,14 @@ class _AttemptScreenState extends State<AttemptScreen>
     );
   }
 
+  String _displayMonitoringNotice(BuildContext context, String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.isEmpty || trimmed == _defaultMonitoringNoticeEn) {
+      return context.tr('attemptMonitoringNotice');
+    }
+    return trimmed;
+  }
+
   Widget _buildAttempt(BuildContext context, AttemptView attempt) {
     if (attempt.questions.isEmpty) {
       return Center(child: Text(context.tr('attemptNoQuestions')));
@@ -283,113 +296,326 @@ class _AttemptScreenState extends State<AttemptScreen>
         ),
       );
     }
+
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final semantic = SemanticPalette.of(context);
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final horizontalPadding = screenWidth < 600 ? 16.0 : 28.0;
     final question = attempt.questions[_index];
-    return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 760),
-        child: ListView(
-          padding: const EdgeInsets.all(20),
+    final hasSpec = question.visualSpec != null;
+    final hasLegacyVisuals = !hasSpec && question.visuals.isNotEmpty;
+    final hasVisual = hasSpec || hasLegacyVisuals;
+
+    final Widget? visualWidget = hasSpec
+        ? QuestionVisualSpecView(
+            key: ValueKey('spec-${attempt.id}/${question.questionVersionId}'),
+            visualSpec: question.visualSpec!,
+          )
+        : hasLegacyVisuals
+        ? AttemptQuestionVisuals(
+            key: ValueKey('${attempt.id}/${question.questionVersionId}'),
+            attemptId: attempt.id,
+            questionVersionId: question.questionVersionId,
+            visuals: question.visuals,
+            service: _visuals,
+            returnPath: '/v1/attempts/${Uri.encodeComponent(attempt.id)}',
+          )
+        : null;
+
+    final questionAndChoices = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
           children: [
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Icon(Icons.visibility_outlined),
-                    const SizedBox(width: 12),
-                    Expanded(child: Text(attempt.monitoringNotice)),
-                  ],
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: semantic.infoBg,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: semantic.infoBorder),
+              ),
+              child: Text(
+                context.trParams('attemptQuestionPosition', {
+                  'current': '${_index + 1}',
+                  'total': '${attempt.questions.length}',
+                }),
+                style: theme.textTheme.labelMedium?.copyWith(
+                  color: semantic.info,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              context.trParams('attemptQuestionPosition', {
-                'current': '${_index + 1}',
-                'total': '${attempt.questions.length}',
-              }),
-              style: Theme.of(context).textTheme.labelLarge,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              question.prompt,
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 16),
-            if (question.visuals.isNotEmpty) ...[
-              AttemptQuestionVisuals(
-                key: ValueKey('${attempt.id}/${question.questionVersionId}'),
-                attemptId: attempt.id,
-                questionVersionId: question.questionVersionId,
-                visuals: question.visuals,
-                service: _visuals,
-                returnPath: '/v1/attempts/${Uri.encodeComponent(attempt.id)}',
-              ),
-              const SizedBox(height: 16),
-            ],
-            RadioGroup<String>(
-              groupValue: _answers[question.questionId],
-              onChanged: (value) {
-                if (!_saving && !_submitting && value != null) {
-                  _select(question, value);
-                }
-              },
-              child: Column(
-                children: [
-                  for (final raw in question.alternatives)
-                    if (raw is Map &&
-                        raw['id'] is String &&
-                        raw['text'] is String)
-                      RadioListTile<String>(
-                        value: raw['id'] as String,
-                        title: Text(raw['text'] as String),
-                        controlAffinity: ListTileControlAffinity.leading,
-                      ),
-                ],
-              ),
-            ),
-            if (_saving) const LinearProgressIndicator(),
-            if (_error != null) ...[
-              const SizedBox(height: 12),
-              Text(
-                _error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ],
-            const SizedBox(height: 20),
-            Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              runSpacing: 12,
-              spacing: 12,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: _index == 0 || _saving
-                      ? null
-                      : () => setState(() => _index--),
-                  icon: const Icon(Icons.arrow_back),
-                  label: Text(context.tr('previous')),
-                ),
-                if (_index < attempt.questions.length - 1)
-                  FilledButton.icon(
-                    onPressed: _saving ? null : () => setState(() => _index++),
-                    icon: const Icon(Icons.arrow_forward),
-                    label: Text(context.tr('next')),
-                  )
-                else
-                  FilledButton.icon(
-                    onPressed: _saving || _submitting ? null : _submit,
-                    icon: _submitting
-                        ? const SizedBox.square(
-                            dimension: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.check),
-                    label: Text(context.tr('submit')),
-                  ),
-              ],
             ),
           ],
+        ),
+        const SizedBox(height: 14),
+        Text(
+          question.prompt,
+          style: theme.textTheme.headlineSmall?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 18),
+        RadioGroup<String>(
+          groupValue: _answers[question.questionId],
+          onChanged: (value) {
+            if (!_saving && !_submitting && value != null) {
+              _select(question, value);
+            }
+          },
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              for (final raw in question.alternatives)
+                if (raw is Map &&
+                    raw['id'] is String &&
+                    raw['text'] is String) ...[
+                  Builder(
+                    builder: (context) {
+                      final optionId = raw['id'] as String;
+                      final selected =
+                          _answers[question.questionId] == optionId;
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? scheme.primary.withValues(alpha: 0.06)
+                              : scheme.surface,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: selected
+                                ? scheme.primary
+                                : scheme.outlineVariant,
+                            width: selected ? 1.5 : 1,
+                          ),
+                        ),
+                        child: RadioListTile<String>(
+                          value: optionId,
+                          title: Text(
+                            raw['text'] as String,
+                            style: theme.textTheme.bodyLarge,
+                          ),
+                          controlAffinity: ListTileControlAffinity.leading,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 4,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+            ],
+          ),
+        ),
+      ],
+    );
+
+    return Align(
+      alignment: Alignment.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 1120),
+        child: LayoutBuilder(
+          builder: (context, bounds) {
+            final twoColumn = bounds.maxWidth >= 1080 && hasVisual;
+            return ListView(
+              padding: EdgeInsets.fromLTRB(
+                horizontalPadding,
+                screenWidth < 600 ? 16 : 24,
+                horizontalPadding,
+                32,
+              ),
+              children: [
+                Container(
+                  key: const Key('attempt-monitoring-notice'),
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: semantic.infoBg,
+                    borderRadius: BorderRadius.circular(AppTheme.radiusLarge),
+                    border: Border.all(color: semantic.infoBorder),
+                  ),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.visibility_outlined,
+                        color: semantic.info,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          _displayMonitoringNotice(
+                            context,
+                            attempt.monitoringNotice,
+                          ),
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: scheme.onSurface,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
+                if (twoColumn)
+                  Row(
+                    key: const Key('attempt-two-column-layout'),
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(flex: 6, child: visualWidget!),
+                      const SizedBox(width: 24),
+                      Expanded(flex: 5, child: questionAndChoices),
+                    ],
+                  )
+                else ...[
+                  if (hasVisual) ...[
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: semantic.infoBg,
+                            borderRadius: BorderRadius.circular(999),
+                            border: Border.all(color: semantic.infoBorder),
+                          ),
+                          child: Text(
+                            context.trParams('attemptQuestionPosition', {
+                              'current': '${_index + 1}',
+                              'total': '${attempt.questions.length}',
+                            }),
+                            style: theme.textTheme.labelMedium?.copyWith(
+                              color: semantic.info,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      question.prompt,
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    visualWidget!,
+                    const SizedBox(height: 20),
+                    RadioGroup<String>(
+                      groupValue: _answers[question.questionId],
+                      onChanged: (value) {
+                        if (!_saving && !_submitting && value != null) {
+                          _select(question, value);
+                        }
+                      },
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final raw in question.alternatives)
+                            if (raw is Map &&
+                                raw['id'] is String &&
+                                raw['text'] is String)
+                              Builder(
+                                builder: (context) {
+                                  final optionId = raw['id'] as String;
+                                  final selected =
+                                      _answers[question.questionId] == optionId;
+                                  return Container(
+                                    margin: const EdgeInsets.only(bottom: 10),
+                                    decoration: BoxDecoration(
+                                      color: selected
+                                          ? scheme.primary.withValues(
+                                              alpha: 0.06,
+                                            )
+                                          : scheme.surface,
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: selected
+                                            ? scheme.primary
+                                            : scheme.outlineVariant,
+                                        width: selected ? 1.5 : 1,
+                                      ),
+                                    ),
+                                    child: RadioListTile<String>(
+                                      value: optionId,
+                                      title: Text(
+                                        raw['text'] as String,
+                                        style: theme.textTheme.bodyLarge,
+                                      ),
+                                      controlAffinity:
+                                          ListTileControlAffinity.leading,
+                                      contentPadding:
+                                          const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 4,
+                                          ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                    ),
+                                  );
+                                },
+                              ),
+                        ],
+                      ),
+                    ),
+                  ] else
+                    questionAndChoices,
+                ],
+                if (_saving) ...[
+                  const SizedBox(height: 12),
+                  const LinearProgressIndicator(),
+                ],
+                if (_error != null) ...[
+                  const SizedBox(height: 12),
+                  Text(_error!, style: TextStyle(color: scheme.error)),
+                ],
+                const SizedBox(height: 24),
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  runSpacing: 12,
+                  spacing: 12,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: _index == 0 || _saving
+                          ? null
+                          : () => setState(() => _index--),
+                      icon: const Icon(Icons.arrow_back),
+                      label: Text(context.tr('previous')),
+                    ),
+                    if (_index < attempt.questions.length - 1)
+                      FilledButton.icon(
+                        onPressed: _saving
+                            ? null
+                            : () => setState(() => _index++),
+                        icon: const Icon(Icons.arrow_forward),
+                        label: Text(context.tr('next')),
+                      )
+                    else
+                      FilledButton.icon(
+                        onPressed: _saving || _submitting ? null : _submit,
+                        icon: _submitting
+                            ? const SizedBox.square(
+                                dimension: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.check),
+                        label: Text(context.tr('submit')),
+                      ),
+                  ],
+                ),
+              ],
+            );
+          },
         ),
       ),
     );

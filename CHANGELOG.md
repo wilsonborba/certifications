@@ -5,6 +5,59 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+
+## [2.4.0] - Unreleased
+
+### Apple native delivery
+
+- Prepare macOS, iPhone and iPad application identity, native sign-in platform values, secure-storage entitlements and prepared-study receivers.
+- Add pinned hosted Apple builds, unsigned device QA artifacts, universal binary checks and native startup/OS Keychain smoke checks.
+- Use the macOS login Keychain for ordinary desktop builds, preserving readable entitled sessions and preventing old-session restoration after logout.
+- Keep unsigned and simulator packages separate from approved public install channels. Signed distribution and universal-link association require verified release configuration.
+
+## [2.3.2] - 2026-12-13
+
+### Visual contrast and layout polish
+
+- Allow two-line wrapping on desktop sidebar navigation labels so Portuguese items such as `Histórico de tentativas` and `Explorar questionários` render without clipping.
+- Soften the active collapsed sidebar icon container (`primary` 12% tint with 28% border) so the active icon keeps high contrast in light and dark modes.
+- Set explicit `onSecondaryContainer` foreground contrast and bold weight on the selected language pill inside `SidebarAccountPanel`.
+- Harmonize the expanded `Questões` mini-stat tile tint (`primary` 8% fill and 24% border) to match the calm visual weight of the neighboring study stat tiles.
+
+## [2.3.1] - 2026-12-13
+
+### Studies management UX
+
+- Parse batched study summary counts (`source_count`, `question_count`, `ai_question_count`, `creator_question_count`, `attempt_count`) and compute effective study status so draft quizzes display as Draft rather than Active.
+- Remove the Expired filter chip from the Studies status bar, keeping All statuses, Draft, and Active with semantic blue and emerald highlights.
+- Style Studies status badges, card icons, and primary action buttons with semantic blue (Draft and Generating), emerald (Active), and amber (Resume attempt and Practice mode) accents.
+- Replace the Quick info popup dialog with a smooth inline expandable card chevron displaying structured mini-stat tiles (Files, Questions with AI/Creator breakdown, Attempts, Certificate eligibility, and Updated date) and remove redundant duplicate actions from the overflow menu.
+
+### Collapsible sidebar and inline account menu
+
+- Persist desktop sidebar collapse state in `AppPreferences` and animate the left sidebar smoothly between 240px and 72px with tooltipped icon rail controls.
+- Replace the overflowing sidebar account flyout with an inline expandable `SidebarAccountPanel` strictly constrained inside the sidebar and mobile drawer wall, keeping keyboard Escape, outside-tap, and Android nested Back dismissal intact.
+- Keep the Studies sidebar item active on `/v1/studies/:study_id/public-questions` and widen the desktop Public Question Picker language dropdown to 220px so Portuguese labels render without truncation.
+
+## [2.3.0] - 2026-12-13
+
+### Quiz composition and public question reuse
+
+- Separate Compose quiz and Reuse public questions into two full-width screens. Add route `/v1/studies/:study_id/public-questions` with debounced search, language and origin filters, responsive multi-column cards, real pagination, and a persistent selection action bar.
+- Show an answer-disclosure warning before Edit, Add manual question, and Import CSV on undisclosed drafts, with a persistent checkbox to stop showing the warning while still sending explicit practice-only confirmation on reveal.
+- Hide the Edit button on immutable reused public questions and display a neutral read-only badge instead.
+
+### Model-generated visuals
+
+- Remove the manual Asodya Reports project and dataset picker from Compose quiz.
+- Upgrade `reports_view` to `^0.3.0` and render structured `visual_spec` charts, tables, and directed diagrams natively across Compose quiz, Quiz attempt, and Attempt results with full-size enlargement and safe table fallback.
+
+### Attempt and results review layout
+
+- Widen desktop workspace, composition, attempt, and results layouts with balanced semantic colors across light and dark themes.
+- Localize the default attempt monitoring notice in English, Portuguese, and Thai, and show visuals alongside choices in a two-column layout on wide desktops.
+- Separate the Attempt results score summary and certificate card, space the breakdown metric cards into a horizontal grid with gutters, color-code answer feedback, and frame explanations in spaced callout panels.
+
 ## [2.2.2] - 2026-12-13
 
 ### Reports authoring preview
