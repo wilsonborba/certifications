@@ -21,6 +21,8 @@ class _MemoryPreferences extends LocalSourceAdapter {
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  // This test-only entry exposes actual rendered labels to native XCTest.
+  WidgetsBinding.instance.ensureSemantics();
   const expected = '/v1/studies/00000000-0000-4000-8000-000000000079';
   final observed = ValueNotifier<bool>(false);
   final secureStorageVerified = ValueNotifier<bool>(false);
