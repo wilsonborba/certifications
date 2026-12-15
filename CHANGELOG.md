@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [2.4.4] - 2026-12-16
+
+### Downloads
+
+- Present one direct gateway download for macOS, iPhone and iPad in English, Portuguese and Thai, including initial HTML.
+- Remove duplicate Apple channel options and status placeholders. Keep installation help secondary and preserve Linux archive/CLI and Android phone/tablet downloads.
+
 ## [2.4.3] - Unreleased
 
 ### Public platform copy
