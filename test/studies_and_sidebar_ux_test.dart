@@ -65,7 +65,9 @@ Widget _wrapApp(
 }) {
   final prefs =
       preferences ??
-      (AppPreferences(storage: _MemoryStorage())..locale = locale);
+      (AppPreferences(storage: _MemoryStorage())
+        ..locale = locale
+        ..themeMode = ThemeMode.light);
   final sess =
       session ??
       (SessionService()
