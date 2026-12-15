@@ -29,29 +29,43 @@ jobs:
       - name: Resolve exact app dependencies
         run: flutter pub get --enforce-lockfile
       - name: Native shared contracts
-        run: flutter test --concurrency=1 test/native_auth_service_test.dart test/native_study_links_test.dart test/prepared_study_destination_test.dart test/build_metadata_test.dart
+        run: flutter test --concurrency=1 test/native_auth_service_test.dart test/native_study_links_test.dart test/prepared_study_destination_test.dart test/build_metadata_test.dart test/native_session_store_test.dart
       - name: Public Apple channel validation
         run: node scripts/tests/apple_channels_test.cjs
       - name: Build universal macOS QA application
         run: |
           scripts/build_apple_app.sh macos
           python3 scripts/check_apple_bundle.py build/macos/Build/Products/Release/Certifications.app --output .cache/apple-build/macos-binaries.json
+      - name: Export compiled Mac QA archive immediately
+        run: scripts/package_apple_qa.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: certifications-macos-qa-${{ github.sha }}
+          path: |
+            .cache/apple-build/certifications-macos-universal-adhoc-qa.*
+            .cache/apple-build/macos-binaries.json
+            .cache/apple-build/macos.json
+          retention-days: 7
       - name: Build unsigned iPhone and iPad device application
         run: scripts/build_apple_app.sh ios
+      - name: Export compiled iOS device QA archive immediately
+        run: scripts/package_apple_qa.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: certifications-ios-device-qa-${{ github.sha }}
+          path: .cache/apple-build/certifications-ios-device-unsigned-qa.*
+          retention-days: 7
+      - name: Verify normal macOS launch and OS Keychain
+        run: python3 scripts/apple_macos_smoke.py
       - name: Build and run actual iPhone and iPad simulators
         run: |
-          export GEM_HOME="$GITHUB_WORKSPACE/.cache/gems"
-          export GEM_PATH="$GEM_HOME:$(ruby -e 'print Gem.path.join(":" )')"
-          gem install xcodeproj --version 1.27.0 --no-document --install-dir "$GEM_HOME"
-          ruby scripts/prepare_apple_ui_tests.rb
           scripts/build_apple_app.sh simulator
           python3 scripts/apple_smoke.py
-      - name: Verify actual macOS cold and warm study continuation
-        run: python3 scripts/apple_macos_smoke.py
       - name: Package QA evidence with actual hashes
         if: always()
         run: |
           scripts/package_apple_qa.sh
+          rm -rf .cache/apple-build/production-macos.app .cache/apple-build/production-simulator.app .cache/apple-build/storage-probe-simulator.app
           python3 - <<'PY'
           from pathlib import Path
           import hashlib,json
@@ -64,6 +78,10 @@ jobs:
         if: always()
         with:
           name: certifications-apple-qa-${{ github.sha }}
-          path: .cache/apple-build
+          path: |
+            .cache/apple-build/*.json
+            .cache/apple-build/*.png
+            .cache/apple-build/*.log
+            .cache/apple-build/certifications-ios-simulator-qa.zip
           retention-days: 7
           if-no-files-found: error

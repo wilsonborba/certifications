@@ -229,6 +229,8 @@ class AppLocalizations {
       "nativeFinish": "Finish sign in",
       "nativeChecking": "Checking…",
       "nativeRestart": "Start again",
+      "nativeStartFailed":
+          "Could not open secure sign in. Unlock your login Keychain if requested, then try again.",
       "nativeNotFinished": "Finish signing in in your browser, then try again.",
       "nativeFailed": "Could not finish sign in. Start again or try again.",
 
@@ -1179,6 +1181,8 @@ class AppLocalizations {
       "nativeFinish": "Concluir acesso",
       "nativeChecking": "Verificando…",
       "nativeRestart": "Começar novamente",
+      "nativeStartFailed":
+          "Não foi possível abrir o acesso seguro. Desbloqueie o Chaves de início de sessão se solicitado e tente novamente.",
       "nativeNotFinished": "Conclua o acesso no navegador e tente novamente.",
       "nativeFailed":
           "Não foi possível concluir o acesso. Comece novamente ou tente outra vez.",
@@ -2134,6 +2138,8 @@ class AppLocalizations {
       "nativeFinish": "เสร็จสิ้นการเข้าสู่ระบบ",
       "nativeChecking": "กำลังตรวจสอบ…",
       "nativeRestart": "เริ่มใหม่",
+      "nativeStartFailed":
+          "เปิดการเข้าสู่ระบบอย่างปลอดภัยไม่ได้ หากระบบขอให้ปลดล็อกพวงกุญแจการเข้าสู่ระบบ ให้ปลดล็อกแล้วลองอีกครั้ง",
       "nativeNotFinished": "เข้าสู่ระบบให้เสร็จในเบราว์เซอร์ แล้วลองอีกครั้ง",
       "nativeFailed": "ไม่สามารถเข้าสู่ระบบได้ กรุณาเริ่มใหม่หรือลองอีกครั้ง",
 

@@ -4,10 +4,12 @@ import 'package:certifications/domain/services/draft_progress_store.dart';
 
 /// Widget fixtures exercise persistence semantics without filesystem work in
 /// Flutter's fake async clock. Native disk integration remains separately tested.
-final memoryDraftProgressStore = DraftProgressStore(storage: _MemoryStorage());
+final memoryDraftProgressStore = DraftProgressStore(
+  storage: MemoryLocalSourceAdapter(),
+);
 
-class _MemoryStorage extends LocalSourceAdapter {
-  _MemoryStorage() : super(namespace: 'widget-draft-fixture');
+class MemoryLocalSourceAdapter extends LocalSourceAdapter {
+  MemoryLocalSourceAdapter({super.namespace = 'widget-draft-fixture'});
   final _values = <String, dynamic>{};
   dynamic _copy(dynamic value) => jsonDecode(jsonEncode(value));
   @override
