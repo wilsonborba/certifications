@@ -2,7 +2,7 @@ import Flutter
 import UIKit
 
 @main
-@objc class AppDelegate: FlutterAppDelegate {
+@objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
   private var studyChannel: FlutterMethodChannel?
   private var pendingStudy: String?
   private var studyReceiverReady = false
@@ -11,21 +11,21 @@ import UIKit
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
-    GeneratedPluginRegistrant.register(with: self)
-    let launched = super.application(application, didFinishLaunchingWithOptions: launchOptions)
-    if let controller = window?.rootViewController as? FlutterViewController {
-      let channel = FlutterMethodChannel(
-        name: "com.asodya.certifications/study_links", binaryMessenger: controller.binaryMessenger)
-      studyChannel = channel
-      channel.setMethodCallHandler { [weak self] call, result in
-        guard call.method == "ready" else { result(FlutterMethodNotImplemented); return }
-        self?.studyReceiverReady = true
-        result(self?.pendingStudy)
-        self?.pendingStudy = nil
-      }
+    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+  }
+
+  func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
+    GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    let channel = FlutterMethodChannel(
+      name: "com.asodya.certifications/study_links",
+      binaryMessenger: engineBridge.applicationRegistrar.messenger())
+    studyChannel = channel
+    channel.setMethodCallHandler { [weak self] call, result in
+      guard call.method == "ready" else { result(FlutterMethodNotImplemented); return }
+      self?.studyReceiverReady = true
+      result(self?.pendingStudy)
+      self?.pendingStudy = nil
     }
-    if let initialURL = launchOptions?[.url] as? URL { _ = receiveStudy(initialURL) }
-    return launched
   }
 
   override func application(
@@ -44,7 +44,8 @@ import UIKit
     return super.application(application, continue: userActivity, restorationHandler: restorationHandler)
   }
 
-  private func receiveStudy(_ url: URL) -> Bool {
+  @discardableResult
+  func receiveStudy(_ url: URL) -> Bool {
     let value = url.absoluteString
     let pattern = #"^(?:https://certifications\.asodya\.com|asodya-certifications://open)/v1/studies/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"#
     guard value.utf8.count <= 256,

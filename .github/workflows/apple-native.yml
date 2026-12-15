@@ -31,7 +31,9 @@ jobs:
       - name: Native shared contracts
         run: flutter test --concurrency=1 test/native_auth_service_test.dart test/native_study_links_test.dart test/prepared_study_destination_test.dart
       - name: Build universal macOS QA application
-        run: scripts/build_apple_app.sh macos
+        run: |
+          scripts/build_apple_app.sh macos
+          python3 scripts/check_apple_bundle.py build/macos/Build/Products/Release/Certifications.app --output .cache/apple-build/macos-binaries.json
       - name: Build unsigned iPhone and iPad device application
         run: scripts/build_apple_app.sh ios
       - name: Build and run actual iPhone and iPad simulators
@@ -46,6 +48,7 @@ jobs:
       - name: Package QA evidence with actual hashes
         if: always()
         run: |
+          scripts/package_apple_qa.sh
           python3 - <<'PY'
           from pathlib import Path
           import hashlib,json
