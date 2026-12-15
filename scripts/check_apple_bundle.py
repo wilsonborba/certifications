@@ -24,7 +24,12 @@ for path in sorted(args.bundle.rglob('*')):
     linked = [line.strip() for line in dependencies.splitlines() if line.startswith('\t')]
     if any('/.cache/' in line or '/Users/' in line for line in linked):
         raise SystemExit('A packaged binary links to a build directory')
-    rows.append({'file':str(path.relative_to(args.bundle)),'architectures':architectures,'dependencies':linked})
+    load_commands = subprocess.check_output(['otool', '-l', str(path)], text=True)
+    lines = load_commands.splitlines()
+    runpaths = [lines[index + 2].strip().split(' (offset')[0].removeprefix('path ') for index, line in enumerate(lines) if line.strip() == 'cmd LC_RPATH']
+    if any('/.cache/' in value or '/Users/' in value for value in runpaths):
+        raise SystemExit('A packaged binary has a build-directory runtime search path')
+    rows.append({'runpaths': runpaths, 'file':str(path.relative_to(args.bundle)),'architectures':architectures,'dependencies':linked})
 if not rows:
     raise SystemExit('The application contains no Mach-O binaries')
 args.output.write_text(json.dumps(rows,indent=2)+'\n')
