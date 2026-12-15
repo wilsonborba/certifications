@@ -6,6 +6,7 @@ const manualScript = fs.readFileSync('web/downloads/manual_channels.js', 'utf8')
 const html = fs.readFileSync('web/downloads/index.html', 'utf8').replace(
   '<script src="/downloads/apple_channels.js"></script>', '<script>' + appleScript + '</script>').replace(
     '<script src="/downloads/manual_channels.js"></script>', '<script>' + manualScript + '</script>');
+assert.ok(!html.includes('Choose Android for your phone or tablet, or Linux for your desktop'), 'fallback HTML must include all actual platform options');
 const base = {available:true, version:'2.4.0', build_number:18, sha256:'a'.repeat(64),
   size_bytes:1234, distribution:'developer_id_notarized', architectures:['arm64','x86_64']};
 async function page(available, manual = 'ready', device = null) {
