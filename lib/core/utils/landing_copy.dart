@@ -4,7 +4,7 @@
 /// between words, so a line can wrap on every renderer.
 const landingCopy = <String, Map<String, String>>{
   'en': {
-    'lpDownloadApps': 'Download for Android or Linux',
+    'lpDownloadApps': 'Download the app',
     'lpDownloadStatus': 'Choose your platform and check the available release.',
     'lpHeroSub':
         'Add your files. We create a quiz with sources. Finish it and share a certificate with your score.',
@@ -76,7 +76,7 @@ const landingCopy = <String, Map<String, String>>{
     'lpBack': 'Back to home',
   },
   'pt': {
-    'lpDownloadApps': 'Baixar para Android ou Linux',
+    'lpDownloadApps': 'Baixar o aplicativo',
     'lpDownloadStatus': 'Escolha sua plataforma e confira a versão disponível.',
     'lpHeroSub':
         'Adicione seus arquivos. Criamos um quiz com fontes. Termine e compartilhe um certificado com a sua nota.',
@@ -149,7 +149,7 @@ const landingCopy = <String, Map<String, String>>{
     'lpBack': 'Voltar ao início',
   },
   'th': {
-    'lpDownloadApps': 'ดาวน์โหลดสำหรับ Android หรือ Linux',
+    'lpDownloadApps': 'ดาวน์โหลดแอป',
     'lpDownloadStatus': 'เลือกแพลตฟอร์มและตรวจสอบรุ่นที่พร้อมใช้งาน',
     'lpHeroSub':
         'เพิ่ม​ไฟล์​ของ​คุณ เรา​สร้าง​แบบ​ทดสอบ​พร้อม​แหล่ง​อ้างอิง ทำ​ให้​เสร็จ​แล้ว​แชร์​ใบ​รับรอง​พร้อม​คะแนน​ของ​คุณ',
