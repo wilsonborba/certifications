@@ -55,6 +55,9 @@ async function page(fail = false, device = null) {
         assert.equal(doc.querySelector('[data-tab='+link.dataset.installPlatform+']').getAttribute('aria-selected'),'true');
       }
     }
+    doc.querySelector('[data-platform=linux-x64] [data-install-platform=linux]').click();
+    assert.equal(doc.querySelector('#panel-linux').hidden,false);
+    assert.equal(doc.querySelectorAll('#linux-command').length,1);
     assert.equal(doc.querySelector('#linux-command').textContent,'curl -fsSL https://certifications.asodya.com/install.sh | bash');
     if (!failure) {
       assert.equal(doc.querySelector('[data-platform=linux-x64] .button').href,api+'linux-x64/tar.gz');
