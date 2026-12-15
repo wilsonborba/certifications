@@ -99,7 +99,7 @@ double contrast(Color a, Color b) {
 void main() {
   setUpAll(loadFonts);
 
-  testWidgets('Android and Linux chooser is visible on phone and desktop', (
+  testWidgets('platform chooser is visible on phone and desktop', (
     tester,
   ) async {
     for (final width in [390.0, 1440.0]) {
@@ -112,7 +112,13 @@ void main() {
         await tester.pump();
         expect(downloaded, before + 1);
         expect(
-          find.text(landingCopy[language]!['lpDownloadApps']!),
+          find.text(
+            {
+              'en': 'Download the app',
+              'pt': 'Baixar o aplicativo',
+              'th': 'ดาวน์โหลดแอป',
+            }[language]!,
+          ),
           findsOneWidget,
         );
       }
