@@ -1,9 +1,9 @@
+import 'support/memory_draft_progress.dart';
 import 'dart:async';
 
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/domain/models/quiz_wizard_data.dart';
 import 'package:certifications/domain/models/study.dart';
-import 'package:certifications/domain/services/draft_progress_store.dart';
 import 'package:certifications/domain/services/study_api_service.dart';
 import 'package:certifications/presentation/widgets/quiz_wizard/on_quiz_wizard.dart';
 import 'package:flutter/material.dart';
@@ -194,7 +194,7 @@ Widget _app({
     draft: _draft(),
     onGenerate: () {},
     apiService: api,
-    progressStore: DraftProgressStore.instance,
+    progressStore: memoryDraftProgressStore,
   ),
 );
 
@@ -208,7 +208,7 @@ Future<void> _inspect(WidgetTester tester, Locale locale) async {
 
 Future<void> _clearInspectionProgress(WidgetTester tester) async {
   const studyId = 'inspection-study';
-  final store = DraftProgressStore.instance;
+  final store = memoryDraftProgressStore;
   await store.clear(studyId);
   addTearDown(() => store.clear(studyId));
 }

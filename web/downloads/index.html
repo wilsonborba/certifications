@@ -11,7 +11,7 @@
 :root[data-theme=light]{color-scheme:light;--bg:#fff;--surface:#f5f5f5;--text:#000;--muted:#4a4a4a;--border:#dedede;--accent:#a201ff;--on-accent:#fff}
 :root[data-theme=dark]{color-scheme:dark;--bg:#0a0a0a;--surface:#1a1a1a;--text:#fff;--muted:#d9d9d9;--border:#3a3a3a;--accent:#d18bff;--on-accent:#1a0026}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text)}main{max-width:1080px;margin:auto;padding:28px 24px 60px}nav{display:flex;justify-content:space-between;align-items:center;gap:24px}a{color:inherit;text-underline-offset:5px}nav a{text-decoration:none}.brand{font-size:22px;font-weight:700}.controls{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.controls button,.controls select{font:inherit;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:8px;padding:8px}.tag{color:var(--accent);font-size:14px;font-weight:600}h1{font-size:clamp(36px,6vw,60px);line-height:1.12;letter-spacing:-.03em;margin:16px 0}header{padding:68px 0 32px}p{color:var(--muted);line-height:1.6;max-width:650px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:28px;display:flex;flex-direction:column;align-items:flex-start}.symbol{color:var(--accent)}.symbol svg{width:36px;height:36px}.card h2{font-size:26px;margin:16px 0 0}.card p{flex:1}.button{display:inline-block;background:var(--accent);color:var(--on-accent);border-radius:10px;padding:14px 24px;text-decoration:none;font-weight:600;border:0}.button[aria-disabled=true]{background:var(--border);color:var(--muted);pointer-events:none}.meta{font-size:14px;margin-top:18px;color:var(--muted);overflow-wrap:anywhere}.sha{font-family:monospace;font-size:12px;word-break:break-all;max-width:100%}footer{margin-top:40px;border-top:1px solid var(--border);padding-top:22px;font-size:14px;color:var(--muted)}.browser{margin-top:24px}a:focus-visible,button:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:4px}@media(max-width:650px){.grid{grid-template-columns:1fr}header{padding-top:44px}.card{padding:24px}nav{align-items:flex-start}.controls{justify-content:flex-end;gap:8px}.controls a{width:100%;text-align:right;font-size:14px}}
-.install-guide{margin-top:32px;border:1px solid var(--border);border-radius:14px;padding:28px}.install-guide h2{font-size:26px;margin:0 0 20px}.platform-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px}.platform-tabs button,.copy-command{font:inherit;border:1px solid var(--border);border-radius:8px;padding:10px 16px;background:var(--bg);color:var(--text);cursor:pointer}.platform-tabs [aria-selected=true]{border-color:var(--accent);color:var(--accent);font-weight:700}.install-command{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px;border:1px solid var(--border);border-radius:10px;background:var(--surface)}.install-command code{font-size:14px;line-height:1.6;overflow-wrap:anywhere;flex:1;min-width:200px}.install-guide ol{padding-left:24px;color:var(--muted);line-height:1.8}[hidden]{display:none!important}
+.apple-actions{display:flex;gap:12px;flex-wrap:wrap}.install-guide{margin-top:32px;border:1px solid var(--border);border-radius:14px;padding:28px}.install-guide h2{font-size:26px;margin:0 0 20px}.platform-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:24px}.platform-tabs button,.copy-command{font:inherit;border:1px solid var(--border);border-radius:8px;padding:10px 16px;background:var(--bg);color:var(--text);cursor:pointer}.platform-tabs [aria-selected=true]{border-color:var(--accent);color:var(--accent);font-weight:700}.install-command{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px;border:1px solid var(--border);border-radius:10px;background:var(--surface)}.install-command code{font-size:14px;line-height:1.6;overflow-wrap:anywhere;flex:1;min-width:200px}.install-guide ol{padding-left:24px;color:var(--muted);line-height:1.8}[hidden]{display:none!important}
 </style>
 </head>
 <body><main>
@@ -20,6 +20,8 @@
 <div class="grid">
 <section class="card" data-platform="android"><span class="symbol" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="2" width="16" height="28" rx="3"/><path d="M13 6h6m-4 20h2"/></svg></span><h2>Android</h2><p data-i18n="androidHelp">For your phone and tablet. Download the APK, then allow your browser to install this app when Android asks.</p><a class="button" aria-disabled="true" data-i18n="checking">Checking availability…</a><div class="meta" role="status"></div><details hidden><summary data-i18n="checksum">SHA-256 checksum</summary><p class="sha"></p></details></section>
 <section class="card" data-platform="linux-x64"><span class="symbol" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="28" height="20" rx="2"/><path d="M16 23v6m-7 0h14"/></svg></span><h2>Linux desktop</h2><p data-i18n="linuxHelp">For 64-bit Linux. Extract the archive, then run <code>./install.sh</code> in the extracted folder. Start Certifications from your applications menu.</p><a class="button" aria-disabled="true" data-i18n="checking">Checking availability…</a><div class="meta" role="status"></div><details hidden><summary data-i18n="checksum">SHA-256 checksum</summary><p class="sha"></p></details></section>
+<section class="card" data-apple-channel="macos"><span class="symbol" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="28" height="20" rx="2"/><path d="M16 23v6m-7 0h14"/></svg></span><h2>Mac</h2><p data-i18n="macHelp">The Mac app is being verified for Apple silicon and Intel. A signed download is not available yet.</p><div class="apple-actions"></div><div class="meta" role="status" aria-live="polite"></div><a href="/" data-i18n="open">Open in browser ↗</a></section>
+<section class="card" data-apple-channel="ios"><span class="symbol" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="24" height="28" rx="3"/><path d="M13 26h6"/></svg></span><h2>iPhone / iPad</h2><p data-i18n="iosHelp">One app is being verified for iPhone and iPad. An approved installation channel is not available yet.</p><div class="apple-actions"></div><div class="meta" role="status" aria-live="polite"></div><a href="/" data-i18n="open">Open in browser ↗</a></section>
 </div>
 <section class="install-guide" aria-labelledby="install-title"><h2 id="install-title" data-i18n="installHeading">Installation</h2>
 <div class="platform-tabs" role="tablist" aria-label="Installation platform">
@@ -35,6 +37,7 @@
 <p class="browser"><a href="/" data-i18n="browser">Use Certifications in your browser</a></p>
 <footer data-i18n="footer">Certifications by Asodya. Download links appear when an app release is available.</footer>
 </main>
+<script src="/downloads/apple_channels.js"></script>
 <script>
 'use strict';
 const copy = {
@@ -45,9 +48,37 @@ const copy = {
 Object.assign(copy.en,{"installHeading": "Installation", "webTab": "Browser", "installLinuxIntro": "Run this command as your normal desktop user. It checks the active release size and SHA-256 before installation.", "copyCommand": "Copy command", "copied": "Command copied", "copyFallback": "Select and copy the command above.", "linuxStepOne": "Close Certifications before updating.", "linuxStepTwo": "Open a terminal and run the command. Do not use sudo.", "linuxStepThree": "Open Certifications from your applications menu. Run the same command again to update.", "linuxRequirement": "Linux x86-64 desktop with glibc 2.38 or newer, GTK 3 and libsecret. You can also download and extract the archive above, then run ./install.sh.", "androidStepOne": "Download the available APK using the button above.", "androidStepTwo": "Open the downloaded file. If Android asks, allow installation from the browser or file manager you used.", "androidStepThree": "Open Certifications and sign in. Keep the app to return to saved work.", "browserHelp": "Use the website without installing an app. Sign in to create studies and keep your progress."});
 Object.assign(copy.pt,{"installHeading": "Instalação", "webTab": "Navegador", "installLinuxIntro": "Execute este comando como seu usuário normal. Ele verifica o tamanho e o SHA-256 da versão ativa antes de instalar.", "copyCommand": "Copiar comando", "copied": "Comando copiado", "copyFallback": "Selecione e copie o comando acima.", "linuxStepOne": "Feche Certifications antes de atualizar.", "linuxStepTwo": "Abra um terminal e execute o comando. Não use sudo.", "linuxStepThree": "Abra Certifications no menu de aplicativos. Execute o mesmo comando novamente para atualizar.", "linuxRequirement": "Desktop Linux x86-64 com glibc 2.38 ou superior, GTK 3 e libsecret. Você também pode baixar e extrair o arquivo acima e executar ./install.sh.", "androidStepOne": "Baixe o APK disponível usando o botão acima.", "androidStepTwo": "Abra o arquivo baixado. Se o Android solicitar, permita a instalação pelo navegador ou gerenciador de arquivos utilizado.", "androidStepThree": "Abra Certifications e entre na sua conta. Mantenha o aplicativo para continuar o trabalho salvo.", "browserHelp": "Use o site sem instalar um aplicativo. Entre para criar estudos e manter seu progresso."});
 Object.assign(copy.th,{"installHeading": "การติดตั้ง", "webTab": "เบราว์เซอร์", "installLinuxIntro": "เรียกใช้คำสั่งนี้ในฐานะผู้ใช้เดสก์ท็อปปกติ ระบบจะตรวจสอบขนาดและ SHA-256 ของรุ่นที่ใช้งานก่อนติดตั้ง", "copyCommand": "คัดลอกคำสั่ง", "copied": "คัดลอกคำสั่งแล้ว", "copyFallback": "เลือกและคัดลอกคำสั่งด้านบน", "linuxStepOne": "ปิด Certifications ก่อนอัปเดต", "linuxStepTwo": "เปิดเทอร์มินัลแล้วเรียกใช้คำสั่ง ไม่ต้องใช้ sudo", "linuxStepThree": "เปิด Certifications จากเมนูแอปพลิเคชัน เรียกใช้คำสั่งเดิมอีกครั้งเพื่ออัปเดต", "linuxRequirement": "เดสก์ท็อป Linux x86-64 ที่มี glibc 2.38 ขึ้นไป, GTK 3 และ libsecret คุณยังสามารถดาวน์โหลดและแตกไฟล์ด้านบน แล้วเรียกใช้ ./install.sh", "androidStepOne": "ดาวน์โหลด APK ที่พร้อมใช้งานจากปุ่มด้านบน", "androidStepTwo": "เปิดไฟล์ที่ดาวน์โหลด หาก Android ถาม ให้อนุญาตการติดตั้งจากเบราว์เซอร์หรือตัวจัดการไฟล์ที่ใช้", "androidStepThree": "เปิด Certifications แล้วเข้าสู่ระบบ เก็บแอปไว้เพื่อกลับมาทำงานที่บันทึกไว้", "browserHelp": "ใช้เว็บไซต์โดยไม่ต้องติดตั้งแอป เข้าสู่ระบบเพื่อสร้างการเรียนและบันทึกความก้าวหน้า"});
+Object.assign(copy.en,{"intro": "Choose your platform. Use the browser while an app installation channel is unavailable.", "macHelp": "The Mac app is being verified for Apple silicon and Intel. A signed download is not available yet.", "iosHelp": "One app is being verified for iPhone and iPad. An approved installation channel is not available yet."});
+Object.assign(copy.pt,{"intro": "Escolha sua plataforma. Use o navegador enquanto o canal de instalação do aplicativo não estiver disponível.", "macHelp": "O aplicativo para Mac está em verificação para Apple silicon e Intel. O download assinado ainda não está disponível.", "iosHelp": "Um único aplicativo está em verificação para iPhone e iPad. O canal de instalação aprovado ainda não está disponível."});
+Object.assign(copy.th,{"intro": "เลือกแพลตฟอร์มของคุณ ใช้เบราว์เซอร์ได้ในระหว่างที่ช่องทางติดตั้งแอปยังไม่พร้อม", "macHelp": "กำลังตรวจสอบแอป Mac สำหรับ Apple silicon และ Intel ยังไม่มีไฟล์ดาวน์โหลดที่ลงนามแล้ว", "iosHelp": "กำลังตรวจสอบแอปเดียวสำหรับ iPhone และ iPad ยังไม่มีช่องทางติดตั้งที่ได้รับอนุมัติ"});
+Object.assign(copy.en,{"appleReady": "Verified installation channel available.", "appleUnavailable": "No approved installation channel is available yet.", "macUniversal": "Download for Mac", "macArm": "Mac with Apple silicon", "macIntel": "Mac with Intel", "iosInstall": "Install on iPhone / iPad"});
+Object.assign(copy.pt,{"appleReady": "Canal de instalação verificado disponível.", "appleUnavailable": "O canal de instalação aprovado ainda não está disponível.", "macUniversal": "Baixar para Mac", "macArm": "Mac com Apple silicon", "macIntel": "Mac com Intel", "iosInstall": "Instalar no iPhone / iPad"});
+Object.assign(copy.th,{"appleReady": "มีช่องทางติดตั้งที่ตรวจสอบแล้ว", "appleUnavailable": "ยังไม่มีช่องทางติดตั้งที่ได้รับอนุมัติ", "macUniversal": "ดาวน์โหลดสำหรับ Mac", "macArm": "Mac ที่ใช้ Apple silicon", "macIntel": "Mac ที่ใช้ Intel", "iosInstall": "ติดตั้งบน iPhone / iPad"});
+Object.assign(copy.en,{"appleCheckError": "Unable to check the installation channel. Use the browser or reload to try again."});
+Object.assign(copy.pt,{"appleCheckError": "Não foi possível verificar o canal de instalação. Use o navegador ou recarregue para tentar novamente."});
+Object.assign(copy.th,{"appleCheckError": "ตรวจสอบช่องทางติดตั้งไม่ได้ ใช้เบราว์เซอร์หรือโหลดหน้านี้ใหม่เพื่อลองอีกครั้ง"});
 let language = ['en','pt','th'].includes(navigator.language.slice(0,2)) ? navigator.language.slice(0,2) : 'en';
 const releases = new Map();
+const appleReleases = new Map();
+function renderApple(){
+ for(const card of document.querySelectorAll('[data-apple-channel]')){
+  const platforms=card.dataset.appleChannel==='ios'?['ios']:['macos-arm64','macos-x64'];
+  const checking=platforms.some(value=>!appleReleases.has(value));
+  const failed=platforms.some(value=>appleReleases.get(value)?.error);
+  let choices=platforms.map(value=>appleReleases.get(value)).filter(value=>value&&!value.error);
+  const universal=choices.find(value=>value.label==='macUniversal');
+  if(universal) choices=[universal];
+  const holder=card.querySelector('.apple-actions');holder.replaceChildren();
+  for(const release of choices){
+   const link=document.createElement('a');link.className='button';link.href=release.href;
+   link.textContent=copy[language][release.label];holder.append(link);
+  }
+  card.querySelector('[role=status]').textContent=copy[language][choices.length?'appleReady':checking?'checking':failed?'appleCheckError':'appleUnavailable'];
+  card.querySelector('p').hidden=choices.length>0;
+ }
+}
 function render(){
+ renderApple();
  document.documentElement.lang=language;
  for(const el of document.querySelectorAll('[data-i18n]')) el.textContent=copy[language][el.dataset.i18n];
  for(const card of document.querySelectorAll('[data-platform]')){
@@ -82,6 +113,12 @@ document.querySelector('#copy-command').addEventListener('click',async()=>{
 });
 
 const api = 'https://api.asodya.com/apps/certifications/v1';
+for(const platform of ['macos-arm64','macos-x64','ios']){
+ fetch(api+'/downloads/'+platform,{credentials:'omit',cache:'no-cache'})
+  .then(async response=>{if(!response.ok)throw new Error('unavailable');return response.json();})
+  .then(body=>{appleReleases.set(platform,CertificationsAppleChannels.resolve(platform,body));renderApple();})
+  .catch(()=>{appleReleases.set(platform,{error:true});renderApple();});
+}
 for (const card of document.querySelectorAll('[data-platform]')) {
   const platform = card.dataset.platform;
   const button = card.querySelector('.button');
