@@ -1,8 +1,8 @@
+import 'support/memory_draft_progress.dart';
 import 'dart:convert';
 import 'package:certifications/dal/remote/api_adapter.dart';
 import 'package:certifications/domain/models/generation.dart';
 import 'package:certifications/domain/models/quiz_wizard_data.dart';
-import 'package:certifications/domain/services/draft_progress_store.dart';
 import 'package:certifications/domain/services/generation_api_service.dart';
 import 'package:certifications/domain/services/study_api_service.dart';
 import 'package:certifications/presentation/widgets/quiz_wizard/on_quiz_wizard.dart';
@@ -77,7 +77,7 @@ void main() {
     'explicit author extra round appends to the existing private quiz after completed work',
     (tester) async {
       const studyId = 'resume-study-fixture';
-      final progress = DraftProgressStore.instance;
+      final progress = memoryDraftProgressStore;
       await progress.clear(studyId);
       await progress.saveGenerationJobId(studyId, 'saved-completed-job');
       final api = _ResumeGenerationApi()..status = 'completed';
@@ -156,7 +156,7 @@ void main() {
         addTearDown(tester.view.resetDevicePixelRatio);
         const studyId = 'resume-study-fixture';
         const jobId = 'saved-job-fixture';
-        final store = DraftProgressStore.instance;
+        final store = memoryDraftProgressStore;
         await store.clear(studyId);
         if (!serverDiscovery) await store.saveGenerationJobId(studyId, jobId);
         final generationApi = _ResumeGenerationApi();

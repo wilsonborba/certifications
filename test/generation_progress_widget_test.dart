@@ -1,3 +1,4 @@
+import 'support/memory_draft_progress.dart';
 import 'dart:async';
 
 import 'package:certifications/core/utils/app_localizations.dart';
@@ -6,7 +7,6 @@ import 'package:certifications/domain/models/generation.dart';
 import 'package:certifications/domain/services/generation_api_service.dart';
 import 'package:certifications/domain/models/study.dart';
 import 'package:certifications/domain/models/authoring.dart';
-import 'package:certifications/domain/services/draft_progress_store.dart';
 import 'package:certifications/domain/services/study_api_service.dart';
 import 'package:certifications/domain/services/question_authoring_service.dart';
 import 'package:certifications/presentation/widgets/generation_progress_screen.dart';
@@ -502,7 +502,7 @@ void main() {
   testWidgets('new job id waits for old refresh then owns state and storage', (
     tester,
   ) async {
-    final store = DraftProgressStore.instance;
+    final store = memoryDraftProgressStore;
     await store.clear('study-1');
     addTearDown(() => store.clear('study-1'));
     final api = _FixtureGenerationApi('queued')
