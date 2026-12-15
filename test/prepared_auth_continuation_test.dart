@@ -1,5 +1,5 @@
 import 'package:certifications/core/routes.dart';
-import 'package:certifications/dal/local/local_source_adapter.dart';
+import 'support/memory_draft_progress.dart';
 import 'package:certifications/domain/services/pending_intent_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -18,10 +18,10 @@ void main() {
     );
   });
 
-  final storage = LocalSourceAdapter(
+  final storage = MemoryLocalSourceAdapter(
     namespace: 'certifications.pending_intent',
   );
-  final intents = PendingIntentStore.instance;
+  final intents = PendingIntentStore(storage: storage);
 
   setUp(() async {
     await storage.delete('prepared_study');

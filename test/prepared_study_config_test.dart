@@ -1,3 +1,4 @@
+import 'support/memory_draft_progress.dart';
 import 'dart:async';
 import 'dart:convert';
 
@@ -6,7 +7,6 @@ import 'package:certifications/dal/remote/api_adapter.dart';
 import 'package:certifications/domain/models/generation.dart';
 import 'package:certifications/domain/models/quiz_wizard_data.dart';
 import 'package:certifications/domain/models/study.dart';
-import 'package:certifications/domain/services/draft_progress_store.dart';
 import 'package:certifications/domain/services/generation_api_service.dart';
 import 'package:certifications/domain/services/study_api_service.dart';
 import 'package:certifications/presentation/widgets/quiz_wizard/on_quiz_wizard.dart';
@@ -138,7 +138,7 @@ void main() {
       );
       final generationApi = _GenerationFixture();
       const studyId = 'prepared-study';
-      final progress = DraftProgressStore.instance;
+      final progress = memoryDraftProgressStore;
       addTearDown(() async {
         await progress.clear(studyId);
         client.close();
