@@ -1,0 +1,63 @@
+name: Apple native build and simulator smoke
+on:
+  push:
+    branches: ['feature/79-apple-delivery']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: apple-native-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  apple:
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      PUB_CACHE: ${{ github.workspace }}/.cache/pub
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Install the pinned Flutter SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .cache/tmp .cache/apple-build
+          echo "TMPDIR=$GITHUB_WORKSPACE/.cache/tmp" >> "$GITHUB_ENV"
+          git clone --quiet --depth 1 --branch 3.41.4 https://github.com/flutter/flutter.git .cache/flutter
+          test "$(git -C .cache/flutter rev-parse HEAD)" = ff37bef603469fb030f2b72995ab929ccfc227f0
+          echo "$GITHUB_WORKSPACE/.cache/flutter/bin" >> "$GITHUB_PATH"
+          .cache/flutter/bin/flutter config --no-analytics
+      - name: Resolve exact app dependencies
+        run: flutter pub get --enforce-lockfile
+      - name: Native shared contracts
+        run: flutter test --concurrency=1 test/native_auth_service_test.dart test/native_study_links_test.dart test/prepared_study_destination_test.dart
+      - name: Build universal macOS QA application
+        run: scripts/build_apple_app.sh macos
+      - name: Build unsigned iPhone and iPad device application
+        run: scripts/build_apple_app.sh ios
+      - name: Build and run actual iPhone and iPad simulators
+        run: |
+          scripts/build_apple_app.sh simulator
+          python3 scripts/apple_smoke.py
+      - name: Collect macOS application window
+        run: |
+          open -n build/macos/Build/Products/Release/Certifications.app
+          sleep 15
+          screencapture -x .cache/apple-build/macOS-window.png
+      - name: Package QA evidence with actual hashes
+        if: always()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json
+          root=Path('.cache/apple-build')
+          root.mkdir(parents=True,exist_ok=True)
+          files={str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in root.rglob('*') if p.is_file()}
+          (root/'SHA256SUMS.json').write_text(json.dumps(files,indent=2)+'\n')
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: certifications-apple-qa-${{ github.sha }}
+          path: .cache/apple-build
+          retention-days: 7
+          if-no-files-found: error

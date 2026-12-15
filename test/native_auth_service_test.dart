@@ -7,6 +7,7 @@ import 'package:certifications/core/utils/my_encryption.dart';
 import 'package:certifications/dal/local/native_session_store.dart';
 import 'package:certifications/domain/services/native_auth_service.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -42,6 +43,29 @@ class BlockingSessionStore extends MemorySecureStore {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  for (final entry in {
+    TargetPlatform.macOS: 'macos',
+    TargetPlatform.iOS: 'ios',
+  }.entries) {
+    test(
+      'installed ${entry.value} handoff identifies the actual platform',
+      () async {
+        debugDefaultTargetPlatformOverride = entry.key;
+        addTearDown(() => debugDefaultTargetPlatformOverride = null);
+        final auth = NativeAuthService(store: MemorySecureStore());
+        final uri = Uri.parse(await auth.loginUrl());
+        final decoded =
+            jsonDecode(
+                  (await MyEncryption().decryptPayload(
+                    uri.queryParameters['app_context']!,
+                  ))!,
+                )
+                as Map;
+        expect(decoded['platform'], entry.value);
+        expect(decoded.containsKey('secret'), false);
+      },
+    );
+  }
   test('handoff URL carries challenge but never the private secret', () async {
     final store = MemorySecureStore();
     final auth = NativeAuthService(store: store);
