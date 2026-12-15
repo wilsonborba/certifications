@@ -1,10 +1,10 @@
+import 'support/memory_draft_progress.dart';
 import 'dart:convert';
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/dal/remote/api_adapter.dart';
 import 'package:certifications/domain/models/generation.dart';
 import 'package:certifications/domain/models/quiz_wizard_data.dart';
 import 'package:certifications/domain/services/client_telemetry_service.dart';
-import 'package:certifications/domain/services/draft_progress_store.dart';
 import 'package:certifications/domain/services/generation_api_service.dart';
 import 'package:certifications/domain/services/study_api_service.dart';
 import 'package:certifications/presentation/widgets/quiz_wizard/on_quiz_wizard.dart';
@@ -127,7 +127,7 @@ Widget _app(
     onGenerate: () {},
     apiService: studies,
     generationApi: api,
-    progressStore: DraftProgressStore.instance,
+    progressStore: memoryDraftProgressStore,
     draft: draft,
   ),
   routes: {
@@ -162,7 +162,7 @@ void main() {
         testWidgets(
           'explicit fresh $intent after $code; server=$server; no start on reload or double tap',
           (tester) async {
-            final store = DraftProgressStore.instance;
+            final store = memoryDraftProgressStore;
             await store.clear(studyId);
             if (!server) await store.saveGenerationJobId(studyId, oldJobId);
             await store.saveGenerationIdempotencyKey(studyId, oldKey);
@@ -218,7 +218,7 @@ void main() {
       testWidgets('unknown $code never replays; server=$server', (
         tester,
       ) async {
-        final store = DraftProgressStore.instance;
+        final store = memoryDraftProgressStore;
         await store.clear(studyId);
         if (!server) await store.saveGenerationJobId(studyId, oldJobId);
         await store.saveGenerationIdempotencyKey(studyId, oldKey);
@@ -253,7 +253,7 @@ void main() {
     testWidgets('successful assessment reopens saved result; server=$server', (
       tester,
     ) async {
-      final store = DraftProgressStore.instance;
+      final store = memoryDraftProgressStore;
       await store.clear(studyId);
       if (!server) await store.saveGenerationJobId(studyId, oldJobId);
       final api = _GenerationApi(status: 'completed', code: '');
@@ -282,7 +282,7 @@ void main() {
   testWidgets(
     'lost fresh POST response reuses the new idempotency key across reload',
     (tester) async {
-      final store = DraftProgressStore.instance;
+      final store = memoryDraftProgressStore;
       await store.clear(studyId);
       await store.saveGenerationIdempotencyKey(studyId, oldKey);
       final api = _GenerationApi(

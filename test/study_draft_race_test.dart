@@ -1,3 +1,4 @@
+import 'support/memory_draft_progress.dart';
 import 'dart:async';
 
 import 'package:certifications/core/utils/app_localizations.dart';
@@ -174,7 +175,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final studyApi = _GatedStudyApi();
     final generationApi = _GenerationFixture();
-    final progressStore = DraftProgressStore.instance;
+    final progressStore = memoryDraftProgressStore;
     await progressStore.clear('draft-race-study');
     addTearDown(() async {
       if (!studyApi.createResponse.isCompleted) {
@@ -212,7 +213,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     final studyApi = _GatedStudyApi();
     final generationApi = _GenerationFixture();
-    final progressStore = DraftProgressStore.instance;
+    final progressStore = memoryDraftProgressStore;
     await progressStore.clear('draft-race-study');
     addTearDown(() async {
       if (!studyApi.createResponse.isCompleted) {
@@ -265,7 +266,7 @@ void main() {
       final studyApi = _GatedUploadApi();
       studyApi.createResponse.complete(_study('draft-race-study'));
       final generationApi = _GenerationFixture();
-      final store = DraftProgressStore.instance;
+      final store = memoryDraftProgressStore;
       await store.clear('draft-race-study');
       addTearDown(() => store.clear('draft-race-study'));
       await tester.pumpWidget(
