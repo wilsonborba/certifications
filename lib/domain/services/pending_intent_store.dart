@@ -46,12 +46,12 @@ class PendingQuizIntent {
 /// after authentication. Namespaced the same way [DraftProgressStore] and
 /// `WaitlistStore` persist their own local-only state.
 class PendingIntentStore {
-  PendingIntentStore._();
-  static final PendingIntentStore instance = PendingIntentStore._();
-
-  final LocalSourceAdapter _storage = LocalSourceAdapter(
-    namespace: 'certifications.pending_intent',
-  );
+  PendingIntentStore({LocalSourceAdapter? storage})
+    : _storage =
+          storage ??
+          LocalSourceAdapter(namespace: 'certifications.pending_intent');
+  static final PendingIntentStore instance = PendingIntentStore();
+  final LocalSourceAdapter _storage;
   static const _key = 'quiz_intent';
   static const _preparedKey = 'prepared_study';
   static const _preparedTtl = Duration(minutes: 30);

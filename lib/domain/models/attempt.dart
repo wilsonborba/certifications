@@ -47,6 +47,7 @@ class AttemptQuestion {
     required this.alternatives,
     this.selectedOptionId,
     this.visuals = const [],
+    this.visualSpec,
   });
 
   final String questionId;
@@ -57,18 +58,25 @@ class AttemptQuestion {
   final List<dynamic> alternatives;
   final String? selectedOptionId;
   final List<AttemptVisualReference> visuals;
+  final Map<String, dynamic>? visualSpec;
 
-  factory AttemptQuestion.fromJson(Map<String, dynamic> json) =>
-      AttemptQuestion(
-        questionId: json['question_id'] as String,
-        questionVersionId: json['question_version_id'] as String,
-        language: json['language'] as String,
-        origin: json['origin'] as String,
-        prompt: json['prompt'] as String,
-        alternatives: json['alternatives'] as List<dynamic>,
-        selectedOptionId: json['selected_option_id'] as String?,
-        visuals: AttemptVisualReference.parse(json['visuals']),
-      );
+  factory AttemptQuestion.fromJson(Map<String, dynamic> json) {
+    final rawSpec = json['visual_spec'];
+    final parsedSpec = rawSpec is Map && rawSpec.isNotEmpty
+        ? Map<String, dynamic>.unmodifiable(rawSpec.cast<String, dynamic>())
+        : null;
+    return AttemptQuestion(
+      questionId: json['question_id'] as String,
+      questionVersionId: json['question_version_id'] as String,
+      language: json['language'] as String,
+      origin: json['origin'] as String,
+      prompt: json['prompt'] as String,
+      alternatives: json['alternatives'] as List<dynamic>,
+      selectedOptionId: json['selected_option_id'] as String?,
+      visuals: AttemptVisualReference.parse(json['visuals']),
+      visualSpec: parsedSpec,
+    );
+  }
 }
 
 /// Browser activity records accepted by POST /attempts/{id}/events.
