@@ -109,9 +109,15 @@ class NativeAuthService {
       'url_app': '',
       'handoff_id': _id,
       'challenge': encode(sha256.convert(secret).bytes),
-      'platform': defaultTargetPlatform == TargetPlatform.android
-          ? 'android'
-          : 'linux',
+      'platform': switch (defaultTargetPlatform) {
+        TargetPlatform.android => 'android',
+        TargetPlatform.linux => 'linux',
+        TargetPlatform.macOS => 'macos',
+        TargetPlatform.iOS => 'ios',
+        _ => throw UnsupportedError(
+          'Installed sign in is unavailable on this platform.',
+        ),
+      },
     };
     final encrypted = await MyEncryption().encryptPayload(jsonEncode(context));
     if (encrypted == null) throw StateError('Sign in is unavailable.');
