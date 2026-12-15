@@ -17,7 +17,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   ios-signin:
-    runs-on: macos-15
+    runs-on: macos-15-intel
     timeout-minutes: 60
     env:
       CERTIFICATIONS_QA_FAMILY: ${{ inputs.family || 'iPhone' }}
