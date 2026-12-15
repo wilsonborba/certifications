@@ -527,7 +527,7 @@ void main() {
     });
 
     test('the footer shows the build, not an old timestamp', () {
-      expect(Settings.buildLabel, '2.0.0 (development)');
+      expect(Settings.buildLabel, 'v2.4.0 · development');
       expect(Settings.buildLabel.contains('2026-09-08'), isFalse);
     });
 

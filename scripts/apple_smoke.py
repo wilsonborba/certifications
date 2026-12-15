@@ -34,26 +34,14 @@ for family in ['iPhone', 'iPad']:
         time.sleep(15)
         run(['xcrun', 'simctl', 'io', identifier, 'screenshot', str(OUTPUT / (family + '-signed-out.png'))])
         run(['swift', str(ROOT / 'scripts/apple_ocr.swift'), str(OUTPUT / (family + '-signed-out.png')), 'Certifications'])
-        run(['xcrun', 'simctl', 'openurl', identifier, 'asodya-certifications://open/v1/studies/00000000-0000-4000-8000-000000000079'])
-        time.sleep(3)
-        run(['xcrun', 'simctl', 'io', identifier, 'screenshot', str(OUTPUT / (family + '-warm-study-link.png'))])
         run(['xcrun', 'simctl', 'terminate', identifier, 'com.asodya.certifications'])
-        run(['xcrun', 'simctl', 'openurl', identifier, 'asodya-certifications://open/v1/studies/00000000-0000-4000-8000-000000000079'])
-        time.sleep(5)
-        run(['xcrun', 'simctl', 'io', identifier, 'screenshot', str(OUTPUT / (family + '-cold-study-link.png'))])
-        run(['xcrun', 'simctl', 'terminate', identifier, 'com.asodya.certifications'])
-        run(['xcrun', 'simctl', 'install', identifier, str(probe_app)])
-        run(['xcrun', 'simctl', 'launch', identifier, 'com.asodya.certifications'])
-        time.sleep(8)
-        for phase in ['warm', 'cold']:
-            if phase == 'cold':
-                run(['xcrun', 'simctl', 'terminate', identifier, 'com.asodya.certifications'])
-            run(['xcrun', 'simctl', 'openurl', identifier, 'asodya-certifications://open/v1/studies/00000000-0000-4000-8000-000000000079'])
-            time.sleep(6)
-            picture = OUTPUT / (family + '-' + phase + '-verified-continuation.png')
-            run(['xcrun', 'simctl', 'io', identifier, 'screenshot', str(picture)])
-            run(['swift', str(ROOT / 'scripts/apple_ocr.swift'), str(picture), 'QA STUDY ROUTE VERIFIED'])
-            run(['swift', str(ROOT / 'scripts/apple_ocr.swift'), str(picture), '00000000-0000-4000-8000-000000000079'])
+        result = OUTPUT / (family + '-links.xcresult')
+        run(['xcodebuild', 'test', '-workspace', 'ios/Runner.xcworkspace', '-scheme', 'AppleLinkQA',
+             '-destination', 'id=' + identifier, '-derivedDataPath', str(ROOT / '.cache/apple-xctest'),
+             '-resultBundlePath', str(result), 'CODE_SIGNING_ALLOWED=NO',
+             '-only-testing:AppleLinkUITests/AppleLinkUITests/testColdAndWarmPreparedStudyContinuation'], timeout=900)
+        run(['xcrun', 'xcresulttool', 'export', 'attachments', '--path', str(result),
+             '--output-path', str(OUTPUT / (family + '-route-screenshots'))])
         chosen.append({'family': family, 'device': device['name'], 'actual_launch': True, 'cold_warm_os_url_delivery': True, 'actual_session_gate_path_verified': True, 'route_probe_uses_anonymous_http_double': True, 'authenticated_flow_tested': False, 'universal_association_verified': False})
     finally:
         subprocess.run(['xcrun', 'simctl', 'shutdown', identifier], timeout=30, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

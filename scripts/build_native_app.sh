@@ -11,7 +11,7 @@ version="$(awk '/^version: / { print $2; exit }' pubspec.yaml)"
 build_name="${version%%+*}"
 build_number="${version#*+}"
 [[ "$build_name" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$build_number" =~ ^[0-9]+$ ]] || { echo 'pubspec version must include a numeric build number.' >&2; exit 2; }
-stamp="$(TZ=Asia/Bangkok date '+%Y-%m-%d %H:%M +07')"
+stamp="$(TZ=Asia/Bangkok date '+%Y-%m-%d %H:%M:%S +07')"
 if [[ "$platform" == android ]]; then
   for key in CERTIFICATIONS_RELEASE_KEYSTORE_PATH CERTIFICATIONS_RELEASE_KEYSTORE_PASSWORD CERTIFICATIONS_RELEASE_KEY_ALIAS CERTIFICATIONS_RELEASE_KEY_PASSWORD; do
     [[ -n "${!key:-}" ]] || { printf 'Missing release setting: %s\n' "$key" >&2; exit 2; }
