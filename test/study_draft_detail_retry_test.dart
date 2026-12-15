@@ -1,3 +1,4 @@
+import 'support/memory_draft_progress.dart';
 import 'dart:convert';
 import 'package:certifications/dal/remote/api_adapter.dart';
 import 'package:http/http.dart' as http;
@@ -176,7 +177,7 @@ void main() {
       adapter: ApiAdapter(client: client, csrfTokenProvider: () => null),
     );
     final generation = _GenerationFixture();
-    final store = DraftProgressStore.instance;
+    final store = memoryDraftProgressStore;
     for (final id in ['definite-draft-1', 'definite-draft-2']) {
       await store.clear(id);
       addTearDown(() => store.clear(id));

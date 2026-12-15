@@ -5,10 +5,10 @@
 // 'flutter create' template.
 
 // The application's name. By default this is also the title of the Flutter window.
-PRODUCT_NAME = lazycopy
+PRODUCT_NAME = Certifications
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = com.example.lazycopy
+PRODUCT_BUNDLE_IDENTIFIER = com.asodya.certifications
 
 // The copyright displayed in application information
-PRODUCT_COPYRIGHT = Copyright © 2025 com.example. All rights reserved.
+PRODUCT_COPYRIGHT = Copyright © 2026 Asodya. All rights reserved.
