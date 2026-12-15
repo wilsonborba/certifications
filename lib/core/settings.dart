@@ -28,13 +28,27 @@ class Settings {
   /// Build name, such as `1.0.0`, set by the build script.
   static const String buildName = String.fromEnvironment(
     'BUILD_NAME',
-    defaultValue: '2.0.0',
+    defaultValue: '2.4.0',
   );
 
   static const int buildNumber = int.fromEnvironment('BUILD_NUMBER');
 
   /// The build label of the footer, as Annotations shows it.
-  static String get buildLabel => '$buildName ($buildVersion)';
+  static String get buildLabel => formatBuildLabel(buildName, buildVersion);
+
+  static String formatBuildLabel(String version, String timestamp) {
+    final normalized = timestamp
+        .replaceFirst(RegExp(r' ICT$'), '+07:00')
+        .replaceFirst(RegExp(r' \+07$'), '+07:00');
+    final parsed = DateTime.tryParse(normalized);
+    if (parsed == null) return 'v$version · $timestamp';
+    final bangkok = parsed.toUtc().add(const Duration(hours: 7));
+    final displayed = bangkok
+        .toIso8601String()
+        .substring(0, 19)
+        .replaceFirst('T', ' ');
+    return 'v$version · $displayed ICT';
+  }
 
   // ASODYA URLS
 

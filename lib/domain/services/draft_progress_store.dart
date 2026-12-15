@@ -24,12 +24,12 @@ class DraftSourceSelection {
 /// way [WaitlistStore] persists its own local-only state, namespaced by
 /// study id.
 class DraftProgressStore {
-  DraftProgressStore._();
-  static final DraftProgressStore instance = DraftProgressStore._();
-
-  final LocalSourceAdapter _storage = LocalSourceAdapter(
-    namespace: 'certifications.draft_progress',
-  );
+  DraftProgressStore({LocalSourceAdapter? storage})
+    : _storage =
+          storage ??
+          LocalSourceAdapter(namespace: 'certifications.draft_progress');
+  static final DraftProgressStore instance = DraftProgressStore();
+  final LocalSourceAdapter _storage;
 
   static const _sourceSelectionsKey = 'sourceSelections';
   static const _sourceSelectionsVersion = 1;
