@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [2.4.2] - Unreleased
+
+### Manual Apple installation
+
+- Offer the reviewed Mac development ZIP and universal device IPA separately from official notarized, App Store and TestFlight channels.
+- Use only fixed gateway file routes after verifying public HEAD size and SHA-256, with retry when a file is unavailable.
+- Add English, Portuguese and Thai installation help for Mac and user-side AltServer signing on iPhone/iPad, including computer/USB, own Apple ID, device prompts and seven-day free-account renewal.
+- Label the Mac build as not notarized and physical IPA installation as not yet exercised. Preserve native build pins.
+
 ## [2.4.1] - Unreleased
 
 ### Web downloads
