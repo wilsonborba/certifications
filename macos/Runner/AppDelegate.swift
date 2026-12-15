@@ -19,7 +19,7 @@ class AppDelegate: FlutterAppDelegate {
     }
   }
 
-  func application(_ application: NSApplication, open urls: [URL]) {
+  override func application(_ application: NSApplication, open urls: [URL]) {
     let pattern = #"^(?:https://certifications\.asodya\.com|asodya-certifications://open)/v1/studies/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"#
     for url in urls {
       let value = url.absoluteString
