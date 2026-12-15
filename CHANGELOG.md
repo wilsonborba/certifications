@@ -11,7 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Apple native delivery
 
 - Prepare macOS, iPhone and iPad application identity, native sign-in platform values, secure-storage entitlements and prepared-study receivers.
-- Add pinned hosted Apple builds, unsigned device QA artifacts, universal binary checks and real simulator route-continuation checks.
+- Add pinned hosted Apple builds, unsigned device QA artifacts, universal binary checks and native startup/OS Keychain smoke checks.
+- Use the macOS login Keychain for ordinary desktop builds, preserving readable entitled sessions and preventing old-session restoration after logout.
 - Keep unsigned and simulator packages separate from approved public install channels. Signed distribution and universal-link association require verified release configuration.
 
 ## [2.3.2] - 2026-12-13

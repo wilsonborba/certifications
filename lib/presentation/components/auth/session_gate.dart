@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/core/utils/my_nagivation.dart';
 import 'package:certifications/domain/services/session_service.dart';
@@ -35,6 +36,45 @@ class _SessionGateState extends State<SessionGate> {
           ? '/v1/dashboard'
           : '/v1/studies/${Uri.encodeComponent(widget.preparedStudyId!)}');
 
+  bool _startingSignIn = false;
+  bool _signInFailed = false;
+  Future<void> _startSignIn() async {
+    setState(() {
+      _startingSignIn = true;
+      _signInFailed = false;
+    });
+    try {
+      final url = await urlRedirectionToAuth(returnTo: destination);
+      if (!mounted) return;
+      if (kIsWeb) {
+        redirectToUrl(url);
+      } else {
+        final opened = await launchUrl(
+          Uri.parse(url),
+          mode: LaunchMode.externalApplication,
+        );
+        if (!opened) {
+          throw StateError('Browser unavailable');
+        }
+        if (mounted) {
+          NavigationService.go(NativeLoginScreen.route);
+        }
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _signInFailed = true;
+        });
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _startingSignIn = false;
+        });
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: session,
@@ -59,7 +99,8 @@ class _SessionGateState extends State<SessionGate> {
         }
         if (session.status == SessionStatus.anonymous &&
             !kIsWeb &&
-            NativeAuthService.instance.pending) {
+            NativeAuthService.instance.pending &&
+            !_signInFailed) {
           return const NativeLoginScreen();
         }
         final unavailable = session.status != SessionStatus.anonymous;
@@ -101,15 +142,27 @@ class _SessionGateState extends State<SessionGate> {
                                   _check = next;
                                 });
                               }
-                            : () async => redirectToUrl(
-                                await urlRedirectionToAuth(
-                                  returnTo: destination,
-                                ),
-                              ),
+                            : _startingSignIn
+                            ? null
+                            : _startSignIn,
                         child: Text(
-                          context.tr(unavailable ? 'retry' : 'logIn'),
+                          context.tr(
+                            unavailable
+                                ? 'retry'
+                                : _startingSignIn
+                                ? 'nativeChecking'
+                                : 'logIn',
+                          ),
                         ),
                       ),
+                      if (_signInFailed)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 16),
+                          child: Text(
+                            context.tr('nativeStartFailed'),
+                            textAlign: TextAlign.center,
+                          ),
+                        ),
                     ],
                   ),
                 ),

@@ -10,6 +10,7 @@ import 'package:certifications/domain/services/session_service.dart';
 import 'package:certifications/presentation/components/auth/session_gate.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:certifications/dal/local/native_session_store.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -79,7 +80,7 @@ void main() {
                 child: Text(
                   verified
                       ? 'QA STUDY ROUTE VERIFIED\n$expected'
-                      : 'QA ANONYMOUS SESSION FIXTURE\nAwaiting an actual OS study link',
+                      : 'QA ANONYMOUS SESSION FIXTURE\nOS secure-storage smoke check',
                   style: const TextStyle(color: Colors.white, fontSize: 11),
                 ),
               ),
@@ -108,7 +109,9 @@ void main() {
 }
 
 Future<void> _verifyPrivateKeychain(ValueNotifier<bool> verified) async {
-  const storage = FlutterSecureStorage();
+  const storage = FlutterSecureStorage(
+    mOptions: SecureNativeSessionStore.macOsOptions,
+  );
   const key = 'certifications.apple_ci_roundtrip';
   const value = 'synthetic CI storage fixture, not authentication data';
   try {

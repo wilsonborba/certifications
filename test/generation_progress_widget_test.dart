@@ -198,6 +198,7 @@ Future<void> _pumpScreen(
         '/v1/quizzes/quiz-1?take=true': (_) =>
             const Scaffold(body: Text('Explicit start consent fixture')),
         '/v1/generations/job-2': (_) => GenerationProgressScreen(
+          progressStore: memoryDraftProgressStore,
           jobId: 'job-2',
           api: resolvedApi,
           studyApi: studyApi ?? _FixtureStudyApi(),
@@ -205,6 +206,7 @@ Future<void> _pumpScreen(
         ),
       },
       home: GenerationProgressScreen(
+        progressStore: memoryDraftProgressStore,
         jobId: 'job-1',
         api: resolvedApi,
         studyApi: studyApi ?? _FixtureStudyApi(),
@@ -523,7 +525,11 @@ void main() {
       home: StatefulBuilder(
         builder: (context, setState) {
           updateJobId = setState;
-          return GenerationProgressScreen(jobId: jobId, api: api);
+          return GenerationProgressScreen(
+            jobId: jobId,
+            api: api,
+            progressStore: memoryDraftProgressStore,
+          );
         },
       ),
     );
@@ -567,7 +573,11 @@ void main() {
       home: StatefulBuilder(
         builder: (context, setState) {
           updateJobId = setState;
-          return GenerationProgressScreen(jobId: jobId, api: api);
+          return GenerationProgressScreen(
+            jobId: jobId,
+            api: api,
+            progressStore: memoryDraftProgressStore,
+          );
         },
       ),
     );

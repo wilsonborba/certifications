@@ -54,13 +54,18 @@ Object.assign(copy.th,{"intro": "เลือกแพลตฟอร์มข�
 Object.assign(copy.en,{"appleReady": "Verified installation channel available.", "appleUnavailable": "No approved installation channel is available yet.", "macUniversal": "Download for Mac", "macArm": "Mac with Apple silicon", "macIntel": "Mac with Intel", "iosInstall": "Install on iPhone / iPad"});
 Object.assign(copy.pt,{"appleReady": "Canal de instalação verificado disponível.", "appleUnavailable": "O canal de instalação aprovado ainda não está disponível.", "macUniversal": "Baixar para Mac", "macArm": "Mac com Apple silicon", "macIntel": "Mac com Intel", "iosInstall": "Instalar no iPhone / iPad"});
 Object.assign(copy.th,{"appleReady": "มีช่องทางติดตั้งที่ตรวจสอบแล้ว", "appleUnavailable": "ยังไม่มีช่องทางติดตั้งที่ได้รับอนุมัติ", "macUniversal": "ดาวน์โหลดสำหรับ Mac", "macArm": "Mac ที่ใช้ Apple silicon", "macIntel": "Mac ที่ใช้ Intel", "iosInstall": "ติดตั้งบน iPhone / iPad"});
+Object.assign(copy.en,{"appleCheckError": "Unable to check the installation channel. Use the browser or reload to try again."});
+Object.assign(copy.pt,{"appleCheckError": "Não foi possível verificar o canal de instalação. Use o navegador ou recarregue para tentar novamente."});
+Object.assign(copy.th,{"appleCheckError": "ตรวจสอบช่องทางติดตั้งไม่ได้ ใช้เบราว์เซอร์หรือโหลดหน้านี้ใหม่เพื่อลองอีกครั้ง"});
 let language = ['en','pt','th'].includes(navigator.language.slice(0,2)) ? navigator.language.slice(0,2) : 'en';
 const releases = new Map();
 const appleReleases = new Map();
 function renderApple(){
  for(const card of document.querySelectorAll('[data-apple-channel]')){
   const platforms=card.dataset.appleChannel==='ios'?['ios']:['macos-arm64','macos-x64'];
-  let choices=platforms.map(value=>appleReleases.get(value)).filter(Boolean);
+  const checking=platforms.some(value=>!appleReleases.has(value));
+  const failed=platforms.some(value=>appleReleases.get(value)?.error);
+  let choices=platforms.map(value=>appleReleases.get(value)).filter(value=>value&&!value.error);
   const universal=choices.find(value=>value.label==='macUniversal');
   if(universal) choices=[universal];
   const holder=card.querySelector('.apple-actions');holder.replaceChildren();
@@ -68,7 +73,7 @@ function renderApple(){
    const link=document.createElement('a');link.className='button';link.href=release.href;
    link.textContent=copy[language][release.label];holder.append(link);
   }
-  card.querySelector('[role=status]').textContent=copy[language][choices.length?'appleReady':'appleUnavailable'];
+  card.querySelector('[role=status]').textContent=copy[language][choices.length?'appleReady':checking?'checking':failed?'appleCheckError':'appleUnavailable'];
   card.querySelector('p').hidden=choices.length>0;
  }
 }
@@ -112,7 +117,7 @@ for(const platform of ['macos-arm64','macos-x64','ios']){
  fetch(api+'/downloads/'+platform,{credentials:'omit',cache:'no-cache'})
   .then(async response=>{if(!response.ok)throw new Error('unavailable');return response.json();})
   .then(body=>{appleReleases.set(platform,CertificationsAppleChannels.resolve(platform,body));renderApple();})
-  .catch(()=>{appleReleases.set(platform,null);renderApple();});
+  .catch(()=>{appleReleases.set(platform,{error:true});renderApple();});
 }
 for (const card of document.querySelectorAll('[data-platform]')) {
   const platform = card.dataset.platform;

@@ -121,18 +121,29 @@ class NativeAuthService {
     };
     final encrypted = await MyEncryption().encryptPayload(jsonEncode(context));
     if (encrypted == null) throw StateError('Sign in is unavailable.');
-    await _storage(() async {
-      if (generation != _generation) throw StateError('Sign in was cancelled.');
-      await _store.write(
-        jsonEncode({
-          'type': 'pending',
-          'handoff_id': _id,
-          'secret': _secret,
-          'started_at': _started!.toUtc().toIso8601String(),
-          'match_code': matchCode,
-        }),
-      );
-    });
+    try {
+      await _storage(() async {
+        if (generation != _generation) {
+          throw StateError('Sign in was cancelled.');
+        }
+        await _store.write(
+          jsonEncode({
+            'type': 'pending',
+            'handoff_id': _id,
+            'secret': _secret,
+            'started_at': _started!.toUtc().toIso8601String(),
+            'match_code': matchCode,
+          }),
+        );
+      });
+    } catch (_) {
+      if (generation == _generation) {
+        _id = _secret = null;
+        _started = null;
+        matchCode = '';
+      }
+      rethrow;
+    }
     return Uri.parse(
       app_settings.ASODYA_AUTH_LOGIN_URL,
     ).replace(queryParameters: {'app_context': encrypted}).toString();

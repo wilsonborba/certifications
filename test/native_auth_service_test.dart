@@ -124,6 +124,20 @@ void main() {
       expect(relaunched.signedIn, false);
     },
   );
+  test(
+    'failed pending persistence stays signed out and allows a fresh retry',
+    () async {
+      final store = MemorySecureStore()..failWrites = true;
+      final auth = NativeAuthService(store: store);
+      await expectLater(auth.loginUrl(), throwsStateError);
+      expect(auth.pending, false);
+      expect(auth.matchCode, isEmpty);
+      expect(store.value, isNull);
+      store.failWrites = false;
+      await auth.loginUrl();
+      expect(auth.pending, true);
+    },
+  );
   test('unfinished login keeps pending request for manual Finish', () async {
     final auth = NativeAuthService(store: MemorySecureStore());
     await auth.loginUrl();

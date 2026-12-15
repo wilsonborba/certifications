@@ -19,6 +19,8 @@ case "$platform" in
   xcodebuild -workspace macos/Runner.xcworkspace -scheme Runner -configuration Release \
     ARCHS='arm64 x86_64' ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO \
     CONFIGURATION_BUILD_DIR="$ROOT_DIR/build/macos/Build/Products/Release" > .cache/apple-build/macos-universal.log 2>&1
+  codesign --force --deep --sign - --entitlements macos/Runner/Release.entitlements build/macos/Build/Products/Release/Certifications.app
+  codesign --verify --deep --strict build/macos/Build/Products/Release/Certifications.app
   lipo -archs build/macos/Build/Products/Release/Certifications.app/Contents/MacOS/Certifications
   ;;
  ios) "$flutter" build ios --release --no-codesign "${flags[@]}" ;;
@@ -27,6 +29,6 @@ esac
 python3 - "$platform" "$name" "$number" "$stamp" <<'PY'
 import json, pathlib, subprocess, sys
 platform,version,number,stamp=sys.argv[1:]
-receipt={'platform':platform,'version':version,'build_number':number,'deployed_at':stamp,'source_sha':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'distribution':'unsigned QA build, not a public install release'}
+receipt={'platform':platform,'version':version,'build_number':number,'deployed_at':stamp,'source_sha':subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip(),'distribution':'ad-hoc macOS or unsigned iOS QA build, not a public install release'}
 pathlib.Path('.cache/apple-build/'+platform+'.json').write_text(json.dumps(receipt,indent=2)+'\n')
 PY

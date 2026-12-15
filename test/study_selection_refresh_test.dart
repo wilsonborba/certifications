@@ -1,8 +1,6 @@
 @TestOn('browser')
 library;
 
-import 'support/memory_draft_progress.dart';
-
 import 'dart:async';
 import 'dart:convert';
 
@@ -99,7 +97,7 @@ void main() {
   const studyId = 'selection-refresh-study';
   const text = 'alpha\nbeta';
   const selectedSpec = 'p1:0-5';
-  final store = memoryDraftProgressStore;
+  final store = DraftProgressStore.instance;
 
   test('text content digest follows upload normalization', () {
     final windowsText = utf8.encode('\uFEFFalpha\r\nbeta');
