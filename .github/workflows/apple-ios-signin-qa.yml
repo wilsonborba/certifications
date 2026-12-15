@@ -3,6 +3,12 @@ on:
   push:
     branches: ['feature/79-ios-signin-qa']
   workflow_dispatch:
+    inputs:
+      family:
+        description: Simulator family to verify
+        type: choice
+        options: [both, iPhone, iPad]
+        default: both
 permissions:
   contents: read
   actions: read
@@ -13,6 +19,8 @@ jobs:
   ios-signin:
     runs-on: macos-15
     timeout-minutes: 60
+    env:
+      CERTIFICATIONS_QA_FAMILY: ${{ inputs.family || 'iPhone' }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - name: Retrieve exact production-entry Simulator artifact
