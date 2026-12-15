@@ -9,6 +9,7 @@ import 'package:certifications/domain/services/client_telemetry_service.dart';
 import 'package:certifications/domain/services/session_service.dart';
 import 'package:certifications/presentation/components/auth/session_gate.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
@@ -22,6 +23,8 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   const expected = '/v1/studies/00000000-0000-4000-8000-000000000079';
   final observed = ValueNotifier<bool>(false);
+  final secureStorageVerified = ValueNotifier<bool>(false);
+  unawaited(_verifyPrivateKeychain(secureStorageVerified));
   final session = SessionService(
     adapter: ApiAdapter(
       client: MockClient((request) async {
@@ -45,6 +48,23 @@ void main() {
             initialRoute: '/v1/dashboard',
             sessionService: session,
             preferences: AppPreferences(storage: _MemoryPreferences()),
+          ),
+          Positioned(
+            bottom: 30,
+            left: 12,
+            right: 12,
+            child: ValueListenableBuilder<bool>(
+              valueListenable: secureStorageVerified,
+              builder: (_, verified, _) => ColoredBox(
+                color: verified ? Colors.green : Colors.black,
+                child: Text(
+                  verified
+                      ? 'QA KEYCHAIN ROUNDTRIP VERIFIED'
+                      : 'QA KEYCHAIN NOT VERIFIED',
+                  style: const TextStyle(color: Colors.white, fontSize: 11),
+                ),
+              ),
+            ),
           ),
           Positioned(
             top: 55,
@@ -83,4 +103,25 @@ void main() {
     observed.value = verified;
     if (++checks >= 240) timer.cancel();
   });
+}
+
+Future<void> _verifyPrivateKeychain(ValueNotifier<bool> verified) async {
+  const storage = FlutterSecureStorage();
+  const key = 'certifications.apple_ci_roundtrip';
+  const value = 'synthetic CI storage fixture, not authentication data';
+  try {
+    await storage
+        .write(key: key, value: value)
+        .timeout(const Duration(seconds: 10));
+    final result = await storage
+        .read(key: key)
+        .timeout(const Duration(seconds: 10));
+    await storage.delete(key: key).timeout(const Duration(seconds: 10));
+    final absent = await storage
+        .read(key: key)
+        .timeout(const Duration(seconds: 10));
+    verified.value = result == value && absent == null;
+  } catch (_) {
+    verified.value = false;
+  }
 }
