@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [2.4.1] - Unreleased
+
+### Web downloads
+
+- Show separate iPhone (iOS) and iPad (iPadOS) download entries in English, Portuguese and Thai, alongside Android, Linux and Mac.
+- Use the same verified universal iOS installation channel for both devices when available, with honest unavailable/error states and browser alternatives otherwise.
+- Preserve the existing responsive downloads layout and landing navigation. Native release artifacts remain unchanged.
+
 ## [2.4.0] - Unreleased
 
 ### Apple native delivery
