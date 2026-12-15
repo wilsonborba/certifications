@@ -1,0 +1,55 @@
+name: Production iPhone and iPad sign-in verification
+on:
+  push:
+    branches: ['feature/79-ios-signin-qa']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: certifications-ios-signin-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  ios-signin:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Retrieve exact production-entry Simulator artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p .cache/production-artifact .cache/ios-signin-evidence .cache/tmp
+          echo "TMPDIR=$GITHUB_WORKSPACE/.cache/tmp" >> "$GITHUB_ENV"
+          for attempt in {1..40}; do
+            if gh api repos/wilsonborba/certifications/actions/runs/49585749093/artifacts --jq '.artifacts[].name' | grep -qx certifications-apple-qa-f8e6c60ac59d291f37e0ec942adab60f5186d79a; then break; fi
+            sleep 30
+          done
+          gh run download 49585749093 --name certifications-apple-qa-f8e6c60ac59d291f37e0ec942adab60f5186d79a --dir .cache/production-artifact
+          xcodebuild -version > .cache/ios-signin-evidence/xcode-version.txt
+      - name: Prepare independent native UI test runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GEM_HOME="$GITHUB_WORKSPACE/.cache/gems"
+          export GEM_PATH="$GEM_HOME:$(ruby -e 'print Gem.path.join(":")')"
+          gem install xcodeproj --version 1.27.0 --no-document --install-dir "$GEM_HOME"
+          ruby scripts/prepare_ios_signin_qa.rb
+      - name: Tap real sign-in and verify actual Safari on both devices
+        run: python3 scripts/verify_ios_signin.py
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: certifications-ios-signin-${{ github.sha }}
+          path: .cache/ios-signin-evidence
+          retention-days: 7
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: certifications-production-simulator-f8e6c60
+          path: |
+            .cache/production-artifact/certifications-ios-simulator-qa.zip
+            .cache/production-artifact/certifications-ios-simulator-qa.json
+          retention-days: 7
