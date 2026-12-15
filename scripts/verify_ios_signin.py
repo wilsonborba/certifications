@@ -1,6 +1,7 @@
 """Exercise actual production Simulator app using native OS UI automation."""
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import time
@@ -30,20 +31,31 @@ def main():
     candidates = [device for values in devices['devices'].values() for device in values if device.get('isAvailable')]
     results = []
     failures = []
-    for family in ['iPhone', 'iPad']:
+    selected = os.environ.get('CERTIFICATIONS_QA_FAMILY', 'both')
+    families = ['iPhone', 'iPad'] if selected == 'both' else [selected]
+    if any(value not in ['iPhone', 'iPad'] for value in families):
+        raise RuntimeError('Unsupported QA device family')
+    for family in families:
         device = next((item for item in candidates if item['name'].startswith(family)), None)
         if device is None:
             failures.append({'family': family, 'error': 'No available simulator'})
             continue
         identifier = device['udid']
+        phase = 'boot'
         try:
+            print(f'{family}: starting Simulator boot', flush=True)
             if device['state'] != 'Booted':
                 run(['xcrun', 'simctl', 'boot', identifier])
-            run(['xcrun', 'simctl', 'bootstatus', identifier, '-b'], timeout=300)
+            run(['xcrun', 'simctl', 'bootstatus', identifier, '-b'], timeout=600)
+            phase = 'install'
+            print(f'{family}: boot complete; installing pinned app', flush=True)
             run(['xcrun', 'simctl', 'install', identifier, str(app)])
+            phase = 'launch'
             run(['xcrun', 'simctl', 'launch', identifier, 'com.asodya.certifications'])
             time.sleep(15)
             run(['xcrun', 'simctl', 'io', identifier, 'screenshot', str(OUTPUT / ('anonymous-ui-' + family + '.png'))])
+            phase = 'native-ui-test'
+            print(f'{family}: production app visible; exercising native Sign in', flush=True)
             result = ROOT / '.cache/ios-signin-qa' / (family + '.xcresult')
             log = OUTPUT / (family + '-test.log')
             with log.open('w') as stream:
@@ -58,7 +70,7 @@ def main():
                             'pending_restored_after_process_relaunch': True, 'pending_cleared_via_ui': True,
                             'credentials_entered': False, 'authenticated_account_tested': False})
         except Exception as error:
-            failures.append({'family': family, 'error_type': type(error).__name__})
+            failures.append({'family': family, 'phase': phase, 'error_type': type(error).__name__, 'timeout_seconds': getattr(error, 'timeout', None)})
         finally:
             subprocess.run(['xcrun', 'simctl', 'shutdown', identifier], check=False,
                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
