@@ -285,7 +285,7 @@ class _CreatedQuizHistoryScreenState extends State<CreatedQuizHistoryScreen> {
                             tooltip: context.tr('privateStatsAction'),
                             icon: const Icon(Icons.bar_chart_outlined),
                             onPressed: () => Navigator.of(context).pushNamed(
-                              '/v1/me/quizzes/${Uri.encodeComponent(study.quizId)}/statistics',
+                              '/v1/studies/quizzes/${Uri.encodeComponent(study.quizId)}/statistics',
                             ),
                           ),
                   ),

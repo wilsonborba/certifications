@@ -486,9 +486,6 @@ class CertificationsApiClient {
   Future<http.Response> getAttemptResults(String attemptId) =>
       _apiRequest(method: 'GET', url: endpoint('/attempts/$attemptId/results'));
 
-  Future<http.Response> getMyStatistics() =>
-      _apiRequest(method: 'GET', url: endpoint('/me/statistics'));
-
   // Identity & certificates
   Future<http.Response> getMyIdentity() =>
       _apiRequest(method: 'GET', url: endpoint('/me/identity'));
