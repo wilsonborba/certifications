@@ -86,9 +86,10 @@ class StudyApiService {
       await _adapter
           .get(
             Uri.parse(
-              '$_reportsBase/me/projects/${Uri.encodeComponent(project)}/reports',
+              '$_reportsBase/projects/${Uri.encodeComponent(project)}/reports',
             ).replace(
               queryParameters: {
+                'readable': 'true',
                 'lang': language,
                 'page': '$page',
                 'page_size': '12',
@@ -229,7 +230,7 @@ class StudyApiService {
     final response = await _adapter
         .delete(
           Uri.parse(
-            '$_reportsBase/me/render_jobs/${Uri.encodeComponent(jobId)}',
+            '$_reportsBase/render_jobs/${Uri.encodeComponent(jobId)}',
           ).replace(queryParameters: {'confirmed': 'true'}),
         )
         .timeout(const Duration(seconds: 8));

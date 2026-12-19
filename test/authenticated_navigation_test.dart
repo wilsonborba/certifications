@@ -14,7 +14,7 @@ void main() {
           '/studies/study-1',
           '/v1/studies/study-1/questions',
           '/v1/generations/job-1',
-          '/v1/me/quizzes/quiz-1/statistics',
+          '/v1/studies/quizzes/quiz-1/statistics',
         ],
         '/v1/history': [
           '/v1/history?status=in_progress',
