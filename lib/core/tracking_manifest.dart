@@ -19,7 +19,7 @@ const certificationsScreens = <TrailScreen>[
   ),
   TrailScreen(
     name: 'owned_quiz_statistics',
-    route: '/v1/me/quizzes/:quiz_id/statistics',
+    route: '/v1/studies/quizzes/:quiz_id/statistics',
     label: 'Owned quiz statistics',
     sensitivePath: true,
   ),
