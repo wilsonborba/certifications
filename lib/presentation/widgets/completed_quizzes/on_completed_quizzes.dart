@@ -340,7 +340,7 @@ class _CompletedQuizTileState extends State<_CompletedQuizTile> {
                   onPressed: _busy
                       ? null
                       : () => Navigator.of(context).pushNamed(
-                          '/v1/me/quizzes/${Uri.encodeComponent(_quiz.id)}/statistics',
+                          '/v1/studies/quizzes/${Uri.encodeComponent(_quiz.id)}/statistics',
                         ),
                 ),
               _quiz.isDeleteProtected
