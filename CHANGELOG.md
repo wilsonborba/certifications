@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [2.5.2] - 2026-12-20
+
+### Version metadata and footer
+
+- Emit ISO-8601 `+07:00` `deployed_at` in `build/web/version.json` during production web deploys while preserving Flutter string fields (`app_name`, `version`, `build_number`, `package_name`).
+- Pass `BUILD_NUMBER` alongside `BUILD_NAME` and `BUILD_TIMESTAMP` (ICT `+07:00`) to `flutter build web`.
+- Remove the `Build ` prefix from `BoardingFooter` so the footer renders `v{version} · YYYY-MM-DD HH:mm:ss ICT` with no label prefix.
+
 ## [2.5.1] - 2026-12-20
 
 ### Downloads and Apple CI
