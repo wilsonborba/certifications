@@ -19,7 +19,7 @@ class CertificateCollectionApiService {
   }) async {
     final response = await _adapter.get(
       Uri.parse(
-        '${app_settings.ASODYA_API_URL}/apps/certifications/v1/me/certificates',
+        '${app_settings.ASODYA_API_URL}/apps/certifications/v1/certificates',
       ),
       queryParams: {'limit': limit, 'offset': offset},
     );
