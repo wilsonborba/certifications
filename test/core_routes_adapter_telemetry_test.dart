@@ -36,7 +36,7 @@ void main() {
           'public_quiz_statistics',
         ),
         (
-          '/v1/me/quizzes/private-q/statistics',
+          '/v1/studies/quizzes/private-q/statistics',
           CertificationsScreen.ownedQuizStatistics,
           'private-q',
           true,

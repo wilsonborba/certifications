@@ -290,7 +290,7 @@ void main() {
       final page = await service.list();
       expect(page.items.single.verificationCode, 'QA-POLYGON');
       expect(seen.single.method, 'GET');
-      expect(seen.single.url.path, '/apps/certifications/v1/me/certificates');
+      expect(seen.single.url.path, '/apps/certifications/v1/certificates');
       expect(seen.single.url.queryParameters, {'limit': '20', 'offset': '0'});
     },
   );
