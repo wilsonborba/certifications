@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [2.5.0] - 2026-12-20
+
+### API routes and frontend paths
+
+- Remove `/me/` from operational Certifications API callers (`GET /apps/certifications/v1/certificates`, unified `GET /apps/certifications/v1/quizzes/:quiz_id/statistics`). Keep `GET/PUT /me/identity`.
+- Remove `/me/` from Reports API callers (`GET /apps/reports/v1/projects/:project/reports?readable=true`, `DELETE /apps/reports/v1/render_jobs/:job_id?confirmed=true`). Keep `GET /apps/reports/v1/me` viewer identity check.
+- Remove unused `CertificationsApiClient.getMyStatistics()` calling `/me/statistics`.
+- Move the owned quiz statistics frontend route from `/v1/me/quizzes/:quiz_id/statistics` to `/v1/studies/quizzes/:quiz_id/statistics` to avoid colliding with public quiz statistics.
+- Update matching unit and widget tests, including a `DELETE /render_jobs/:id` test.
+
 ## [2.4.4] - 2026-12-16
 
 ### Downloads

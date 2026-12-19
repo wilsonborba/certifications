@@ -245,12 +245,12 @@ class CertificationsRoute {
           );
         }
       } else if (segs.length == 5 &&
-          segs[1] == 'me' &&
+          segs[1] == 'studies' &&
           segs[2] == 'quizzes' &&
           segs[4] == 'statistics') {
         return CertificationsRoute(
           screen: CertificationsScreen.ownedQuizStatistics,
-          routeTemplate: '/v1/me/quizzes/:quiz_id/statistics',
+          routeTemplate: '/v1/studies/quizzes/:quiz_id/statistics',
           id: segs[3],
           queryParameters: qp,
         );
