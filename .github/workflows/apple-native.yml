@@ -31,7 +31,9 @@ jobs:
       - name: Native shared contracts
         run: flutter test --concurrency=1 test/native_auth_service_test.dart test/native_study_links_test.dart test/prepared_study_destination_test.dart test/build_metadata_test.dart test/native_session_store_test.dart
       - name: Public Apple channel validation
-        run: node scripts/tests/apple_channels_test.cjs
+        run: |
+          npm --prefix .cache/jsdom install --no-save --no-audit --no-fund jsdom
+          NODE_PATH="$PWD/.cache/jsdom/node_modules" node scripts/tests/apple_download_page_test.cjs
       - name: Build universal macOS QA application
         run: |
           scripts/build_apple_app.sh macos
