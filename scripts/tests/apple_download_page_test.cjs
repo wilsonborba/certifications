@@ -26,21 +26,30 @@ async function page(fail = false, device = null) {
     window.fetch = async url => {
       requests.push(url);
       if (fail) throw new Error('unavailable');
-      return {ok:true,json:async () => ({version:'2.3.2',size_bytes:1234,sha256:'a'.repeat(64)})};
+      const dlPaths = {
+        [api+'android']: '/apps/certifications/v1/downloads/android/apk',
+        [api+'linux-x64']: '/apps/certifications/v1/downloads/linux-x64/tar.gz',
+        [api+'macos']: '/apps/certifications/v1/downloads/macos/development.zip',
+        [api+'ios']: '/apps/certifications/v1/downloads/ios/manual.ipa',
+      };
+      return {ok:true,json:async () => ({version:'2.5.1',size_bytes:1234,sha256:'a'.repeat(64),download_url:dlPaths[url]})};
     };
   }});
   await new Promise(resolve => setTimeout(resolve,20));
   return {dom, requests};
 }
 (async () => {
+  assert.ok(!html.includes('2.4.0'));
+  assert.ok(!html.includes('0f60355ffbec37c4cad7cd1cf5e12c459d64b2f9e4129bf2495f7a683851089b'));
+  assert.ok(!html.includes('e99aaeec8601f4983ca239deca365b35cb407ba9bf112c8687367170b7932d7f'));
   const fallback = new JSDOM(html,{url:'https://certifications.asodya.com/downloads/'});
   checkCards(fallback.window.document,['Download for macOS','Download for iPhone','Download for iPad']);
   fallback.window.close();
   for (const failure of [false,true]) {
     const {dom,requests} = await page(failure);const doc=dom.window.document;
     assert.equal(doc.querySelectorAll('.grid > .card').length,5);
-    assert.equal(requests.length,2);
-    assert.ok(requests.every(url=>url===api+'android'||url===api+'linux-x64'));
+    assert.equal(requests.length,4);
+    assert.deepEqual([...requests].sort(),[api+'android',api+'ios',api+'linux-x64',api+'macos']);
     for (const [locale,labels] of Object.entries({
       en:['Download for macOS','Download for iPhone','Download for iPad'],
       pt:['Baixar para macOS','Baixar para iPhone','Baixar para iPad'],
@@ -62,6 +71,12 @@ async function page(fail = false, device = null) {
     if (!failure) {
       assert.equal(doc.querySelector('[data-platform=linux-x64] .button').href,api+'linux-x64/tar.gz');
       assert.equal(doc.querySelector('[data-platform=android] .button').href,api+'android/apk');
+      for (const device of ['macos','iphone','ipad']) {
+        const card = doc.querySelector('[data-device='+device+']');
+        assert.ok(card.querySelector('.meta').textContent.includes('2.5.1'));
+        assert.equal(card.querySelector('.sha').textContent,'a'.repeat(64));
+        assert.equal(card.querySelector('details').hidden,false);
+      }
     }
     assert.equal(doc.querySelectorAll('a[href*="github.com"]').length,0);
     dom.window.close();
