@@ -125,8 +125,9 @@ void main() {
               expect(path, endsWith('/projects/certifications/templates'));
               return http.Response('{"templates":[]}', 200);
             }
-            expect(path, endsWith('/me/projects/certifications/reports'));
+            expect(path, endsWith('/projects/certifications/reports'));
             expect(request.url.queryParameters, {
+              'readable': 'true',
               'lang': 'pt-BR',
               'page': '2',
               'page_size': '12',
@@ -268,5 +269,21 @@ void main() {
       ),
     );
     expect(service.searchProjectReports('requested'), throwsFormatException);
+  });
+  test('discarding a visual job uses DELETE /render_jobs/:id', () async {
+    http.Request? captured;
+    final service = StudyApiService(
+      adapter: ApiAdapter(
+        client: MockClient((request) async {
+          captured = request;
+          return http.Response('', 204);
+        }),
+        csrfTokenProvider: () => null,
+      ),
+    );
+    await service.discardReportVisualJob('job-123');
+    expect(captured?.method, 'DELETE');
+    expect(captured?.url.path, '/apps/reports/v1/render_jobs/job-123');
+    expect(captured?.url.queryParameters, {'confirmed': 'true'});
   });
 }
