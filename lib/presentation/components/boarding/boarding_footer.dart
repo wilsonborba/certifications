@@ -50,7 +50,7 @@ class BoardingFooter extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Build ${Settings.buildLabel}',
+                    Settings.buildLabel,
                     key: const Key('footer-build'),
                     style: Theme.of(context).textTheme.labelSmall?.copyWith(
                       color: scheme.onSurface.withValues(alpha: 0.5),
