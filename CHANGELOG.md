@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [2.5.1] - 2026-12-20
+
+### Downloads and Apple CI
+
+- Load Mac, iPhone, and iPad release metadata (version, size, SHA-256, and download URL) dynamically from `/apps/certifications/v1/downloads/{platform}` in `web/downloads/index.html`, removing hardcoded `2.4.0` values and deduplicating the `ios` fetch across iPhone and iPad cards.
+- Update `.github/workflows/apple-native.yml` to install `jsdom` under `.cache/jsdom` and run `scripts/tests/apple_download_page_test.cjs` instead of the removed `apple_channels_test.cjs`.
+- Update `scripts/tests/apple_download_page_test.cjs` to validate all four dynamic platform fetches and assert no hardcoded `2.4.0` metadata remains.
+
 ## [2.5.0] - 2026-12-20
 
 ### API routes and frontend paths
