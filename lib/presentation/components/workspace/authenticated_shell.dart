@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:certifications/domain/services/linux_app_updater.dart';
+import 'desktop_update_action.dart';
 import 'linux_update_dialog.dart';
 import 'package:flutter/foundation.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
@@ -941,9 +941,7 @@ class _SidebarAccountPanelState extends State<SidebarAccountPanel> {
                                               ),
                                             ),
                                           ],
-                                          if (LinuxAppUpdater
-                                              .instance
-                                              .supported)
+                                          if (desktopUpdatesSupported)
                                             _buildMenuAction(
                                               maxWidth: innerWidth,
                                               icon: Icons.system_update_alt,
@@ -953,7 +951,9 @@ class _SidebarAccountPanelState extends State<SidebarAccountPanel> {
                                               ),
                                               onPressed: () {
                                                 _setOpen(false);
-                                                showLinuxUpdateDialog(context);
+                                                showDesktopUpdateDialog(
+                                                  context,
+                                                );
                                               },
                                             ),
                                           Divider(
@@ -1256,9 +1256,9 @@ class _WorkspaceAccountMenuState extends State<WorkspaceAccountMenu> {
             ),
             const LegalLinks(),
           ],
-          if (LinuxAppUpdater.instance.supported)
+          if (desktopUpdatesSupported)
             MenuItemButton(
-              onPressed: () => showLinuxUpdateDialog(context),
+              onPressed: () => showDesktopUpdateDialog(context),
               child: Text(linuxUpdateText(context, 'title')),
             ),
           const Divider(),
@@ -1402,6 +1402,13 @@ class WorkspaceAppBar extends StatelessWidget implements PreferredSizeWidget {
         ),
       ),
       actions: [
+        if (desktopUpdatesSupported)
+          IconButton(
+            key: const ValueKey('desktop-app-update'),
+            tooltip: linuxUpdateText(context, 'title'),
+            onPressed: () => showDesktopUpdateDialog(context),
+            icon: const Icon(Icons.system_update_alt),
+          ),
         if (expandedActions) ...actions,
         if (showMenu)
           Builder(
