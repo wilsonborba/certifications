@@ -1,0 +1,57 @@
+name: Package verified Certifications macOS app into DMG
+on:
+  push:
+    branches: ['ci/package-certifications-dmg-v2.5.3']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  dmg:
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: certifications-v2.5.3-macos
+          run-id: 51523248027
+          github-token: ${{ github.token }}
+          path: source
+      - name: Assemble and verify drag-to-Applications installer
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir root out mount
+          ditto -x -k source/certifications-macos-universal-development.zip root
+          app=root/Certifications.app
+          codesign --verify --deep --strict "$app"
+          /usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$app/Contents/Info.plist" | grep -x 2.5.3
+          /usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$app/Contents/Info.plist" | grep -x 26
+          ln -s /Applications root/Applications
+          dmg=out/certifications-2.5.3-macos-universal-development.dmg
+          hdiutil create -quiet -volname Certifications -srcfolder root -fs HFS+ -format UDZO "$dmg"
+          hdiutil verify -quiet "$dmg"
+          hdiutil attach -quiet -readonly -nobrowse -mountpoint "$PWD/mount" "$dmg"
+          trap 'hdiutil detach -quiet "$PWD/mount"' EXIT
+          test "$(readlink mount/Applications)" = /Applications
+          test -x mount/Certifications.app/Contents/MacOS/Certifications
+          codesign --verify --deep --strict mount/Certifications.app
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib
+          def hash_file(path):
+              with path.open('rb') as stream:
+                  return hashlib.file_digest(stream,'sha256').hexdigest()
+          def identity(root):
+              return {
+                  p.relative_to(root).as_posix():("link",str(p.readlink())) if p.is_symlink() else ("file",hash_file(p))
+                  for p in root.rglob('*') if p.is_file() or p.is_symlink()
+              }
+          assert identity(Path('root/Certifications.app')) == identity(Path('mount/Certifications.app'))
+          PY
+          (cd out && shasum -a 256 *.dmg > SHA256SUMS)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: certifications-v2.5.3-macos-dmg
+          path: out/
+          if-no-files-found: error
+          retention-days: 7
