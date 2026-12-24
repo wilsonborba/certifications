@@ -1,7 +1,7 @@
 name: Package Certifications desktop v2.5.3
 on:
   push:
-    branches: ['ci/package-certifications-v2.5.3']
+    branches: ['ci/package-certifications-linux-v2.5.3']
 permissions:
   contents: read
 jobs:
@@ -12,8 +12,6 @@ jobs:
         include:
           - os: ubuntu-24.04
             platform: linux
-          - os: macos-15-intel
-            platform: macos
     runs-on: ${{ matrix.os }}
     timeout-minutes: 65
     steps:
@@ -32,7 +30,7 @@ jobs:
         if: matrix.platform == 'linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libsecret-1-dev xvfb
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libsecret-1-dev xvfb patchelf default-jre-headless
       - name: Verify exact release behavior
         run: |
           flutter config --no-analytics
@@ -42,6 +40,11 @@ jobs:
         if: matrix.platform == 'linux'
         run: |
           scripts/build_native_app.sh linux
+          jni=build/linux/x64/release/bundle/lib/libdartjni.so
+          test -f "$jni"
+          test -r /usr/lib/jvm/default-java/lib/server/libjvm.so
+          patchelf --set-rpath /usr/lib/jvm/default-java/lib/server "$jni"
+          readelf -d "$jni" | grep -F '/usr/lib/jvm/default-java/lib/server'
           CERTIFICATIONS_DIST_DIR="$GITHUB_WORKSPACE/.cache/release" scripts/package_linux_app.sh
           python3 - <<'PY'
           import json, pathlib
