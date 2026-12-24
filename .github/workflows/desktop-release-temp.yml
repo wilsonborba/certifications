@@ -1,0 +1,81 @@
+name: Package Certifications desktop v2.5.3
+on:
+  push:
+    branches: ['ci/package-certifications-v2.5.3']
+permissions:
+  contents: read
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            platform: linux
+          - os: macos-15-intel
+            platform: macos
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 65
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: f27fbea522bc1382867ee641ec33fdc7c7bb44a4
+      - name: Prepare exact Flutter
+        run: |
+          mkdir -p .cache/release .cache/flutter-sdk
+          git clone --quiet --depth 1 --branch 3.41.4 https://github.com/flutter/flutter.git .cache/flutter-sdk
+          test "$(git -C .cache/flutter-sdk rev-parse HEAD)" = ff37bef603469fb030f2b72995ab929ccfc227f0
+          test "$(git rev-parse HEAD)" = f27fbea522bc1382867ee641ec33fdc7c7bb44a4
+          grep -qx 'version: 2.5.3+26' pubspec.yaml
+          echo "$GITHUB_WORKSPACE/.cache/flutter-sdk/bin" >> "$GITHUB_PATH"
+      - name: Install Linux toolchain
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libsecret-1-dev xvfb
+      - name: Verify exact release behavior
+        run: |
+          flutter config --no-analytics
+          flutter pub get --enforce-lockfile
+          flutter test --no-pub --concurrency=1 test/desktop_update_action_test.dart test/linux_app_updater_test.dart test/macos_app_updater_test.dart
+      - name: Build and package Linux
+        if: matrix.platform == 'linux'
+        run: |
+          scripts/build_native_app.sh linux
+          CERTIFICATIONS_DIST_DIR="$GITHUB_WORKSPACE/.cache/release" scripts/package_linux_app.sh
+          python3 - <<'PY'
+          import json, pathlib
+          data=json.loads(pathlib.Path('build/linux/x64/release/bundle/data/flutter_assets/version.json').read_text())
+          assert (data['version'],str(data['build_number']))==('2.5.3','26'),data
+          PY
+          XDG_DATA_HOME="$RUNNER_TEMP/cert-qa" xvfb-run -a bash -e -c 'build/linux/x64/release/bundle/certifications >.cache/release/linux-launch.log 2>&1 & app=$!; sleep 8; kill -0 "$app"; kill "$app"; wait "$app" || true'
+      - name: Build and package macOS development
+        if: matrix.platform == 'macos'
+        run: |
+          scripts/build_apple_app.sh macos
+          app=build/macos/Build/Products/Release/Certifications.app
+          python3 - "$app" <<'PY'
+          import pathlib,plistlib,sys
+          app=pathlib.Path(sys.argv[1])
+          data=plistlib.loads((app/'Contents/Info.plist').read_bytes())
+          assert (data['CFBundleShortVersionString'],data['CFBundleVersion'])==('2.5.3','26')
+          PY
+          python3 scripts/check_apple_bundle.py "$app" --output .cache/release/macos-binaries.json
+          ditto -c -k --sequesterRsrc --keepParent "$app" .cache/release/certifications-macos-universal-development.zip
+          mkdir -p "$RUNNER_TEMP/certifications-install"
+          ditto -x -k .cache/release/certifications-macos-universal-development.zip "$RUNNER_TEMP/certifications-install"
+          installed="$RUNNER_TEMP/certifications-install/Certifications.app"
+          codesign --verify --deep --strict "$installed"
+          /usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$installed/Contents/Info.plist" | grep -x 2.5.3
+          /usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$installed/Contents/Info.plist" | grep -x 26
+          open -n "$installed"
+          sleep 10
+          pgrep -x Certifications >/dev/null
+          pkill -x Certifications || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: certifications-v2.5.3-${{ matrix.platform }}
+          path: .cache/release/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
