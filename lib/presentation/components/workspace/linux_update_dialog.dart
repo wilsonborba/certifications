@@ -8,6 +8,11 @@ String linuxUpdateText(BuildContext context, String key) {
 
 const _copy = {
   'en': {
+    'noMacRelease': 'No macOS package is available.',
+    'manualMacInstall':
+        'Download the update, then quit this app and replace it with the downloaded copy.',
+    'downloadMac': 'Download macOS update',
+    'downloadFailed': 'Could not open the download.',
     'title': 'Update application',
     'running': 'Running version',
     'available': 'Available version',
@@ -47,6 +52,11 @@ const _copy = {
         'Your sign-in is retained. Keep this window open during installation.',
   },
   'pt': {
+    'noMacRelease': 'Nenhum pacote para macOS está disponível.',
+    'manualMacInstall':
+        'Baixe a atualização, feche o aplicativo e substitua-o pela cópia baixada.',
+    'downloadMac': 'Baixar atualização para macOS',
+    'downloadFailed': 'Não foi possível abrir o download.',
     'title': 'Atualizar aplicativo',
     'running': 'Versão em execução',
     'available': 'Versão disponível',
@@ -89,6 +99,11 @@ const _copy = {
         'Seu acesso será mantido. Mantenha esta janela aberta durante a instalação.',
   },
   'th': {
+    'noMacRelease': 'ไม่มีแพ็กเกจสำหรับ macOS',
+    'manualMacInstall':
+        'ดาวน์โหลดอัปเดต จากนั้นปิดแอปนี้และแทนที่ด้วยแอปที่ดาวน์โหลด',
+    'downloadMac': 'ดาวน์โหลดอัปเดตสำหรับ macOS',
+    'downloadFailed': 'ไม่สามารถเปิดการดาวน์โหลดได้',
     'title': 'อัปเดตแอปพลิเคชัน',
     'running': 'เวอร์ชันที่กำลังทำงาน',
     'available': 'เวอร์ชันที่พร้อมใช้',
