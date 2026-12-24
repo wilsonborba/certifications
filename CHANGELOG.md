@@ -1,3 +1,7 @@
+## [2.5.3] - 2026-12-24
+
+- Add desktop update checks to the installed Linux and macOS workspace toolbar. Linux uses the verified installer and macOS offers the official development ZIP.
+
 # Changelog
 
 All notable changes to this project will be documented in this file.
