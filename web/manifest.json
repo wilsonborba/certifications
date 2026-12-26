@@ -4,8 +4,8 @@
   "description": "Turn what you learn into quizzes and shareable certifications.",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#FFFFFF",
-  "theme_color": "#FFFFFF",
+  "background_color": "#F7F8FA",
+  "theme_color": "#7C3AED",
   "orientation": "any",
   "prefer_related_applications": false,
   "icons": [

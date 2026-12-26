@@ -1,50 +1,30 @@
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:flutter/material.dart';
 
-/// Shared "Apple-style" translucent hover card used across the app wherever
-/// a premium card or elevated interactive surface is needed (Plans, the quiz
-/// wizard's upload zone, dashboard tiles, standby study cards, the
-/// certificates master/detail list, ...).
-///
-/// This is the single source of truth for that visual recipe, extracted from
-/// the private hover-card widget that used to live only in `plans_view.dart`:
-/// - 200ms `easeOutCubic` [AnimatedContainer]
-/// - translucent `surfaceContainerHighest` background (0.4 alpha)
-/// - 24px rounded corners
-/// - 1.0px [ColorScheme.outline] border at rest, 1.8px accent border on hover
-/// - soft ambient shadow at rest, deeper accent-tinted shadow on hover
-/// - hover state tracked via [MouseRegion]
-///
-/// Every screen that needs a "premium" card should reuse this widget instead
-/// of re-implementing the recipe by hand.
+/// Shared interactive card built on Asodya v3 Fluent 2 + IBM Carbon tokens:
+/// crisp neutral surface (`surfaceL1` -> `surfaceL2` hover), `8px` corners
+/// (or strict `0px` corners on any [accentEdge] per `AS3.RULE.02`), and zero
+/// glassmorphism blur clutter.
 class PremiumHoverCard extends StatefulWidget {
   const PremiumHoverCard({
     super.key,
     required this.child,
     this.accentColor,
+    this.accentEdge,
     this.onTap,
-    this.padding = const EdgeInsets.all(24),
-    this.borderRadius = 24,
+    this.padding = const EdgeInsets.all(20),
+    this.borderRadius = AsodyaRadius.card,
     this.width = double.infinity,
     this.selected = false,
   });
 
-  /// Content rendered inside the card.
   final Widget child;
-
-  /// Border/shadow tint used on hover. Defaults to [ColorScheme.primary].
   final Color? accentColor;
-
-  /// When set, the card becomes tappable (with the matching hover cursor and
-  /// ink feedback). When null, the card is purely decorative/hover-reactive.
+  final AsodyaAccentEdge? accentEdge;
   final VoidCallback? onTap;
-
   final EdgeInsetsGeometry padding;
   final double borderRadius;
   final double? width;
-
-  /// When true, the card renders as if hovered/focused even without a real
-  /// pointer over it, e.g. to highlight the selected row of a master/detail
-  /// list.
   final bool selected;
 
   @override
@@ -56,34 +36,45 @@ class _PremiumHoverCardState extends State<PremiumHoverCard> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final accent = widget.accentColor ?? scheme.primary;
+    final ext = AsodyaThemeExtension.of(context);
+    final colors = ext.colors;
+    final accent = widget.accentColor ?? colors.brandPurple;
     final active = _hovered || widget.selected;
-    final radius = BorderRadius.circular(widget.borderRadius);
+    final effectiveEdge =
+        widget.accentEdge ?? (widget.selected ? AsodyaAccentEdge.left : null);
+    final resolvedRadius = AsodyaRadius.forAccentEdge(
+      effectiveEdge,
+      baseRadius: widget.borderRadius.clamp(0.0, AsodyaRadius.modal),
+    );
 
-    final card = AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      curve: Curves.easeOutCubic,
-      width: widget.width,
+    final inner = Padding(
       padding: widget.padding,
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
-        borderRadius: radius,
-        border: Border.all(
-          color: active ? accent : scheme.outline.withValues(alpha: 0.25),
-          width: active ? 1.8 : 1.0,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: (active ? accent : scheme.onSurface).withValues(
-              alpha: active ? 0.15 : 0.04,
-            ),
-            blurRadius: active ? 28 : 14,
-            offset: Offset(0, active ? 12 : 6),
-          ),
-        ],
-      ),
       child: widget.child,
+    );
+
+    final surface = AnimatedContainer(
+      duration: ext.motion.effectiveFast,
+      curve: ext.motion.standardCurve,
+      width: widget.width,
+      decoration: BoxDecoration(
+        color: active ? colors.surfaceL2 : colors.surfaceL1,
+        borderRadius: resolvedRadius,
+        border: Border.all(
+          color: active ? accent : colors.border,
+          width: widget.selected ? 1.5 : 1.0,
+        ),
+      ),
+      child: ClipRRect(
+        borderRadius: resolvedRadius,
+        child: effectiveEdge == null
+            ? inner
+            : Stack(
+                children: [
+                  inner,
+                  _stripe(effectiveEdge, accent),
+                ],
+              ),
+      ),
     );
 
     return MouseRegion(
@@ -93,16 +84,47 @@ class _PremiumHoverCardState extends State<PremiumHoverCard> {
           ? MouseCursor.defer
           : SystemMouseCursors.click,
       child: widget.onTap == null
-          ? card
+          ? surface
           : Material(
               color: Colors.transparent,
-              borderRadius: radius,
+              borderRadius: resolvedRadius,
               child: InkWell(
-                borderRadius: radius,
+                borderRadius: resolvedRadius,
                 onTap: widget.onTap,
-                child: card,
+                child: surface,
               ),
             ),
     );
   }
+
+  Widget _stripe(AsodyaAccentEdge edge, Color color) => switch (edge) {
+    AsodyaAccentEdge.left => Positioned(
+      top: 0,
+      bottom: 0,
+      left: 0,
+      width: AsodyaRadius.accentStripeThickness,
+      child: ColoredBox(color: color),
+    ),
+    AsodyaAccentEdge.right => Positioned(
+      top: 0,
+      bottom: 0,
+      right: 0,
+      width: AsodyaRadius.accentStripeThickness,
+      child: ColoredBox(color: color),
+    ),
+    AsodyaAccentEdge.top => Positioned(
+      top: 0,
+      left: 0,
+      right: 0,
+      height: AsodyaRadius.accentStripeThickness,
+      child: ColoredBox(color: color),
+    ),
+    AsodyaAccentEdge.bottom => Positioned(
+      bottom: 0,
+      left: 0,
+      right: 0,
+      height: AsodyaRadius.accentStripeThickness,
+      child: ColoredBox(color: color),
+    ),
+  };
 }

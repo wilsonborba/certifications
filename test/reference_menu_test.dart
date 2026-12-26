@@ -185,7 +185,7 @@ void main() {
     );
   }
   testWidgets(
-    'public uses inline wide preferences and one right drawer when narrow',
+    'public uses calm preferences popover when wide and one right drawer when narrow',
     (t) async {
       t.view.devicePixelRatio = 1;
       t.view.physicalSize = const Size(1440, 900);
@@ -193,8 +193,16 @@ void main() {
       final prefs = AppPreferences(storage: _Memory());
       await t.pumpWidget(host(prefs, private: false));
       await t.pumpAndSettle();
-      expect(find.byKey(const ValueKey('language-en')), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('public-header-preferences')),
+        findsOneWidget,
+      );
       expect(find.byTooltip('Menu'), findsNothing);
+      await t.tap(find.byKey(const ValueKey('public-header-preferences')));
+      await t.pumpAndSettle();
+      expect(find.byKey(const ValueKey('language-en')), findsOneWidget);
+      await t.sendKeyEvent(LogicalKeyboardKey.escape);
+      await t.pumpAndSettle();
       t.view.physicalSize = const Size(320, 700);
       await t.pumpAndSettle();
       expect(find.byKey(const ValueKey('language-en')), findsNothing);
@@ -236,7 +244,7 @@ void main() {
       expect(
         t
             .widget<MenuItemButton>(
-              find.widgetWithText(MenuItemButton, 'Plans'),
+              find.widgetWithText(MenuItemButton, 'Profile'),
             )
             .focusNode!
             .hasFocus,

@@ -123,8 +123,7 @@ void main() {
                   reason: '$width/$scale/$mode',
                 );
                 expect(find.text('Certifications'), findsOneWidget);
-                expect(find.text('Support'), findsNothing);
-                expect(find.text('About'), findsNothing);
+                expect(find.text('Asodya Certifications'), findsNothing);
                 expect(
                   find.byTooltip(
                     AppLocalizations(
@@ -197,7 +196,8 @@ void main() {
         find.text(const AppLocalizations(Locale('en')).text('logout')),
         findsOneWidget,
       );
-      expect(find.text('Support'), findsNothing);
+      expect(find.byKey(const ValueKey('sidebar-link-profile')), findsOneWidget);
+      expect(find.byKey(const ValueKey('sidebar-link-support')), findsOneWidget);
       expect(find.text('About'), findsNothing);
     },
   );

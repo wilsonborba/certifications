@@ -568,7 +568,7 @@ class _Step2SourceViewState extends State<Step2SourceView> {
           padding: EdgeInsets.all(widget.isDesktop ? 16 : 14),
           decoration: BoxDecoration(
             color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(color: scheme.outline.withValues(alpha: 0.2)),
           ),
           child: Column(
@@ -737,7 +737,7 @@ class _Step2SourceViewState extends State<Step2SourceView> {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 16),
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(8),
               border: Border.all(
                 color: scheme.outlineVariant.withValues(alpha: 0.35),
                 style: BorderStyle.solid,

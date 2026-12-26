@@ -166,7 +166,8 @@ void main() {
               .simulatedAccessibilityTraversal()
               .map((node) => node.getSemanticsData().label)
               .join('\n');
-          expect(accessibleLabels, contains('Plans'));
+          expect(accessibleLabels, contains('Profile'));
+          expect(accessibleLabels, contains('Support'));
           expect(accessibleLabels, contains('Logout'));
           expect(
             find.widgetWithText(MenuItemButton, 'Logout').hitTestable(),

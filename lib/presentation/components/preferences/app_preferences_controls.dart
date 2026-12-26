@@ -1,29 +1,29 @@
+import 'package:asodya_ui/asodya_ui.dart';
+import 'package:certifications/core/settings.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/core/utils/app_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-/// Public navigation follows Asodya: one inline theme/language group.
+/// Inline theme and language group for drawers and menus.
 class InlineAppPreferences extends StatelessWidget {
   const InlineAppPreferences({super.key});
   @override
   Widget build(BuildContext context) {
     final preferences = AppPreferencesScope.maybeOf(context);
     if (preferences == null) return const SizedBox.shrink();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
           tooltip: context.tr('theme'),
           onPressed: () => preferences.setTheme(
-            Theme.of(context).brightness == Brightness.dark
-                ? ThemeMode.light
-                : ThemeMode.dark,
+            isDark ? ThemeMode.light : ThemeMode.dark,
           ),
-          icon: Icon(
-            Theme.of(context).brightness == Brightness.dark
-                ? Icons.light_mode_outlined
-                : Icons.dark_mode_outlined,
+          icon: AsodyaIcon(
+            isDark ? AsodyaIcons.sun : AsodyaIcons.moon,
+            size: 18,
           ),
         ),
         const LanguageChoices(),
@@ -38,6 +38,8 @@ class LanguageChoices extends StatelessWidget {
   Widget build(BuildContext context) {
     final preferences = AppPreferencesScope.maybeOf(context);
     if (preferences == null) return const SizedBox.shrink();
+    final ext = AsodyaThemeExtension.of(context);
+    final colors = ext.colors;
     final code =
         preferences.locale?.languageCode ??
         Localizations.localeOf(context).languageCode;
@@ -55,11 +57,19 @@ class LanguageChoices extends StatelessWidget {
               key: ValueKey('language-${item.$1}'),
               onPressed: () => preferences.setLocale(Locale(item.$1)),
               style: TextButton.styleFrom(
-                minimumSize: const Size(40, 44),
+                minimumSize: const Size(38, 36),
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 backgroundColor: code == item.$1
-                    ? Theme.of(context).colorScheme.secondaryContainer
+                    ? colors.brandPurple.withValues(
+                        alpha: ext.isDark ? 0.24 : 0.14,
+                      )
                     : null,
+                foregroundColor: code == item.$1
+                    ? (ext.isDark ? colors.inkPrimary : colors.brandPurple)
+                    : colors.inkMuted,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: AsodyaRadius.controlBorder,
+                ),
               ),
               child: Tooltip(
                 message: item.$2,
@@ -72,7 +82,7 @@ class LanguageChoices extends StatelessWidget {
   }
 }
 
-/// The same existing choices are inline rows inside the account flyout/drawer.
+/// Inline preference controls inside account panels and drawers.
 class AppPreferencesPanel extends StatelessWidget {
   const AppPreferencesPanel({super.key, this.includeLegal = true});
   final bool includeLegal;
@@ -112,12 +122,13 @@ class LegalLinks extends StatelessWidget {
     spacing: 4,
     children: [
       for (final item in [
-        ('termsOfService', 'terms-of-service'),
-        ('privacyPolicy', 'privacy-policy'),
+        ('termsOfService', app_settings.asodyaTermsUrl),
+        ('privacyPolicy', app_settings.asodyaPrivacyUrl),
+        ('consent', app_settings.asodyaConsentUrl),
       ])
         TextButton(
           onPressed: () => launchUrl(
-            Uri.parse('https://asodya.com/${item.$2}'),
+            Uri.parse(item.$2),
             mode: LaunchMode.externalApplication,
           ),
           child: Text(context.tr(item.$1)),

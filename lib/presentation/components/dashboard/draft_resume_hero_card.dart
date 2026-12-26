@@ -1,9 +1,11 @@
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/domain/models/study.dart';
 import 'package:flutter/material.dart';
 
-/// Prominent "resume where you left off" banner shown above the standby
-/// studies list, pointing at the most recently touched draft study.
+/// Resume banner shown above the standby studies list pointing at the most
+/// recently touched draft study, styled with asymmetric `0px` left accent
+/// stripe (`AS3.RULE.02`).
 class DraftResumeHeroCard extends StatelessWidget {
   const DraftResumeHeroCard({
     super.key,
@@ -18,36 +20,33 @@ class DraftResumeHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final colors = AsodyaThemeExtension.of(context).colors;
 
-    return Container(
-      padding: EdgeInsets.all(isDesktop ? 22 : 18),
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            scheme.primary.withValues(alpha: 0.16),
-            scheme.primary.withValues(alpha: 0.05),
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: scheme.primary.withValues(alpha: 0.3)),
-      ),
-      child: _buildContent(context, scheme),
+    return AsodyaCard(
+      accentEdge: AsodyaAccentEdge.left,
+      accentColor: colors.brandPurple,
+      maxWidth: null,
+      padding: EdgeInsets.all(isDesktop ? 20 : 16),
+      child: _buildContent(context, colors),
     );
   }
 
-  Widget _buildContent(BuildContext context, ColorScheme scheme) {
+  Widget _buildContent(BuildContext context, AsodyaColorTokens colors) {
     final infoRow = Row(
       children: [
         Container(
-          padding: const EdgeInsets.all(12),
+          width: 42,
+          height: 42,
+          alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: scheme.primary.withValues(alpha: 0.15),
-            shape: BoxShape.circle,
+            color: colors.brandPurple.withValues(alpha: 0.14),
+            borderRadius: AsodyaRadius.controlBorder,
           ),
-          child: Icon(Icons.play_circle_fill, color: scheme.primary, size: 28),
+          child: AsodyaIcon(
+            AsodyaIcons.play,
+            color: colors.brandPurple,
+            size: 20,
+          ),
         ),
         const SizedBox(width: 14),
         Expanded(
@@ -57,7 +56,7 @@ class DraftResumeHeroCard extends StatelessWidget {
               Text(
                 context.tr('resumeHeroTitle'),
                 style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 2),
@@ -66,13 +65,13 @@ class DraftResumeHeroCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: scheme.onSurface.withValues(alpha: 0.75),
+                  color: colors.inkPrimary,
                 ),
               ),
               Text(
                 context.tr('resumeHeroSubtitle'),
                 style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurface.withValues(alpha: 0.6),
+                  color: colors.inkMuted,
                 ),
               ),
             ],
@@ -85,16 +84,11 @@ class DraftResumeHeroCard extends StatelessWidget {
       width: isDesktop ? null : double.infinity,
       child: ElevatedButton.icon(
         onPressed: onResume,
-        icon: const Icon(Icons.arrow_forward),
+        icon: const AsodyaIcon(AsodyaIcons.arrowRight, size: 16),
         label: Text(context.tr('resumeHeroCta')),
       ),
     );
 
-    // A single Flex that flips direction between desktop/mobile cannot give
-    // infoRow's own Expanded child a bounded width in the vertical
-    // (mobile) case without introducing the same "unbounded constraints"
-    // crash in the other axis, so the two layouts are built explicitly
-    // instead of sharing one conditional Flex.
     if (isDesktop) {
       return Row(
         crossAxisAlignment: CrossAxisAlignment.center,

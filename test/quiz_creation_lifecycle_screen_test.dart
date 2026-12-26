@@ -1,3 +1,4 @@
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/domain/models/authoring.dart';
 import 'package:certifications/domain/models/study.dart';
@@ -166,7 +167,7 @@ void main() {
         await t.pumpAndSettle();
         final card = find.ancestor(
           of: find.text(label),
-          matching: find.byType(Card),
+          matching: find.byType(AsodyaCard),
         );
         await t.ensureVisible(
           find.descendant(of: card, matching: find.byType(FilledButton)),

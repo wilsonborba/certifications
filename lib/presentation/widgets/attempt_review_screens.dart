@@ -1,3 +1,4 @@
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:certifications/presentation/components/workspace/authenticated_shell.dart';
 import 'package:certifications/core/utils/my_nagivation.dart';
 import 'package:certifications/core/utils/my_theme.dart';
@@ -271,17 +272,20 @@ class _AttemptHistoryScreenState extends State<AttemptHistoryScreen> {
           }
           final page = snapshot.data!;
           if (page.items.isEmpty) {
+            final noFilters =
+                _search.text.isEmpty &&
+                _status == null &&
+                _quiz.text.isEmpty &&
+                _tag.text.isEmpty &&
+                _startedFrom == null &&
+                _startedTo == null;
             return WorkspaceMessage(
               icon: Icons.history,
+              visualState: noFilters
+                  ? AsodyaVisualState.emptyTasks
+                  : AsodyaVisualState.emptySearch,
               title: context.tr(
-                _search.text.isEmpty &&
-                        _status == null &&
-                        _quiz.text.isEmpty &&
-                        _tag.text.isEmpty &&
-                        _startedFrom == null &&
-                        _startedTo == null
-                    ? 'workspaceNoAttempts'
-                    : 'workspaceNoMatches',
+                noFilters ? 'workspaceNoAttempts' : 'workspaceNoMatches',
               ),
               body: context.tr('workspaceNoAttemptsBody'),
               actions: [
@@ -300,13 +304,23 @@ class _AttemptHistoryScreenState extends State<AttemptHistoryScreen> {
                     return Column(
                       children: [
                         for (final item in page.items)
-                          Card(
-                            margin: const EdgeInsets.only(bottom: 12),
-                            child: _HistoryRow(item: item),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: AsodyaCard(
+                              accentEdge: AsodyaAccentEdge.left,
+                              accentColor: _attemptStatusAccent(
+                                context,
+                                item.status,
+                              ),
+                              maxWidth: null,
+                              padding: EdgeInsets.zero,
+                              child: _HistoryRow(item: item),
+                            ),
                           ),
                       ],
                     );
                   }
+                  final colors = AsodyaThemeExtension.of(context).colors;
                   return Card(
                     child: SizedBox(
                       width: double.infinity,
@@ -319,7 +333,15 @@ class _AttemptHistoryScreenState extends State<AttemptHistoryScreen> {
                             DataColumn(label: Text(context.tr('quizTitle'))),
                             DataColumn(label: Text(context.tr('historyFrom'))),
                             DataColumn(
-                              label: Text(context.tr('createdHistoryStatus')),
+                              label: Container(
+                                padding: const EdgeInsets.only(left: 14),
+                                decoration: BoxDecoration(
+                                  border: Border(
+                                    left: BorderSide(color: colors.border),
+                                  ),
+                                ),
+                                child: Text(context.tr('createdHistoryStatus')),
+                              ),
                             ),
                             DataColumn(label: Text(context.tr('score'))),
                             const DataColumn(label: Text('')),
@@ -340,6 +362,12 @@ class _AttemptHistoryScreenState extends State<AttemptHistoryScreen> {
                                             item.quizTitle,
                                             maxLines: 2,
                                             overflow: TextOverflow.ellipsis,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodyMedium
+                                                ?.copyWith(
+                                                  fontWeight: FontWeight.w600,
+                                                ),
                                           ),
                                           if (item.attemptSequence != null)
                                             Text(
@@ -395,15 +423,26 @@ class _AttemptHistoryScreenState extends State<AttemptHistoryScreen> {
                                     ),
                                   ),
                                   DataCell(
-                                    Text(
-                                      context.tr(
-                                        item.status == 'completed'
-                                            ? 'attemptCompleted'
-                                            : item.status == 'in_progress'
-                                            ? 'attemptInProgress'
-                                            : item.status == 'abandoned'
-                                            ? 'workspaceAttemptAbandoned'
-                                            : 'unavailable',
+                                    Container(
+                                      padding: const EdgeInsets.only(left: 14),
+                                      decoration: BoxDecoration(
+                                        border: Border(
+                                          left: BorderSide(
+                                            color: colors.border,
+                                          ),
+                                        ),
+                                      ),
+                                      child: AsodyaBadge(
+                                        label: context.tr(
+                                          item.status == 'completed'
+                                              ? 'attemptCompleted'
+                                              : item.status == 'in_progress'
+                                              ? 'attemptInProgress'
+                                              : item.status == 'abandoned'
+                                              ? 'workspaceAttemptAbandoned'
+                                              : 'unavailable',
+                                        ),
+                                        tone: _attemptStatusTone(item.status),
                                       ),
                                     ),
                                   ),
@@ -774,7 +813,7 @@ class _ScoreSummaryCard extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: badgeBg,
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: AsodyaRadius.tagBorder,
                       border: Border.all(color: badgeBorder),
                     ),
                     child: Text(
@@ -859,7 +898,7 @@ class _ResultQuestion extends StatelessWidget {
                     color: question.isCorrect
                         ? semantic.positiveBg
                         : semantic.negativeBg,
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: AsodyaRadius.tagBorder,
                     border: Border.all(
                       color: question.isCorrect
                           ? semantic.positiveBorder
@@ -1096,7 +1135,7 @@ class _OptionTag extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
     decoration: BoxDecoration(
       color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.8),
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: AsodyaRadius.tagBorder,
       border: Border.all(color: border),
     ),
     child: Text(
@@ -1337,17 +1376,21 @@ class _AttemptDashboardScreenState extends State<AttemptDashboardScreen> {
             );
           }
           final v = snapshot.data!;
+          final colors = AsodyaThemeExtension.of(context).colors;
           return Column(
             children: [
               LayoutBuilder(
                 builder: (context, bounds) {
-                  final columns = bounds.maxWidth >= 1000
+                  final columns = bounds.maxWidth >= 960
                       ? 4
                       : bounds.maxWidth >= 540
                       ? 2
                       : 1;
                   final width =
-                      (bounds.maxWidth - 12 * (columns - 1)) / columns;
+                      ((bounds.maxWidth - 12 * (columns - 1)) / columns).clamp(
+                        0.0,
+                        320.0,
+                      );
                   return Wrap(
                     spacing: 12,
                     runSpacing: 12,
@@ -1357,14 +1400,16 @@ class _AttemptDashboardScreenState extends State<AttemptDashboardScreen> {
                         width,
                         'completedAttempts',
                         workspaceCount(context, v.completedAttemptCount),
-                        Icons.check_circle_outline,
+                        AsodyaIcons.checkCircle,
+                        colors.brandGreen,
                       ),
                       _summary(
                         context,
                         width,
                         'distinctQuizzesAttempted',
                         workspaceCount(context, v.distinctQuizzesAttempted),
-                        Icons.layers_outlined,
+                        AsodyaIcons.layers,
+                        colors.brandPurple,
                       ),
                       _summary(
                         context,
@@ -1374,7 +1419,8 @@ class _AttemptDashboardScreenState extends State<AttemptDashboardScreen> {
                                 v.allAttemptScoreDenominator == 0
                             ? context.tr('noScoreSample')
                             : '${workspaceDecimal(context, v.allAttemptMeanScorePct!)}%',
-                        Icons.insights_outlined,
+                        AsodyaIcons.chartLine,
+                        colors.brandCyan,
                         detail:
                             '${context.tr('workspaceBasedOn')} ${workspaceCount(context, v.allAttemptScoreDenominator)} ${context.tr('workspaceAttempts')}',
                       ),
@@ -1383,7 +1429,8 @@ class _AttemptDashboardScreenState extends State<AttemptDashboardScreen> {
                         width,
                         'createdQuizzes',
                         workspaceCount(context, v.createdQuizCount),
-                        Icons.edit_note,
+                        AsodyaIcons.edit,
+                        colors.semantic.info.accent,
                       ),
                     ],
                   );
@@ -1481,14 +1528,21 @@ class _AttemptDashboardScreenState extends State<AttemptDashboardScreen> {
               title: context.tr('workspaceNoActivity'),
               body: context.tr('workspaceNoAttemptsBody'),
               icon: Icons.play_circle_outline,
+              visualState: AsodyaVisualState.emptyTasks,
             );
           }
           return Column(
             children: [
               for (final item in snapshot.data!.items)
-                Card(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  child: _HistoryRow(item: item),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: AsodyaCard(
+                    accentEdge: AsodyaAccentEdge.left,
+                    accentColor: _attemptStatusAccent(context, item.status),
+                    maxWidth: null,
+                    padding: EdgeInsets.zero,
+                    child: _HistoryRow(item: item),
+                  ),
                 ),
             ],
           );
@@ -1501,39 +1555,59 @@ class _AttemptDashboardScreenState extends State<AttemptDashboardScreen> {
     double width,
     String label,
     String value,
-    IconData icon, {
+    AsodyaIconData icon,
+    Color accent, {
     String? detail,
   }) => SizedBox(
     width: width,
-    child: Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, color: Theme.of(context).colorScheme.primary),
-            const SizedBox(height: 16),
-            Text(
-              context.tr(label),
-              style: Theme.of(context).textTheme.bodyMedium,
+    child: AsodyaCard(
+      accentEdge: AsodyaAccentEdge.left,
+      accentColor: accent,
+      maxWidth: null,
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          AsodyaIcon(icon, color: accent, size: 20),
+          const SizedBox(height: 14),
+          Text(
+            context.tr(label),
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: AsodyaThemeExtension.of(context).colors.inkMuted,
             ),
-            const SizedBox(height: 8),
-            Text(
-              value,
-              style: Theme.of(
-                context,
-              ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
-            ),
-            if (detail != null) ...[
-              const SizedBox(height: 8),
-              Text(detail, style: Theme.of(context).textTheme.bodySmall),
-            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            value,
+            style: Theme.of(
+              context,
+            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          if (detail != null) ...[
+            const SizedBox(height: 6),
+            Text(detail, style: Theme.of(context).textTheme.bodySmall),
           ],
-        ),
+        ],
       ),
     ),
   );
+}
+
+AsodyaBadgeTone _attemptStatusTone(String status) => switch (status) {
+  'completed' => AsodyaBadgeTone.success,
+  'in_progress' => AsodyaBadgeTone.warning,
+  'abandoned' => AsodyaBadgeTone.neutral,
+  _ => AsodyaBadgeTone.neutral,
+};
+
+Color _attemptStatusAccent(BuildContext context, String status) {
+  final semantic = AsodyaThemeExtension.of(context).colors.semantic;
+  return switch (status) {
+    'completed' => semantic.success.accent,
+    'in_progress' => semantic.warning.accent,
+    'abandoned' => semantic.neutral.accent,
+    _ => semantic.neutral.accent,
+  };
 }
 
 class _Metric extends StatelessWidget {

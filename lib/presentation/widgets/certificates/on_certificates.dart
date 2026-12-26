@@ -1,3 +1,4 @@
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/core/utils/my_nagivation.dart';
@@ -23,155 +24,191 @@ class _OnCertificatesScreenState extends State<OnCertificatesScreen> {
   void _reload() => setState(() {
     _future = _load();
   });
+
   @override
-  Widget build(BuildContext context) => WorkspacePage(
-    children: [
-      WorkspaceHeading(
-        title: context.tr('certificates'),
-        subtitle: context.tr('workspaceCertificatesIntro'),
-      ),
-      FutureBuilder<CertificateCollectionPage>(
-        future: _future,
-        builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const WorkspaceLoading();
-          }
-          if (snapshot.hasError) {
-            return WorkspaceFailure(
-              currentPath: '/v1/certificates',
-              error: snapshot.error,
-              onRetry: _reload,
-            );
-          }
-          final page = snapshot.data!;
-          if (page.items.isEmpty) {
-            return WorkspaceMessage(
-              icon: Icons.workspace_premium_outlined,
-              title: context.tr('workspaceNoCertificates'),
-              body: context.tr('workspaceNoCertificatesBody'),
-              actions: [
-                OutlinedButton(
-                  onPressed: () =>
-                      NavigationService.go('/v1/history?status=completed'),
-                  child: Text(context.tr('attemptHistory')),
-                ),
-              ],
-            );
-          }
-          return Column(
-            children: [
-              for (final certificate in page.items)
-                Card(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: LayoutBuilder(
-                      builder: (context, bounds) {
-                        final info = Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Icon(
-                                  certificate.status == 'active'
-                                      ? Icons.workspace_premium_outlined
-                                      : Icons.block_outlined,
-                                  color: Theme.of(context).colorScheme.primary,
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Text(
-                                    certificate.quizTitle,
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.titleLarge,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 12),
-                            Text(certificate.holderName),
-                            const SizedBox(height: 6),
-                            Wrap(
-                              spacing: 16,
-                              runSpacing: 6,
-                              children: [
-                                Text(
-                                  context.tr(
-                                    certificate.status == 'active'
-                                        ? 'workspaceActive'
-                                        : certificate.status == 'revoked'
-                                        ? 'workspaceRevoked'
-                                        : 'unavailable',
-                                  ),
-                                ),
-                                Text(
-                                  '${context.tr('workspaceIssued')} ${workspaceDate(context, DateTime.fromMillisecondsSinceEpoch(certificate.issuedAt * 1000, isUtc: true))}',
-                                ),
-                                Text(
-                                  certificate.scoreTotal <= 0
-                                      ? context.tr('unavailable')
-                                      : '${workspaceCount(context, certificate.scoreCorrect)} / ${workspaceCount(context, certificate.scoreTotal)}',
-                                ),
-                              ],
-                            ),
-                            if (certificate.status == 'revoked' &&
-                                certificate.revocationReason.isNotEmpty) ...[
-                              const SizedBox(height: 8),
-                              Text(certificate.revocationReason),
-                            ],
-                          ],
-                        );
-                        final button = OutlinedButton.icon(
-                          onPressed: () => NavigationService.go(
-                            '/v1/certificates/${Uri.encodeComponent(certificate.verificationCode)}',
-                          ),
-                          icon: const Icon(Icons.open_in_new),
-                          label: Text(context.tr('workspaceVerify')),
-                        );
-                        if (bounds.maxWidth < 720) {
-                          return Column(
+  Widget build(BuildContext context) {
+    final colors = AsodyaThemeExtension.of(context).colors;
+    return WorkspacePage(
+      children: [
+        WorkspaceHeading(
+          title: context.tr('certificates'),
+          subtitle: context.tr('workspaceCertificatesIntro'),
+        ),
+        FutureBuilder<CertificateCollectionPage>(
+          future: _future,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done) {
+              return const WorkspaceLoading();
+            }
+            if (snapshot.hasError) {
+              return WorkspaceFailure(
+                currentPath: '/v1/certificates',
+                error: snapshot.error,
+                onRetry: _reload,
+              );
+            }
+            final page = snapshot.data!;
+            if (page.items.isEmpty) {
+              return WorkspaceMessage(
+                icon: Icons.workspace_premium_outlined,
+                visualState: AsodyaVisualState.welcome,
+                title: context.tr('workspaceNoCertificates'),
+                body: context.tr('workspaceNoCertificatesBody'),
+                actions: [
+                  OutlinedButton(
+                    onPressed: () =>
+                        NavigationService.go('/v1/history?status=completed'),
+                    child: Text(context.tr('attemptHistory')),
+                  ),
+                ],
+              );
+            }
+            return Column(
+              children: [
+                for (final certificate in page.items)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: AsodyaCard(
+                      accentEdge: AsodyaAccentEdge.left,
+                      accentColor: certificate.status == 'active'
+                          ? colors.brandGreen
+                          : colors.semantic.danger.accent,
+                      maxWidth: null,
+                      padding: const EdgeInsets.all(20),
+                      child: LayoutBuilder(
+                        builder: (context, bounds) {
+                          final active = certificate.status == 'active';
+                          final info = Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              info,
-                              const SizedBox(height: 16),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  AsodyaIcon(
+                                    active
+                                        ? AsodyaIcons.shield
+                                        : AsodyaIcons.cancel,
+                                    size: 20,
+                                    color: active
+                                        ? colors.brandGreen
+                                        : colors.semantic.danger.accent,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      certificate.quizTitle,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleLarge
+                                          ?.copyWith(
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                certificate.holderName,
+                                style: Theme.of(context).textTheme.bodyLarge
+                                    ?.copyWith(fontWeight: FontWeight.w600),
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 12,
+                                runSpacing: 6,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  AsodyaBadge(
+                                    label: context.tr(
+                                      active
+                                          ? 'workspaceActive'
+                                          : certificate.status == 'revoked'
+                                          ? 'workspaceRevoked'
+                                          : 'unavailable',
+                                    ),
+                                    tone: active
+                                        ? AsodyaBadgeTone.success
+                                        : certificate.status == 'revoked'
+                                        ? AsodyaBadgeTone.danger
+                                        : AsodyaBadgeTone.neutral,
+                                  ),
+                                  Text(
+                                    '${context.tr('workspaceIssued')} ${workspaceDate(context, DateTime.fromMillisecondsSinceEpoch(certificate.issuedAt * 1000, isUtc: true))}',
+                                    style: Theme.of(context).textTheme.bodySmall
+                                        ?.copyWith(color: colors.inkMuted),
+                                  ),
+                                  Text(
+                                    certificate.scoreTotal <= 0
+                                        ? context.tr('unavailable')
+                                        : '${workspaceCount(context, certificate.scoreCorrect)} / ${workspaceCount(context, certificate.scoreTotal)}',
+                                    style: AsodyaTypography.monoStyle(
+                                      fontSize: 12,
+                                      color: colors.inkPrimary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              if (certificate.status == 'revoked' &&
+                                  certificate.revocationReason.isNotEmpty) ...[
+                                const SizedBox(height: 8),
+                                Text(certificate.revocationReason),
+                              ],
+                            ],
+                          );
+                          final button = OutlinedButton.icon(
+                            onPressed: () => NavigationService.go(
+                              '/v1/certificates/${Uri.encodeComponent(certificate.verificationCode)}',
+                            ),
+                            icon: const AsodyaIcon(
+                              AsodyaIcons.externalLink,
+                              size: 16,
+                            ),
+                            label: Text(context.tr('workspaceVerify')),
+                          );
+                          if (bounds.maxWidth < 720) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                info,
+                                const SizedBox(height: 16),
+                                button,
+                              ],
+                            );
+                          }
+                          return Row(
+                            children: [
+                              Expanded(child: info),
+                              const SizedBox(width: 20),
                               button,
                             ],
                           );
-                        }
-                        return Row(
-                          children: [
-                            Expanded(child: info),
-                            const SizedBox(width: 20),
-                            button,
-                          ],
-                        );
-                      },
+                        },
+                      ),
                     ),
                   ),
+                WorkspacePagination(
+                  offset: page.offset,
+                  count: page.items.length,
+                  total: page.total,
+                  onPrevious: _offset == 0
+                      ? null
+                      : () {
+                          _offset = (_offset - _limit).clamp(0, 1 << 30);
+                          _reload();
+                        },
+                  onNext: page.offset + page.items.length >= page.total
+                      ? null
+                      : () {
+                          _offset += _limit;
+                          _reload();
+                        },
                 ),
-              WorkspacePagination(
-                offset: page.offset,
-                count: page.items.length,
-                total: page.total,
-                onPrevious: _offset == 0
-                    ? null
-                    : () {
-                        _offset = (_offset - _limit).clamp(0, 1 << 30);
-                        _reload();
-                      },
-                onNext: page.offset + page.items.length >= page.total
-                    ? null
-                    : () {
-                        _offset += _limit;
-                        _reload();
-                      },
-              ),
-            ],
-          );
-        },
-      ),
-    ],
-  );
+              ],
+            );
+          },
+        ),
+      ],
+    );
+  }
 }
