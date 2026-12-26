@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/core/utils/my_logs.dart';
 import 'package:certifications/core/utils/my_nagivation.dart';
 import 'package:certifications/domain/services/api_asodya_manager.dart';
+import 'package:certifications/domain/services/legal_consent_service.dart';
 import 'package:certifications/domain/services/pending_intent_store.dart';
 import 'package:certifications/presentation/components/auth/login_redirect.dart';
 import 'package:certifications/presentation/components/auth/verify_session.dart';
@@ -37,8 +39,16 @@ abstract class BaseSyncAuthState<T extends BaseSyncAuth> extends State<T> {
         final hasSession = await isThereSession(cookieName: 'csrf');
 
         if (hasSession) {
+          if (!kIsWeb) {
+            unawaited(
+              CertificationsLegalConsentService.instance.syncAfterSignIn().then(
+                (_) {},
+                onError: (_) {},
+              ),
+            );
+          }
           // pushReplacement (not push): this screen must not linger as a
-          // stale route[0] under the landing screen — popUntil((r) =>
+          // stale route[0] under the landing screen because popUntil((r) =>
           // r.isFirst) elsewhere in the app (quiz cancel, quiz done) relies
           // on the landing screen actually being the first route.
           NavigationService.go(await _landingPathAfterAuth(), replace: true);
@@ -65,6 +75,14 @@ abstract class BaseSyncAuthState<T extends BaseSyncAuth> extends State<T> {
 
       if (resp.statusCode == 200) {
         debug('Token exchange successful.');
+        if (!kIsWeb) {
+          unawaited(
+            CertificationsLegalConsentService.instance.syncAfterSignIn().then(
+              (_) {},
+              onError: (_) {},
+            ),
+          );
+        }
 
         _navOnce(() async {
           // If you use MaterialApp.router, this avoids URL updates during the push:

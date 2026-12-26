@@ -1,10 +1,8 @@
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:flutter/material.dart';
 
-/// Premium-styled, live/autocomplete-as-you-type search field: filtering
-/// happens on every keystroke via [onChanged], with no submit step. Shared
-/// by the standby studies list (#32), the completed quizzes list (#33) and
-/// the Certificates tab's Public/Private sub-tabs (#39) so all four live
-/// searches look and behave identically.
+/// Live/autocomplete-as-you-type search field styled with crisp Asodya v3
+/// `6px` control corners and Spectrum 2 icons.
 class LiveSearchField extends StatefulWidget {
   const LiveSearchField({
     super.key,
@@ -45,7 +43,7 @@ class _LiveSearchFieldState extends State<LiveSearchField> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final colors = AsodyaThemeExtension.of(context).colors;
 
     return ValueListenableBuilder<TextEditingValue>(
       valueListenable: _controller,
@@ -58,39 +56,42 @@ class _LiveSearchFieldState extends State<LiveSearchField> {
           textInputAction: widget.textInputAction,
           decoration: InputDecoration(
             hintText: widget.hintText,
-            prefixIcon: Icon(
-              Icons.search,
-              color: scheme.onSurface.withValues(alpha: 0.5),
+            prefixIcon: Padding(
+              padding: const EdgeInsets.all(12),
+              child: AsodyaIcon(
+                AsodyaIcons.search,
+                size: 18,
+                color: colors.inkMuted,
+              ),
             ),
             suffixIcon: value.text.isEmpty
                 ? null
                 : IconButton(
                     key: widget.clearButtonKey,
                     tooltip: widget.clearTooltip,
-                    icon: const Icon(Icons.close, size: 18),
+                    icon: const AsodyaIcon(AsodyaIcons.close, size: 16),
                     onPressed: () {
                       _controller.clear();
                       widget.onChanged('');
                     },
                   ),
             filled: true,
-            fillColor: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
-            contentPadding: const EdgeInsets.symmetric(vertical: 14),
+            fillColor: colors.surfaceL1,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 12,
+            ),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: BorderSide(
-                color: scheme.outline.withValues(alpha: 0.25),
-              ),
+              borderRadius: AsodyaRadius.controlBorder,
+              borderSide: BorderSide(color: colors.border),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: BorderSide(
-                color: scheme.outline.withValues(alpha: 0.25),
-              ),
+              borderRadius: AsodyaRadius.controlBorder,
+              borderSide: BorderSide(color: colors.border),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: BorderSide(color: scheme.primary, width: 1.6),
+              borderRadius: AsodyaRadius.controlBorder,
+              borderSide: BorderSide(color: colors.focusRing, width: 2),
             ),
           ),
         );
