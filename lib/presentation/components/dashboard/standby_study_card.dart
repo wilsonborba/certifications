@@ -1,16 +1,12 @@
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/domain/models/study.dart';
 import 'package:certifications/domain/services/draft_progress_store.dart';
 import 'package:certifications/domain/services/study_api_service.dart';
 import 'package:flutter/material.dart';
 
-/// One draft/standby study. Exactly two inline actions besides delete:
-/// Info (expands in place to show fuller stats/context) and Quick Edit
-/// (rename only, not a full edit surface). Tapping the card itself always
-/// resumes the wizard at its saved step, there is no separate destination.
-///
-/// In selection mode (bulk delete), tapping toggles selection instead of
-/// resuming, and long-pressing any card enters selection mode.
+/// One draft/standby study styled with Asodya v3 Fluent 2 + IBM Carbon card
+/// surfaces, `0px` left accent stripe corners, and semantic [AsodyaBadge].
 class StandbyStudyCard extends StatefulWidget {
   const StandbyStudyCard({
     super.key,
@@ -27,13 +23,9 @@ class StandbyStudyCard extends StatefulWidget {
 
   final Study study;
   final VoidCallback onDeleted;
-
-  /// Called after a successful rename so the parent dashboard can reload the
-  /// studies list with fresh data.
   final VoidCallback onUpdated;
   final VoidCallback onOpen;
   final bool isDesktop;
-
   final bool selectionMode;
   final bool selected;
   final VoidCallback? onToggleSelected;
@@ -61,8 +53,11 @@ class _StandbyStudyCardState extends State<StandbyStudyCard> {
             onPressed: () => Navigator.pop(context, false),
             child: Text(context.tr('close')),
           ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: AsodyaColors.dangerSolid,
+              foregroundColor: AsodyaColors.ceramicWhite,
+            ),
             onPressed: () => Navigator.pop(context, true),
             child: Text(context.tr('delete')),
           ),
@@ -116,213 +111,222 @@ class _StandbyStudyCardState extends State<StandbyStudyCard> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final colors = AsodyaThemeExtension.of(context).colors;
     final study = widget.study;
     final sizeMb = study.activeSizeBytes == null
-        ? '—'
+        ? '-'
         : (study.activeSizeBytes! / (1024 * 1024)).toStringAsFixed(1);
+    final radius = AsodyaRadius.forAccentEdge(
+      AsodyaAccentEdge.left,
+      baseRadius: AsodyaRadius.card,
+    );
 
     return AnimatedOpacity(
-      duration: const Duration(milliseconds: 300),
+      duration: const Duration(milliseconds: 250),
       opacity: isDeleting ? 0.0 : 1.0,
       child: Container(
-        margin: const EdgeInsets.only(bottom: 16),
+        margin: const EdgeInsets.only(bottom: 14),
         decoration: BoxDecoration(
-          color: scheme.surface,
-          borderRadius: BorderRadius.circular(20),
+          color: colors.surfaceL1,
+          borderRadius: radius,
           border: Border.all(
-            color: widget.selected
-                ? scheme.primary
-                : scheme.outlineVariant.withValues(alpha: 0.3),
-            width: widget.selected ? 1.6 : 1,
+            color: widget.selected ? colors.brandPurple : colors.border,
+            width: widget.selected ? 1.5 : 1,
           ),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.03),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
         ),
-        child: Material(
-          color: Colors.transparent,
-          borderRadius: BorderRadius.circular(20),
-          child: InkWell(
-            borderRadius: BorderRadius.circular(20),
-            onTap: _handleTap,
-            onLongPress: _handleLongPress,
-            child: Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(20),
+        child: ClipRRect(
+          borderRadius: radius,
+          child: Stack(
+            children: [
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: _handleTap,
+                  onLongPress: _handleLongPress,
                   child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Row(
-                        children: [
-                          if (widget.selectionMode)
-                            Padding(
-                              padding: const EdgeInsets.only(right: 12),
-                              child: Icon(
-                                widget.selected
-                                    ? Icons.check_circle
-                                    : Icons.radio_button_unchecked,
-                                color: widget.selected
-                                    ? scheme.primary
-                                    : scheme.onSurface.withValues(alpha: 0.4),
-                              ),
-                            )
-                          else
-                            Container(
-                              padding: const EdgeInsets.all(10),
-                              decoration: BoxDecoration(
-                                color: scheme.primary.withValues(alpha: 0.1),
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              child: Icon(
-                                Icons.folder_special,
-                                color: scheme.primary,
-                              ),
-                            ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(20, 18, 18, 18),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
                               children: [
-                                Text(
-                                  study.name,
-                                  style: Theme.of(context).textTheme.titleMedium
-                                      ?.copyWith(fontWeight: FontWeight.bold),
+                                if (widget.selectionMode)
+                                  Padding(
+                                    padding: const EdgeInsets.only(right: 12),
+                                    child: AsodyaIcon(
+                                      widget.selected
+                                          ? AsodyaIcons.checkCircle
+                                          : AsodyaIcons.checkBox,
+                                      size: 20,
+                                      color: widget.selected
+                                          ? colors.brandPurple
+                                          : colors.inkMuted,
+                                    ),
+                                  )
+                                else
+                                  Container(
+                                    width: 38,
+                                    height: 38,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: colors.brandPurple.withValues(
+                                        alpha: 0.12,
+                                      ),
+                                      borderRadius: AsodyaRadius.controlBorder,
+                                    ),
+                                    child: AsodyaIcon(
+                                      AsodyaIcons.folder,
+                                      size: 18,
+                                      color: colors.brandPurple,
+                                    ),
+                                  ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        study.name,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleMedium
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                      ),
+                                      const SizedBox(height: 6),
+                                      Wrap(
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
+                                        spacing: 10,
+                                        runSpacing: 4,
+                                        children: [
+                                          AsodyaBadge(
+                                            label: study.status,
+                                            uppercase: true,
+                                            tone: AsodyaBadgeTone.info,
+                                          ),
+                                          Text(
+                                            '$sizeMb ${context.tr('mbUsedLabel')}',
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodySmall
+                                                ?.copyWith(
+                                                  color: colors.inkMuted,
+                                                ),
+                                          ),
+                                          Text(
+                                            context.trParams(
+                                              'attachedSourcesLabel',
+                                              {'count': '${study.sources.length}'},
+                                            ),
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodySmall
+                                                ?.copyWith(
+                                                  color: colors.inkMuted,
+                                                ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                                const SizedBox(height: 4),
-                                Wrap(
-                                  crossAxisAlignment: WrapCrossAlignment.center,
-                                  spacing: 10,
-                                  runSpacing: 4,
-                                  children: [
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                        vertical: 2,
+                                if (!widget.selectionMode)
+                                  AsodyaIcon(
+                                    AsodyaIcons.chevronRight,
+                                    size: 16,
+                                    color: colors.inkMuted,
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 14),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              children: [
+                                FutureBuilder<String?>(
+                                  future: DraftProgressStore.instance
+                                      .getGenerationJobId(study.id),
+                                  builder: (context, snapshot) {
+                                    final jobId = snapshot.data;
+                                    if (jobId == null || jobId.isEmpty) {
+                                      return const SizedBox.shrink();
+                                    }
+                                    return OutlinedButton.icon(
+                                      onPressed: () => Navigator.pushNamed(
+                                        context,
+                                        '/v1/generations/${Uri.encodeComponent(jobId)}',
                                       ),
-                                      decoration: BoxDecoration(
-                                        color: Colors.amber.withValues(
-                                          alpha: 0.15,
-                                        ),
-                                        borderRadius: BorderRadius.circular(6),
+                                      icon: const AsodyaIcon(
+                                        AsodyaIcons.spark,
+                                        size: 15,
                                       ),
-                                      child: Text(
-                                        study.status.toUpperCase(),
-                                        style: const TextStyle(
-                                          color: Colors.amber,
-                                          fontSize: 10,
-                                          fontWeight: FontWeight.bold,
-                                        ),
+                                      label: Text(
+                                        context.tr('continueGeneration'),
                                       ),
-                                    ),
-                                    Text(
-                                      '$sizeMb ${context.tr('mbUsedLabel')}',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall
-                                          ?.copyWith(
-                                            color: scheme.onSurface.withValues(
-                                              alpha: 0.6,
-                                            ),
-                                          ),
-                                    ),
-                                    Text(
-                                      context.trParams('attachedSourcesLabel', {
-                                        'count': '${study.sources.length}',
-                                      }),
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall
-                                          ?.copyWith(
-                                            color: scheme.onSurface.withValues(
-                                              alpha: 0.6,
-                                            ),
-                                          ),
-                                    ),
-                                  ],
+                                    );
+                                  },
+                                ),
+                                OutlinedButton.icon(
+                                  onPressed: () =>
+                                      setState(() => isExpanded = !isExpanded),
+                                  icon: AsodyaIcon(
+                                    isExpanded
+                                        ? AsodyaIcons.chevronUp
+                                        : AsodyaIcons.eye,
+                                    size: 15,
+                                  ),
+                                  label: Text(context.tr('quickInfo')),
+                                ),
+                                OutlinedButton.icon(
+                                  onPressed: _openEditModal,
+                                  icon: const AsodyaIcon(
+                                    AsodyaIcons.edit,
+                                    size: 15,
+                                  ),
+                                  label: Text(context.tr('editStudy')),
+                                ),
+                                IconButton(
+                                  icon: AsodyaIcon(
+                                    AsodyaIcons.delete,
+                                    size: 18,
+                                    color: colors.semantic.danger.accent,
+                                  ),
+                                  tooltip: context.tr('delete'),
+                                  onPressed: _deleteStudy,
                                 ),
                               ],
                             ),
-                          ),
-                          if (!widget.selectionMode)
-                            Icon(
-                              Icons.chevron_right_rounded,
-                              color: scheme.onSurface.withValues(alpha: 0.35),
-                            ),
-                        ],
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 14),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        children: [
-                          FutureBuilder<String?>(
-                            future: DraftProgressStore.instance
-                                .getGenerationJobId(study.id),
-                            builder: (context, snapshot) {
-                              final jobId = snapshot.data;
-                              if (jobId == null || jobId.isEmpty) {
-                                return const SizedBox.shrink();
-                              }
-                              return OutlinedButton.icon(
-                                onPressed: () => Navigator.pushNamed(
-                                  context,
-                                  '/v1/generations/${Uri.encodeComponent(jobId)}',
-                                ),
-                                icon: const Icon(
-                                  Icons.pending_actions,
-                                  size: 16,
-                                ),
-                                label: Text(context.tr('continueGeneration')),
-                              );
-                            },
-                          ),
-                          OutlinedButton.icon(
-                            onPressed: () =>
-                                setState(() => isExpanded = !isExpanded),
-                            icon: Icon(
-                              isExpanded
-                                  ? Icons.expand_less
-                                  : Icons.visibility_outlined,
-                              size: 16,
-                            ),
-                            label: Text(context.tr('quickInfo')),
-                          ),
-                          OutlinedButton.icon(
-                            onPressed: _openEditModal,
-                            icon: const Icon(
-                              Icons.drive_file_rename_outline,
-                              size: 16,
-                            ),
-                            label: Text(context.tr('editStudy')),
-                          ),
-                          IconButton(
-                            icon: const Icon(
-                              Icons.delete_outline,
-                              color: Colors.redAccent,
-                            ),
-                            tooltip: context.tr('delete'),
-                            onPressed: _deleteStudy,
-                          ),
-                        ],
+                      AnimatedSize(
+                        duration: const Duration(milliseconds: 200),
+                        curve: Curves.easeOutCubic,
+                        child: isExpanded
+                            ? _QuickInfoDetail(study: study)
+                            : const SizedBox(width: double.infinity),
                       ),
                     ],
                   ),
                 ),
-                AnimatedSize(
-                  duration: const Duration(milliseconds: 200),
-                  curve: Curves.easeOutCubic,
-                  child: isExpanded
-                      ? _QuickInfoDetail(study: study)
-                      : const SizedBox(width: double.infinity),
+              ),
+              Positioned(
+                top: 0,
+                bottom: 0,
+                left: 0,
+                width: AsodyaRadius.accentStripeThickness,
+                child: ColoredBox(
+                  color: widget.selected
+                      ? colors.brandPurple
+                      : colors.semantic.info.accent,
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -330,9 +334,6 @@ class _StandbyStudyCardState extends State<StandbyStudyCard> {
   }
 }
 
-/// The Info/Quick View accordion body: the fuller stat set requested for
-/// this card (per-file size and selected range, plus when it was last
-/// touched locally).
 class _QuickInfoDetail extends StatelessWidget {
   const _QuickInfoDetail({required this.study});
 
@@ -345,30 +346,25 @@ class _QuickInfoDetail extends StatelessWidget {
     return '${source.selectionKind}: ${source.selectionSpec}';
   }
 
-  IconData _fileIcon(String kind) {
-    switch (kind.toLowerCase()) {
-      case 'pdf':
-        return Icons.picture_as_pdf;
-      case 'docx':
-        return Icons.description;
-      case 'csv':
-        return Icons.table_chart;
-      case 'audio':
-        return Icons.audiotrack;
-      case 'video':
-        return Icons.video_library;
-      default:
-        return Icons.insert_drive_file;
-    }
-  }
+  AsodyaIconData _fileIcon(String kind) => switch (kind.toLowerCase()) {
+    'pdf' => AsodyaIcons.document,
+    'docx' => AsodyaIcons.document,
+    'csv' => AsodyaIcons.table,
+    'audio' => AsodyaIcons.volumeOn,
+    'video' => AsodyaIcons.video,
+    _ => AsodyaIcons.file,
+  };
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final colors = AsodyaThemeExtension.of(context).colors;
 
     return Container(
-      padding: const EdgeInsets.all(20),
-      color: scheme.surfaceContainerHighest.withValues(alpha: 0.15),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: colors.surfaceL2,
+        border: Border(top: BorderSide(color: colors.border)),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -383,10 +379,10 @@ class _QuickInfoDetail extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 12),
                 child: Row(
                   children: [
-                    Icon(
-                      Icons.history,
-                      size: 16,
-                      color: scheme.onSurface.withValues(alpha: 0.5),
+                    AsodyaIcon(
+                      AsodyaIcons.history,
+                      size: 15,
+                      color: colors.inkMuted,
                     ),
                     const SizedBox(width: 8),
                     Text(
@@ -394,9 +390,9 @@ class _QuickInfoDetail extends StatelessWidget {
                         'date':
                             '${touched.day.toString().padLeft(2, '0')}/${touched.month.toString().padLeft(2, '0')}/${touched.year} ${touched.hour.toString().padLeft(2, '0')}:${touched.minute.toString().padLeft(2, '0')}',
                       }),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurface.withValues(alpha: 0.65),
-                      ),
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodySmall?.copyWith(color: colors.inkMuted),
                     ),
                   ],
                 ),
@@ -409,7 +405,7 @@ class _QuickInfoDetail extends StatelessWidget {
             }),
             style: Theme.of(
               context,
-            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 10),
           if (study.sources.isEmpty)
@@ -425,10 +421,10 @@ class _QuickInfoDetail extends StatelessWidget {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Icon(
+                      AsodyaIcon(
                         _fileIcon(src.kind),
-                        size: 18,
-                        color: scheme.onSurface.withValues(alpha: 0.7),
+                        size: 16,
+                        color: colors.inkMuted,
                       ),
                       const SizedBox(width: 10),
                       Expanded(
@@ -440,13 +436,9 @@ class _QuickInfoDetail extends StatelessWidget {
                               style: Theme.of(context).textTheme.bodyMedium,
                             ),
                             Text(
-                              '${(src.sizeBytes / 1024).toStringAsFixed(0)} KB · ${_formatSelection(context, src)}',
+                              '${(src.sizeBytes / 1024).toStringAsFixed(0)} KB \u00B7 ${_formatSelection(context, src)}',
                               style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(
-                                    color: scheme.onSurface.withValues(
-                                      alpha: 0.6,
-                                    ),
-                                  ),
+                                  ?.copyWith(color: colors.inkMuted),
                             ),
                           ],
                         ),
@@ -462,8 +454,6 @@ class _QuickInfoDetail extends StatelessWidget {
   }
 }
 
-/// Quick Edit: inline, limited to simple fields (the study's name), not the
-/// full edit surface.
 class _QuickEditStudyDialog extends StatefulWidget {
   const _QuickEditStudyDialog({required this.study, required this.api});
 
@@ -512,6 +502,7 @@ class _QuickEditStudyDialogState extends State<_QuickEditStudyDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AsodyaThemeExtension.of(context).colors;
     return AlertDialog(
       title: Text(context.tr('editStudy')),
       content: SizedBox(
@@ -526,12 +517,14 @@ class _QuickEditStudyDialogState extends State<_QuickEditStudyDialog> {
               onSubmitted: (_) => _save(),
               decoration: InputDecoration(
                 labelText: context.tr('renameStudyLabel'),
-                border: const OutlineInputBorder(),
               ),
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),
-              Text(_error!, style: const TextStyle(color: Colors.redAccent)),
+              Text(
+                _error!,
+                style: TextStyle(color: colors.semantic.danger.accent),
+              ),
             ],
           ],
         ),
@@ -541,7 +534,7 @@ class _QuickEditStudyDialogState extends State<_QuickEditStudyDialog> {
           onPressed: _saving ? null : () => Navigator.pop(context, false),
           child: Text(context.tr('cancel')),
         ),
-        ElevatedButton(
+        FilledButton(
           onPressed: _saving ? null : _save,
           child: _saving
               ? const SizedBox(

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/core/utils/my_theme.dart';
 import 'package:certifications/domain/models/public_question_catalog.dart';
@@ -276,26 +277,9 @@ class _PublicQuestionPickerScreenState
                 ),
               if (_page != null && !_loading) ...[
                 if (_page!.items.isEmpty)
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(32),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            Icons.search_off_outlined,
-                            size: 36,
-                            color: scheme.onSurfaceVariant,
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            context.tr('publicQuestionNoResults'),
-                            style: theme.textTheme.titleMedium,
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
-                      ),
-                    ),
+                  AsodyaEmptyState(
+                    state: AsodyaVisualState.emptySearch,
+                    title: context.tr('publicQuestionNoResults'),
                   )
                 else ...[
                   _buildResponsiveGrid(_page!.items),
@@ -342,7 +326,7 @@ class _PublicQuestionPickerScreenState
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             decoration: BoxDecoration(
               color: semantic.positiveBg,
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: AsodyaRadius.tagBorder,
               border: Border.all(color: semantic.positiveBorder),
             ),
             child: Row(
@@ -515,7 +499,7 @@ class _PublicQuestionPickerScreenState
                         ),
                         decoration: BoxDecoration(
                           color: semantic.infoBg,
-                          borderRadius: BorderRadius.circular(999),
+                          borderRadius: AsodyaRadius.tagBorder,
                         ),
                         child: Text(
                           context.trParams('publicQuestionTotalMatches', {
@@ -964,7 +948,7 @@ class _MetaPill extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
     decoration: BoxDecoration(
       color: background,
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: AsodyaRadius.tagBorder,
       border: border == null ? null : Border.all(color: border!),
     ),
     child: Text(

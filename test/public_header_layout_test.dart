@@ -1,8 +1,7 @@
 @TestOn('vm')
 library;
 
-import 'dart:convert';
-import 'dart:io';
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/core/utils/app_preferences.dart';
 import 'package:certifications/core/utils/my_nagivation.dart';
@@ -12,7 +11,6 @@ import 'package:certifications/domain/services/session_service.dart';
 import 'package:certifications/presentation/components/boarding/app_bar.dart';
 import 'package:certifications/presentation/components/workspace/authenticated_shell.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'design_system_test.dart' show loadFonts;
 
@@ -41,8 +39,9 @@ Widget host({
   bool workspace = false,
   bool detail = false,
   VoidCallback? login,
-  VoidCallback? signup,
-  ValueChanged<String>? section,
+  VoidCallback? overview,
+  VoidCallback? about,
+  VoidCallback? contact,
 }) => ListenableBuilder(
   listenable: prefs,
   builder: (_, __) => MaterialApp(
@@ -80,17 +79,18 @@ Widget host({
           )
         : Scaffold(
             appBar: BoardingAppBar(
-              logoAsset: 'lib/presentation/assets/img/temp_logo.png',
               sessionService: session,
               onLogin: login,
-              onSignUp: signup,
-              onSection: section,
+              onOverview: overview,
+              onAbout: about,
+              onContact: contact,
             ),
             endDrawer: MobileSideMenu(
               sessionService: session,
               onLogin: login,
-              onSignUp: signup,
-              onSection: section,
+              onOverview: overview,
+              onAbout: about,
+              onContact: contact,
             ),
             body: const Text('Public body'),
           ),
@@ -100,20 +100,16 @@ Widget host({
     ),
   ),
 );
+
 Rect rect(WidgetTester t, String key) => t.getRect(find.byKey(ValueKey(key)));
+
 void main() {
-  final coordinates = <Map<String, dynamic>>[];
   setUpAll(loadFonts);
-  tearDownAll(() {
-    Directory('.cache').createSync(recursive: true);
-    File('.cache/header-layout-coordinates.json').writeAsStringSync(
-      const JsonEncoder.withIndent('  ').convert(coordinates),
-    );
-  });
+
   for (final signedIn in [false, true]) {
     for (final locale in ['en', 'pt', 'th']) {
       testWidgets(
-        'viewport-centered public tabs and final action order $locale signedIn=$signedIn',
+        'Asodya v3 left-anchored canonical public tabs and calm right controls $locale signedIn=$signedIn',
         (t) async {
           t.view.devicePixelRatio = 1;
           addTearDown(t.view.reset);
@@ -124,9 +120,7 @@ void main() {
             for (final mode in [ThemeMode.light, ThemeMode.dark]) {
               prefs.themeMode = mode;
               t.view.physicalSize = Size(width, 900);
-              await t.pumpWidget(
-                host(prefs: prefs, session: session, section: (_) {}),
-              );
+              await t.pumpWidget(host(prefs: prefs, session: session));
               await t.pumpAndSettle();
               expect(find.byType(EndDrawerButton), findsNothing);
               expect(
@@ -136,62 +130,39 @@ void main() {
               final brand = rect(t, 'public-header-brand'),
                   tabs = rect(t, 'public-header-tabs'),
                   right = rect(t, 'public-header-right');
-              expect(tabs.center.dx, closeTo(width / 2, .5));
-              expect(brand.right + 8, lessThanOrEqualTo(tabs.left));
+              // Left-anchored canonical tabs sit immediately right of brand.
+              expect(brand.right, lessThanOrEqualTo(tabs.left));
               expect(tabs.right + 8, lessThanOrEqualTo(right.left));
-              final language = t.getRect(
-                find.byKey(const ValueKey('language-th')).hitTestable(),
+              expect(
+                find.byKey(const ValueKey('public-nav-overview')),
+                findsOneWidget,
               );
-              final theme = rect(t, 'public-header-theme');
-              expect(language.right, lessThanOrEqualTo(theme.left));
+              expect(
+                find.byKey(const ValueKey('public-nav-downloads')),
+                findsOneWidget,
+              );
+              expect(
+                find.byKey(const ValueKey('public-nav-about')),
+                findsOneWidget,
+              );
+              expect(
+                find.byKey(const ValueKey('public-nav-contact')),
+                findsOneWidget,
+              );
               if (signedIn) {
-                expect(find.text('Overview'), findsNothing);
                 expect(
-                  find.text(
-                    locale == 'pt'
-                        ? 'Painel'
-                        : locale == 'th'
-                        ? 'แดชบอร์ด'
-                        : 'Dashboard',
-                  ),
-                  findsNothing,
-                );
-                expect(
-                  theme.right,
-                  lessThanOrEqualTo(
-                    t
-                        .getRect(
-                          find
-                              .byKey(const ValueKey('account-menu-button'))
-                              .hitTestable(),
-                        )
-                        .left,
-                  ),
+                  find
+                      .byKey(const ValueKey('account-menu-button'))
+                      .hitTestable(),
+                  findsOneWidget,
                 );
               } else {
-                final signup = rect(t, 'public-header-signup'),
-                    login = rect(t, 'public-header-login');
-                expect(theme.right, lessThan(signup.left));
-                expect(signup.right, lessThanOrEqualTo(login.left));
-                expect(login.right, closeTo(width - 16, .5));
-                if (locale == 'pt') {
-                  expect(find.text('Cadastre-se'), findsOneWidget);
-                }
+                final prefsButton = rect(t, 'public-header-preferences');
+                final login = rect(t, 'public-header-login');
+                expect(prefsButton.right, lessThan(login.left));
+                expect(login.right, closeTo(width - 20, 2));
               }
               expect(t.takeException(), isNull);
-              coordinates.add({
-                'width': width,
-                'locale': locale,
-                'signedIn': signedIn,
-                'theme': mode.name,
-                'tabs_center_x': tabs.center.dx,
-                'brand_right': brand.right,
-                'tabs_left': tabs.left,
-                'tabs_right': tabs.right,
-                'right_group_left': right.left,
-                'language_right': language.right,
-                'theme_left': theme.left,
-              });
             }
           }
           await t.pumpWidget(const SizedBox());
@@ -201,8 +172,9 @@ void main() {
       );
     }
   }
+
   testWidgets(
-    'text scale preserves centered expanded header and narrow right drawer',
+    'text scale switches cleanly between expanded v3 header and right drawer',
     (t) async {
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
@@ -210,21 +182,17 @@ void main() {
         ..locale = const Locale('pt');
       final session = _Session(false);
       for (final (width, scale, expanded) in [
+        (1023.0, 1.0, false),
+        (1024.0, 1.0, true),
         (1280.0, 1.3, false),
-        (1440.0, 1.3, false),
-        (1920.0, 1.3, true),
-        (1279.0, 1.0, false),
-        (1280.0, 1.0, true),
+        (1440.0, 1.3, true),
       ]) {
         t.view.physicalSize = Size(width, 900);
-        await t.pumpWidget(
-          host(prefs: prefs, session: session, scale: scale, section: (_) {}),
-        );
+        await t.pumpWidget(host(prefs: prefs, session: session, scale: scale));
         await t.pumpAndSettle();
         if (expanded) {
           final tabs = rect(t, 'public-header-tabs'),
               right = rect(t, 'public-header-right');
-          expect(tabs.center.dx, closeTo(width / 2, .5));
           expect(tabs.right + 8, lessThanOrEqualTo(right.left));
         } else {
           expect(
@@ -244,6 +212,7 @@ void main() {
       }
     },
   );
+
   testWidgets(
     'public avatar owns the only Dashboard entry, including compact actual navigation',
     (t) async {
@@ -255,11 +224,10 @@ void main() {
         t.view.physicalSize = Size(width, 900);
         await t.pumpWidget(host(prefs: prefs, session: session));
         await t.pumpAndSettle();
-        if (width < 1280) {
+        if (width < 1024) {
           await t.tap(find.byKey(const ValueKey('public-menu-button')));
           await t.pumpAndSettle();
         }
-        expect(find.text('Overview'), findsNothing);
         expect(find.text('Dashboard'), findsNothing);
         await t.tap(
           find.byKey(const ValueKey('account-menu-button')).hitTestable(),
@@ -278,58 +246,43 @@ void main() {
       }
     },
   );
-  testWidgets(
-    'expanded action pointer and keyboard sequence follows final visual order',
-    (t) async {
-      t.view.devicePixelRatio = 1;
-      t.view.physicalSize = const Size(1440, 900);
-      addTearDown(t.view.reset);
-      final prefs = AppPreferences(storage: _Memory());
-      final session = _Session(false);
-      var login = 0, signup = 0;
-      final sections = <String>[];
-      await t.pumpWidget(
-        host(
-          prefs: prefs,
-          session: session,
-          login: () => login++,
-          signup: () => signup++,
-          section: sections.add,
-        ),
-      );
-      await t.pumpAndSettle();
-      await t.tap(find.byKey(const ValueKey('public-header-signup')));
-      await t.tap(find.byKey(const ValueKey('public-header-login')));
-      await t.tap(find.text('Features'));
-      await t.pumpAndSettle();
-      expect(login, 1);
-      expect(signup, 1);
-      expect(sections, ['features']);
-      FocusManager.instance.primaryFocus?.unfocus();
-      await t.pump();
-      final seen = <String>[];
-      for (var i = 0; i < 16; i++) {
-        await t.sendKeyEvent(LogicalKeyboardKey.tab);
-        await t.pump();
-        final c = FocusManager.instance.primaryFocus?.context;
-        Widget? w =
-            c?.findAncestorWidgetOfExactType<TextButton>() ??
-            c?.findAncestorWidgetOfExactType<FilledButton>() ??
-            c?.findAncestorWidgetOfExactType<IconButton>();
-        final k = w?.key;
-        if (k is ValueKey<String> && !seen.contains(k.value)) seen.add(k.value);
-      }
-      final right = [
-        'language-en',
-        'language-pt',
-        'language-th',
-        'public-header-theme',
-        'public-header-signup',
-        'public-header-login',
-      ];
-      expect(seen.where(right.contains).toList(), right);
-    },
-  );
+
+  testWidgets('canonical public header buttons fire callbacks cleanly', (
+    t,
+  ) async {
+    t.view.devicePixelRatio = 1;
+    t.view.physicalSize = const Size(1440, 900);
+    addTearDown(t.view.reset);
+    final prefs = AppPreferences(storage: _Memory());
+    final session = _Session(false);
+    var login = 0, overview = 0, about = 0, contact = 0;
+    await t.pumpWidget(
+      host(
+        prefs: prefs,
+        session: session,
+        login: () => login++,
+        overview: () => overview++,
+        about: () => about++,
+        contact: () => contact++,
+      ),
+    );
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const ValueKey('public-nav-overview')));
+    await t.tap(find.byKey(const ValueKey('public-nav-about')));
+    await t.tap(find.byKey(const ValueKey('public-nav-contact')));
+    await t.tap(find.byKey(const ValueKey('public-header-login')));
+    await t.pumpAndSettle();
+    expect(overview, 1);
+    expect(about, 1);
+    expect(contact, 1);
+    expect(login, 1);
+    // Preferences popover opens calmly without bloating top bar.
+    await t.tap(find.byKey(const ValueKey('public-header-preferences')));
+    await t.pumpAndSettle();
+    expect(find.byKey(const ValueKey('language-en')), findsOneWidget);
+    expect(find.byType(SwitchListTile), findsOneWidget);
+  });
+
   for (final platform in [
     TargetPlatform.iOS,
     TargetPlatform.macOS,
@@ -359,6 +312,12 @@ void main() {
             find.byKey(const ValueKey('workspace-brand')),
           );
           expect(brand.left, lessThan(100));
+          expect(
+            find.byWidgetPredicate(
+              (w) => w is AsodyaLogo && w.app == AsodyaAppId.certifications,
+            ),
+            findsOneWidget,
+          );
           final bar = t.widget<AppBar>(find.byType(AppBar));
           expect(bar.centerTitle, isFalse);
           if (detail) {

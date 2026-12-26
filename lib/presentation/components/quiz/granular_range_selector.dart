@@ -187,7 +187,7 @@ class _GranularRangeSelectorState extends State<GranularRangeSelector> {
       padding: EdgeInsets.all(widget.isDesktop ? 20 : 14),
       decoration: BoxDecoration(
         color: scheme.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.3)),
       ),
       child: Column(
