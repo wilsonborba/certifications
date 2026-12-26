@@ -97,6 +97,8 @@ void main() {
     expect(pubspec, contains('asodya_ui:'));
     expect(pubspec, contains('family: Ubuntu Sans'));
     expect(pubspec, contains('family: IBM Plex Sans Thai'));
+    expect(pubspec, isNot(contains('Noto Emoji')));
+    expect(pubspec, isNot(contains('NotoEmoji-OFL.txt')));
     expect(pubspec, isNot(contains('google_fonts')));
     expect(pubspec, isNot(contains('visa_nova_flutter')));
     for (final f in [

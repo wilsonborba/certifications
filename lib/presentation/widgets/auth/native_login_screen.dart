@@ -27,7 +27,7 @@ class _NativeLoginScreenState extends State<NativeLoginScreen> {
       if (!mounted) return;
       if (ready) {
         unawaited(
-          LegalConsentService.instance.syncAfterSignIn().catchError(
+          CertificationsLegalConsentService.instance.syncAfterSignIn().catchError(
             (_) => throw StateError('deferred'),
           ).then((_) {}, onError: (_) {}),
         );

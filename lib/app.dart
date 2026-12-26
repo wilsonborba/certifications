@@ -62,7 +62,7 @@ class App extends StatefulWidget {
   final CertificateVerificationApiService? certificateService;
   final SessionService? sessionService;
   final AppPreferences? preferences;
-  final LegalConsentService? legalConsentService;
+  final CertificationsLegalConsentService? legalConsentService;
   final bool? enforceNativeOnboarding;
   @override
   State<App> createState() => _AppState();
@@ -431,7 +431,7 @@ class _AppState extends State<App> {
         enforceNativeOnboarding:
             widget.enforceNativeOnboarding ??
             (widget.legalConsentService != null ||
-                LegalConsentService.isNativePlatform()),
+                CertificationsLegalConsentService.isNativePlatform()),
         authenticatedChild: AuthenticatedShell(
           titleKey: title,
           currentPath: path,

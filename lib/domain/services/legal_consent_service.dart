@@ -5,13 +5,12 @@ import 'package:certifications/dal/local/local_source_adapter.dart';
 import 'package:certifications/dal/remote/api_adapter.dart';
 import 'package:certifications/domain/models/legal_consent.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 
 /// Domain service for the native 3-step onboarding legal gate (`AS3.NATIVE.01`)
 /// and post-login sync against `domain_api` (`GET /apps/domain/v1/legal/status`
 /// and `POST /apps/domain/v1/legal/accept`).
-class LegalConsentService extends ChangeNotifier {
-  LegalConsentService({
+class CertificationsLegalConsentService extends ChangeNotifier {
+  CertificationsLegalConsentService({
     LocalSourceAdapter? storage,
     ApiAdapter? apiAdapter,
   }) : _storage =
@@ -19,7 +18,8 @@ class LegalConsentService extends ChangeNotifier {
            LocalSourceAdapter(namespace: 'certifications.legal_consent'),
        _api = apiAdapter ?? ApiAdapter();
 
-  static final LegalConsentService instance = LegalConsentService();
+  static final CertificationsLegalConsentService instance =
+      CertificationsLegalConsentService();
 
   static const String _storageKey = 'consent_v1';
 
@@ -55,9 +55,6 @@ class LegalConsentService extends ChangeNotifier {
       if (raw != null) {
         _cached = LocalLegalConsent.fromJson(raw);
       }
-      return _cached;
-    } on MissingPluginException {
-      _loaded = true;
       return _cached;
     } catch (_) {
       _loaded = true;
@@ -242,8 +239,6 @@ class LegalConsentService extends ChangeNotifier {
     _loaded = true;
     try {
       await _storage.upsert(_storageKey, consent.toJson());
-    } on MissingPluginException {
-      // Headless unit test without path_provider keeps in-memory state.
     } catch (_) {
       // Keep in-memory state if local disk storage is unavailable.
     }
@@ -256,8 +251,6 @@ class LegalConsentService extends ChangeNotifier {
     _loaded = true;
     try {
       await _storage.delete(_storageKey);
-    } on MissingPluginException {
-      // Ignore in headless tests.
     } catch (_) {
       // Ignore storage errors during reset.
     }

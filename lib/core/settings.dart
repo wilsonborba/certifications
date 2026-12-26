@@ -1,6 +1,5 @@
 // ignore_for_file: non_constant_identifier_names
 
-import 'package:asodya_ui/asodya_ui.dart';
 import 'package:certifications/domain/models/application_info.dart';
 
 class Settings {
@@ -47,17 +46,30 @@ class Settings {
     return DateTime.tryParse(normalized);
   }
 
+  /// Normalizes a semantic version string by stripping any leading `v`/`V`.
+  static String normalizeVersion(String version) {
+    final trimmed = version.trim();
+    if (trimmed.isEmpty) return '0.0.0';
+    return trimmed.replaceFirst(RegExp(r'^[vV]+'), '');
+  }
+
   /// Canonical single-line version stamp (Rule 29):
   /// `v{version} · YYYY-MM-DD HH:mm:ss ICT`.
   static String get buildLabel => formatBuildLabel(buildName, buildVersion);
 
   static String formatBuildLabel(String version, String timestamp) {
+    final normalizedVersion = normalizeVersion(version);
     final parsed = parseBuildTimestamp(timestamp);
     if (parsed == null) {
-      final normalized = normalizeAsodyaVersion(version);
-      return 'v$normalized \u00B7 $timestamp';
+      return 'v$normalizedVersion \u00B7 $timestamp';
     }
-    return formatAsodyaVersionLabel(version: version, deployedAt: parsed);
+    final ict = parsed.toUtc().add(const Duration(hours: 7));
+    String two(int n) => n.toString().padLeft(2, '0');
+    final year = ict.year.toString().padLeft(4, '0');
+    final stamp =
+        '$year-${two(ict.month)}-${two(ict.day)} '
+        '${two(ict.hour)}:${two(ict.minute)}:${two(ict.second)} ICT';
+    return 'v$normalizedVersion \u00B7 $stamp';
   }
 
   // ASODYA URLS
