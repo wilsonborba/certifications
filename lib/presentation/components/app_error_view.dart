@@ -116,7 +116,7 @@ class _AppErrorViewState extends State<AppErrorView> {
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
                           color: colors.surfaceContainerHigh,
-                          borderRadius: BorderRadius.circular(20),
+                          borderRadius: BorderRadius.circular(8),
                         ),
                         child: SelectableText(
                           const JsonEncoder.withIndent(

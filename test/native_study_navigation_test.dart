@@ -86,6 +86,7 @@ void main() {
             nativeStudyLinks: Links(),
             sessionService: session,
             preferences: AppPreferences(storage: Memory()),
+            enforceNativeOnboarding: false,
           ),
         );
         await tester.pumpAndSettle();
@@ -125,6 +126,7 @@ void main() {
           nativeStudyLinks: links,
           sessionService: session,
           preferences: AppPreferences(storage: Memory()),
+          enforceNativeOnboarding: false,
         ),
       );
       await tester.pumpAndSettle();
@@ -144,6 +146,7 @@ void main() {
           nativeStudyLinks: links,
           sessionService: session,
           preferences: AppPreferences(storage: Memory()),
+          enforceNativeOnboarding: false,
         ),
       );
       await tester.pumpAndSettle();

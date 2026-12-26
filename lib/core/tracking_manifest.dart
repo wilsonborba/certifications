@@ -5,6 +5,7 @@ export 'package:screen_trail/screen_trail.dart';
 /// Uses `:param` templates required by `screen_trail`.
 const certificationsScreens = <TrailScreen>[
   TrailScreen(name: 'landing', route: '/', label: 'Landing'),
+  TrailScreen(name: 'overview', route: '/overview', label: 'Overview'),
   TrailScreen(name: 'catalog', route: '/v1/catalog', label: 'Quiz catalog'),
   TrailScreen(
     name: 'quiz_detail',

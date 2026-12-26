@@ -1,17 +1,12 @@
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/domain/models/quiz.dart';
 import 'package:certifications/presentation/components/premium_hover_card.dart';
 import 'package:flutter/material.dart';
 
-/// Bespoke, premium-styled master/detail list of [quizzes] (never a default
-/// ListTile/ListView-only look) where selecting an item renders
-/// [detailBuilder]'s output for it in the same card, with no navigation.
-/// Always sizes to its own content and never scrolls independently: the
-/// enclosing page's scroll view carries it, so there is never a nested
-/// scroll region trapping the mouse wheel inside a small card. Shared by
-/// the dashboard's per-certificate mini-list (#37) and the Certificates
-/// tab's Public/Private sub-tabs (#39), per #37's own note that this exact
-/// pattern was meant to be reused there.
+/// Master/detail list of completed quizzes using Asodya v3 crisp surfaces,
+/// Spectrum 2 icons, asymmetric `0px` selected accent stripe, and Cyber 3D
+/// empty state when empty.
 class QuizMasterDetailList extends StatefulWidget {
   const QuizMasterDetailList({
     super.key,
@@ -29,12 +24,7 @@ class QuizMasterDetailList extends StatefulWidget {
   final IconData emptyIcon;
   final String emptyMessage;
   final bool isDesktop;
-
-  /// Width reserved for the list pane in the desktop (side-by-side) layout.
-  /// Unused on mobile: there the list is stacked above the detail panel.
   final double listExtent;
-
-  /// Optional maximum height for the list pane with an internal scroll view.
   final double? maxListHeight;
 
   @override
@@ -54,24 +44,12 @@ class _QuizMasterDetailListState extends State<QuizMasterDetailList> {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-
     if (widget.quizzes.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(vertical: 32),
-        child: Column(
-          children: [
-            Icon(widget.emptyIcon, size: 48, color: scheme.onSurface.withValues(alpha: 0.35)),
-            const SizedBox(height: 12),
-            Text(
-              widget.emptyMessage,
-              textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: scheme.onSurface.withValues(alpha: 0.6),
-              ),
-            ),
-          ],
-        ),
+      return AsodyaEmptyState(
+        state: AsodyaVisualState.welcome,
+        title: widget.emptyMessage,
+        size: AsodyaStateSize.compact,
+        padding: const EdgeInsets.symmetric(vertical: 20),
       );
     }
 
@@ -134,7 +112,11 @@ class _QuizMasterDetailListState extends State<QuizMasterDetailList> {
 }
 
 class _QuizListRow extends StatelessWidget {
-  const _QuizListRow({required this.quiz, required this.selected, required this.onTap});
+  const _QuizListRow({
+    required this.quiz,
+    required this.selected,
+    required this.onTap,
+  });
 
   final Quiz quiz;
   final bool selected;
@@ -142,20 +124,20 @@ class _QuizListRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final colors = AsodyaThemeExtension.of(context).colors;
     final isPublic = quiz.visibility == QuizVisibility.public;
 
     return PremiumHoverCard(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      borderRadius: 16,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      borderRadius: AsodyaRadius.card,
       selected: selected,
       onTap: onTap,
       child: Row(
         children: [
-          Icon(
-            isPublic ? Icons.public : Icons.lock_outline,
-            size: 18,
-            color: selected ? scheme.primary : scheme.onSurface.withValues(alpha: 0.5),
+          AsodyaIcon(
+            isPublic ? AsodyaIcons.globe : AsodyaIcons.lock,
+            size: 16,
+            color: selected ? colors.brandPurple : colors.inkMuted,
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -164,63 +146,71 @@ class _QuizListRow extends StatelessWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
               ),
             ),
           ),
           if (selected)
-            Icon(Icons.chevron_right, size: 18, color: scheme.primary),
+            AsodyaIcon(
+              AsodyaIcons.chevronRight,
+              size: 16,
+              color: colors.brandPurple,
+            ),
         ],
       ),
     );
   }
 }
 
-/// Default detail content: the honest, currently-available stats for a
-/// quiz (no fabricated per-attempt score, since the app has no client-side
-/// source of the current user's own score on a quiz yet).
+/// Default detail content for one completed quiz.
 Widget buildQuizStatDetail(BuildContext context, Quiz quiz) {
-  final scheme = Theme.of(context).colorScheme;
+  final colors = AsodyaThemeExtension.of(context).colors;
   final isPublic = quiz.visibility == QuizVisibility.public;
 
   return Container(
-    padding: const EdgeInsets.all(20),
+    padding: const EdgeInsets.all(18),
     decoration: BoxDecoration(
-      color: scheme.surfaceContainerHighest.withValues(alpha: 0.25),
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.3)),
+      color: colors.surfaceL2,
+      borderRadius: AsodyaRadius.cardBorder,
+      border: Border.all(color: colors.border),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           quiz.title.isEmpty ? quiz.id : quiz.title,
-          style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 14),
         Wrap(
-          spacing: 20,
+          spacing: 18,
           runSpacing: 12,
           children: [
             _StatField(
-              icon: Icons.event_outlined,
+              icon: AsodyaIcons.calendar,
               label: context.tr('completedOnLabel'),
-              value: quiz.createdAt.isEmpty ? '-' : quiz.createdAt.split('T').first,
+              value: quiz.createdAt.isEmpty
+                  ? '-'
+                  : quiz.createdAt.split('T').first,
             ),
             _StatField(
-              icon: Icons.quiz_outlined,
+              icon: AsodyaIcons.note,
               label: context.tr('question'),
               value: '${quiz.totalQuestions}',
             ),
             _StatField(
-              icon: Icons.groups_outlined,
+              icon: AsodyaIcons.users,
               label: context.tr('totalAttemptsLabel'),
               value: '${quiz.totalAttempts}',
             ),
             _StatField(
-              icon: isPublic ? Icons.public : Icons.lock_outline,
+              icon: isPublic ? AsodyaIcons.globe : AsodyaIcons.lock,
               label: context.tr('visibilityLabel'),
-              value: isPublic ? context.tr('visibilityPublic') : context.tr('visibilityPrivate'),
+              value: isPublic
+                  ? context.tr('visibilityPublic')
+                  : context.tr('visibilityPrivate'),
             ),
           ],
         ),
@@ -230,21 +220,25 @@ Widget buildQuizStatDetail(BuildContext context, Quiz quiz) {
 }
 
 class _StatField extends StatelessWidget {
-  const _StatField({required this.icon, required this.label, required this.value});
+  const _StatField({
+    required this.icon,
+    required this.label,
+    required this.value,
+  });
 
-  final IconData icon;
+  final AsodyaIconData icon;
   final String label;
   final String value;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final colors = AsodyaThemeExtension.of(context).colors;
     return SizedBox(
       width: 150,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: scheme.primary),
+          AsodyaIcon(icon, size: 16, color: colors.brandPurple),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -252,13 +246,15 @@ class _StatField extends StatelessWidget {
               children: [
                 Text(
                   value,
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.bold),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 Text(
                   label,
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: scheme.onSurface.withValues(alpha: 0.6),
-                  ),
+                  style: Theme.of(
+                    context,
+                  ).textTheme.labelSmall?.copyWith(color: colors.inkMuted),
                 ),
               ],
             ),

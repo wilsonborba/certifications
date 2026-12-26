@@ -332,7 +332,7 @@ class _AttemptScreenState extends State<AttemptScreen>
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
                 color: semantic.infoBg,
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: BorderRadius.circular(4),
                 border: Border.all(color: semantic.infoBorder),
               ),
               child: Text(
@@ -482,7 +482,7 @@ class _AttemptScreenState extends State<AttemptScreen>
                           ),
                           decoration: BoxDecoration(
                             color: semantic.infoBg,
-                            borderRadius: BorderRadius.circular(999),
+                            borderRadius: BorderRadius.circular(4),
                             border: Border.all(color: semantic.infoBorder),
                           ),
                           child: Text(

@@ -172,7 +172,7 @@ class _TicketStatsHeader extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest.withValues(alpha: 0.4),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: scheme.outline.withValues(alpha: 0.25)),
       ),
       child: Column(
@@ -353,7 +353,7 @@ class _Composer extends StatelessWidget {
                   maxLines: 4,
                   decoration: InputDecoration(
                     hintText: context.tr('ticketReplyHint'),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(20)),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
                     contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                   ),
                 ),
