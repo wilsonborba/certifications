@@ -1,3 +1,4 @@
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/core/utils/my_nagivation.dart';
@@ -21,7 +22,7 @@ class AttachmentAppBar extends StatelessWidget implements PreferredSizeWidget {
   final double maxActionLayoutWidth;
   final VoidCallback? onCertificates, onPlans, onSupport, onAbout, onLogout;
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  Size get preferredSize => const Size.fromHeight(AsodyaSpacing.topBarHeight);
   @override
   Widget build(BuildContext context) => WorkspaceAppBar(sectionTitle: title);
 }
@@ -48,7 +49,7 @@ class AttachmentSideMenu extends StatelessWidget {
               children: [
                 for (final item in AuthenticatedShell.destinations)
                   ListTile(
-                    leading: Icon(item.$3),
+                    leading: AsodyaIcon(item.$3, size: 18),
                     title: Text(context.tr(item.$2)),
                     onTap: () {
                       Navigator.of(context).pop();

@@ -1,5 +1,6 @@
 // ignore_for_file: non_constant_identifier_names
 
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:certifications/domain/models/application_info.dart';
 
 class Settings {
@@ -19,40 +20,66 @@ class Settings {
   );
   final bool developmentMode = _envDev;
 
-  /// Build / deployment timestamp displayed in footers and info views
+  /// Build / deployment timestamp displayed in footers and info views.
   static const String buildVersion = String.fromEnvironment(
     'BUILD_TIMESTAMP',
     defaultValue: 'development',
   );
 
-  /// Build name, such as `1.0.0`, set by the build script.
+  /// Build name, such as `2.5.3`, set by the build script.
   static const String buildName = String.fromEnvironment(
     'BUILD_NAME',
-    defaultValue: '2.4.0',
+    defaultValue: '2.5.3',
   );
 
   static const int buildNumber = int.fromEnvironment('BUILD_NUMBER');
 
-  /// The build label of the footer, as Annotations shows it.
+  /// Parsed deployment instant when [buildVersion] carries a valid timestamp.
+  static DateTime? get deployedAt => parseBuildTimestamp(buildVersion);
+
+  /// Parses an ISO 8601 or ICT timestamp string into a [DateTime], or null for
+  /// unbuilt development checkouts.
+  static DateTime? parseBuildTimestamp(String timestamp) {
+    final normalized = timestamp
+        .trim()
+        .replaceFirst(RegExp(r' ICT$'), '+07:00')
+        .replaceFirst(RegExp(r' \+07$'), '+07:00');
+    return DateTime.tryParse(normalized);
+  }
+
+  /// Canonical single-line version stamp (Rule 29):
+  /// `v{version} · YYYY-MM-DD HH:mm:ss ICT`.
   static String get buildLabel => formatBuildLabel(buildName, buildVersion);
 
   static String formatBuildLabel(String version, String timestamp) {
-    final normalized = timestamp
-        .replaceFirst(RegExp(r' ICT$'), '+07:00')
-        .replaceFirst(RegExp(r' \+07$'), '+07:00');
-    final parsed = DateTime.tryParse(normalized);
-    if (parsed == null) return 'v$version · $timestamp';
-    final bangkok = parsed.toUtc().add(const Duration(hours: 7));
-    final displayed = bangkok
-        .toIso8601String()
-        .substring(0, 19)
-        .replaceFirst('T', ' ');
-    return 'v$version · $displayed ICT';
+    final parsed = parseBuildTimestamp(timestamp);
+    if (parsed == null) {
+      final normalized = normalizeAsodyaVersion(version);
+      return 'v$normalized \u00B7 $timestamp';
+    }
+    return formatAsodyaVersionLabel(version: version, deployedAt: parsed);
   }
 
   // ASODYA URLS
 
   String get ASODYA_MAIN_DOMAIN => 'asodya.com';
+
+  String get asodyaMainUrl => 'https://$ASODYA_MAIN_DOMAIN';
+
+  String get asodyaAboutUrl => '$asodyaMainUrl/about';
+
+  String get asodyaPrivacyUrl => '$asodyaMainUrl/privacy-policy';
+
+  String get asodyaTermsUrl => '$asodyaMainUrl/terms-of-service';
+
+  String get asodyaConsentUrl => '$asodyaMainUrl/consent';
+
+  String get asodyaSupportsUrl => 'https://supports.$ASODYA_MAIN_DOMAIN';
+
+  String get asodyaCertificationsSupportUrl =>
+      '$asodyaSupportsUrl?app=certifications';
+
+  String get asodyaProfileUrl => 'https://profile.$ASODYA_MAIN_DOMAIN';
 
   String get ASODYA_API_URL => developmentMode
       ? 'http://198.51.100.10:8101'
@@ -64,6 +91,19 @@ class Settings {
 
   String get ASODYA_AUTH_LOGIN_URL => '$ASODYA_AUTH_URL/log_in';
   String get ASODYA_AUTH_SIGNUP_URL => '$ASODYA_AUTH_URL/sign_up';
+
+  /// Shared user avatar URL strictly under `/user/avatar/v1/{user_uuid_id}`
+  /// (ASB.2, never `/apps/profile/`).
+  Uri userAvatarUri(String userUuidId) => Uri.parse(
+    '$ASODYA_API_URL/user/avatar/v1/${Uri.encodeComponent(userUuidId.trim())}',
+  );
+
+  /// Legal consent endpoints hosted centrally by `domain_api` (ASB.2 / AS3.NATIVE.01).
+  Uri get legalStatusUri =>
+      Uri.parse('$ASODYA_API_URL/apps/domain/v1/legal/status');
+
+  Uri get legalAcceptUri =>
+      Uri.parse('$ASODYA_API_URL/apps/domain/v1/legal/accept');
 
   final String imgsPath = "lib/presentation/assets/img/";
 
@@ -81,14 +121,13 @@ class Settings {
   Map<String, dynamic> get applicationInfo => ApplicationInfo(
     name: "Certifications",
     description:
-        "Certifications is a secure and user-friendly platform for getting certifications.",
-    logoImageUrl:
-        "https://res.cloudinary.com/dhncdmb2t/image/upload/v1761907623/temp_logo_tw3grt.png",
+        "Certifications turns study material into grounded quizzes and shareable completion certificates.",
+    logoImageUrl: "$currentAppUrl/icons/Icon-512.png",
     urlApp: currentAppUrl,
     twoFaAuth: false,
-    primaryColor: "#3498db",
-    secondaryColor: "#2ecc71",
-    tertiaryColor: "#e74c3c",
+    primaryColor: "#7C3AED",
+    secondaryColor: "#247A00",
+    tertiaryColor: "#0284C7",
     quartaryColor: null,
     createdAt: DateTime.now().toIso8601String(),
   ).toJson();

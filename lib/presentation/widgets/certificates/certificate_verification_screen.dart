@@ -1,3 +1,4 @@
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/domain/models/certificate_verification.dart';
 import 'package:certifications/domain/services/certificate_verification_api_service.dart';
@@ -83,10 +84,7 @@ class _CertificateVerificationScreenState
   Widget build(BuildContext context) => Scaffold(
     appBar: WorkspaceShellScope.contains(context)
         ? null
-        : const BoardingAppBar(
-            logoAsset: 'lib/presentation/assets/img/temp_logo.png',
-            sessionAware: false,
-          ),
+        : const BoardingAppBar(sessionAware: false),
     endDrawer: WorkspaceShellScope.contains(context)
         ? null
         : const MobileSideMenu(sessionAware: false),
@@ -139,14 +137,20 @@ class _CertificateVerificationScreenState
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     PremiumHoverCard(
-                      accentColor: scheme.primary,
+                      accentColor: value.status == 'active'
+                          ? AsodyaThemeExtension.of(context).colors.brandGreen
+                          : AsodyaThemeExtension.of(
+                              context,
+                            ).colors.semantic.danger.accent,
+                      accentEdge: AsodyaAccentEdge.left,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
                             children: [
-                              Icon(
-                                Icons.verified_outlined,
+                              AsodyaIcon(
+                                AsodyaIcons.shield,
+                                size: 20,
                                 color: scheme.primary,
                               ),
                               const SizedBox(width: 10),
@@ -156,7 +160,14 @@ class _CertificateVerificationScreenState
                                   style: Theme.of(context).textTheme.titleLarge,
                                 ),
                               ),
-                              Chip(label: Text(status)),
+                              AsodyaBadge(
+                                label: status,
+                                tone: value.status == 'active'
+                                    ? AsodyaBadgeTone.success
+                                    : value.status == 'revoked'
+                                    ? AsodyaBadgeTone.danger
+                                    : AsodyaBadgeTone.neutral,
+                              ),
                             ],
                           ),
                           const SizedBox(height: 18),

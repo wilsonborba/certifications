@@ -61,7 +61,7 @@ class QuizLeaderboardView extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
           decoration: BoxDecoration(
             color: isTop3 ? rankColor.withValues(alpha: 0.08) : scheme.surface,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: isTop3
                   ? rankColor.withValues(alpha: 0.4)
@@ -114,7 +114,7 @@ class QuizLeaderboardView extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: scheme.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
                   '${entry.score.toStringAsFixed(0)}%',

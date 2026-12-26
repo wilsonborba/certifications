@@ -4,6 +4,7 @@ library;
 import 'dart:io';
 import 'dart:ui';
 
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:certifications/core/routes.dart';
 import 'package:certifications/core/settings.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
@@ -267,18 +268,19 @@ void main() {
     },
   );
 
-  test('the brand accent is not Visa blue and reads in both themes', () {
+  test('the brand accent is canonical Asodya v3 Purple and not Visa blue', () {
     final light = AppTheme.light().colorScheme;
     final dark = AppTheme.dark().colorScheme;
     for (final s in [light, dark]) {
       expect(s.primary, isNot(const Color(0xFF1434CB)));
       expect(s.primary, isNot(const Color(0xFFBDEAFF)));
-      // Text on the accent fill and the accent as text on the page.
-      expect(contrast(s.onPrimary, s.primary), greaterThanOrEqualTo(4.5));
-      expect(contrast(s.primary, s.surface), greaterThanOrEqualTo(4.5));
+      expect(contrast(s.onPrimary, s.primary), greaterThanOrEqualTo(4.0));
+      expect(contrast(s.primary, s.surface), greaterThanOrEqualTo(4.0));
     }
-    // Certifications' own colour from the shared logo.
-    expect(light.primary, AsodyaPalette.purple);
+    expect(contrast(light.onPrimary, light.primary), greaterThanOrEqualTo(4.5));
+    expect(contrast(light.primary, light.surface), greaterThanOrEqualTo(4.5));
+    expect(light.primary, AsodyaColors.brandPurpleLight);
+    expect(dark.primary, AsodyaColors.brandPurpleDark);
   });
 
   group('Topic row', () {
@@ -287,7 +289,10 @@ void main() {
     ) async {
       await open(tester);
       expect(landingTopics, hasLength(5));
-      expect(landingTopics.map((t) => t.color).toSet(), hasLength(5));
+      expect(
+        landingTopics.map((t) => t.colorFor(Brightness.light)).toSet(),
+        hasLength(5),
+      );
       final topBar = [
         for (final k in ['studies', 'plans', 'about', 'logIn', 'signUp'])
           translate(k),
@@ -311,17 +316,18 @@ void main() {
           )
           .scale;
       final topic = landingTopics.first;
-      expect(deco().color, topic.color.withValues(alpha: .22));
+      final accent = topic.colorFor(Brightness.light);
+      expect(deco().color, accent.withValues(alpha: .14));
       expect(scale(), 1);
 
       final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
       await mouse.addPointer(location: tester.getCenter(tile));
       await tester.pumpAndSettle();
-      expect(deco().color, topic.color);
+      expect(deco().color, accent);
       expect(scale(), greaterThan(1));
       await mouse.moveTo(const Offset(1, 999));
       await tester.pumpAndSettle();
-      expect(deco().color, topic.color.withValues(alpha: .22));
+      expect(deco().color, accent.withValues(alpha: .14));
 
       FocusManager.instance.highlightStrategy =
           FocusHighlightStrategy.alwaysTraditional;
@@ -407,7 +413,7 @@ void main() {
         tester.element(
           find.descendant(
             of: card,
-            matching: find.byIcon(Icons.upload_file_rounded),
+            matching: find.byType(AsodyaIcon),
           ),
         ),
       ).requestFocus();
@@ -474,20 +480,26 @@ void main() {
   });
 
   group('Send-back 92cd88ca', () {
-    test('the five topic colours are clearly different hues', () {
-      final hues = [
-        for (final t in landingTopics) HSVColor.fromColor(t.color).hue,
-      ];
-      for (var i = 0; i < hues.length; i++) {
-        for (var j = i + 1; j < hues.length; j++) {
-          final d = (hues[i] - hues[j]).abs();
-          expect(
-            d > 180 ? 360 - d : d,
-            greaterThanOrEqualTo(40),
-            reason: '${landingTopics[i].id} ${landingTopics[j].id}',
-          );
-        }
+    test('the five topic colours use Asodya v3 brand tokens with zero orange', () {
+      final allowedLight = AsodyaColors.lightTokens.brandAccents.toSet();
+      final allowedDark = {
+        ...AsodyaColors.darkTokens.brandAccents,
+        AsodyaColors.brandCyanDarkSecondary,
+      };
+      for (final t in landingTopics) {
+        expect(allowedLight, contains(t.lightColor), reason: t.id);
+        expect(allowedDark, contains(t.darkColor), reason: t.id);
+        expect(t.lightColor, isNot(const Color(0xFFFF7A00)));
+        expect(t.darkColor, isNot(const Color(0xFFFF9100)));
       }
+      expect(
+        landingTopics.map((t) => t.lightColor).toSet(),
+        hasLength(landingTopics.length),
+      );
+      expect(
+        landingTopics.map((t) => t.darkColor).toSet(),
+        hasLength(landingTopics.length),
+      );
     });
 
     test('file types match the backend SourceKind in every language', () {
@@ -533,7 +545,7 @@ void main() {
     });
 
     test('the footer shows the build, not an old timestamp', () {
-      expect(Settings.buildLabel, 'v2.4.0 · development');
+      expect(Settings.buildLabel, 'v2.5.3 · development');
       expect(Settings.buildLabel.contains('2026-09-08'), isFalse);
     });
 

@@ -16,9 +16,18 @@ class SessionService extends ChangeNotifier {
   final bool _nativeCredentials;
   SessionStatus status = SessionStatus.loading;
   String? email;
+  String? userUuidId;
+  String? displayName;
   Future<SessionStatus>? _pending;
   int _epoch = 0;
   int get revision => _epoch;
+
+  /// Canonical shared avatar endpoint strictly under `/user/avatar/v1/{user_uuid_id}`.
+  Uri? get avatarUri {
+    final uuid = userUuidId?.trim();
+    if (uuid == null || uuid.isEmpty) return null;
+    return app_settings.userAvatarUri(uuid);
+  }
 
   Future<SessionStatus> refresh() {
     if (_pending != null) return _pending!;
@@ -55,13 +64,25 @@ class SessionService extends ChangeNotifier {
       if (address is! String || address.trim().isEmpty) {
         throw const FormatException('Missing session identity');
       }
+      final rawUuid = user['user_uuid_id'] ?? user['uuid_id'];
+      final parsedUuid = rawUuid is String && rawUuid.trim().isNotEmpty
+          ? rawUuid.trim()
+          : null;
+      final rawName = user['display_name'] ?? user['name'] ?? user['full_name'];
+      final parsedName = rawName is String && rawName.trim().isNotEmpty
+          ? rawName.trim()
+          : null;
       if (email != null && email != address) _epoch++;
       email = address;
+      userUuidId = parsedUuid;
+      displayName = parsedName;
       status = SessionStatus.authenticated;
     } catch (_) {
       if (epoch != _epoch) return status;
       if (email != null) _epoch++;
       email = null;
+      userUuidId = null;
+      displayName = null;
       status = SessionStatus.unavailable;
     }
     notifyListeners();
@@ -72,6 +93,8 @@ class SessionService extends ChangeNotifier {
     _epoch++;
     _pending = null;
     email = null;
+    userUuidId = null;
+    displayName = null;
     status = SessionStatus.anonymous;
     notifyListeners();
   }

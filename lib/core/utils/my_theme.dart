@@ -1,319 +1,304 @@
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:reports_view/reports_view.dart';
 
-/// The colour tokens of the Visa Product Design System (Nova), default and
-/// dark themes, as published in visa_nova_flutter 8.3.1 (Apache-2.0). The
-/// package itself cannot be used: every release lists font files whose
-/// names differ in case from the shipped files, so the asset bundle fails
-/// on case-sensitive file systems (certifications#52).
+/// Backward-compatible color token aliases backed strictly by the canonical
+/// Asodya v3 85/10/5 color system (`asodya_ui`).
+///
+/// Brand accents are restricted strictly to Purple, Green, Cyan, Obsidian
+/// Black, and Ceramic White. Orange appears only inside semantic warning
+/// status tokens (`AsodyaColors.lightSemantic.warning` / `darkSemantic.warning`).
 abstract final class NovaColors {
-  // Brand accent in the Nova active slots (certifications#53, owner design
-  // review 2026-11-20): Certifications' own colour from the shared logo and
-  // the bubbles, not Visa blue. Light: purple fill with white text (5.3:1).
-  // Dark: a light purple fill with dark text, readable as text on the dark
-  // surfaces.
-  static const active = Color(0xFFA201FF);
-  static const activeHover = Color(0xFF8C00DD);
-  static const activePressed = Color(0xFF7400B8);
-  static const onActive = Color(0xFFFFFFFF);
-  static const surface1 = Color(0xFFFFFFFF);
-  static const surface2 = Color(0xFFF5F5F5);
-  static const surface3 = Color(0xFFF0F0F0);
-  static const text = Color(0xFF000000);
-  static const textSubtle = Color(0xFF4A4A4A);
-  static const border = Color(0x1A000000);
-  static const disabled = Color(0x33000000);
+  static const active = AsodyaColors.brandPurpleLight;
+  static const activeHover = AsodyaColors.brandPurpleLightHover;
+  static const activePressed = AsodyaColors.brandPurpleLightHover;
+  static const onActive = AsodyaColors.ceramicWhite;
+  static const surface1 = AsodyaColors.lightSurfaceL1;
+  static const surface2 = AsodyaColors.lightCanvas;
+  static const surface3 = AsodyaColors.lightSurfaceL2;
+  static const text = AsodyaColors.lightInkPrimary;
+  static const textSubtle = AsodyaColors.lightInkMuted;
+  static const border = AsodyaColors.lightBorder;
+  static const disabled = Color(0x330F172A);
 
-  static const activeDark = Color(0xFFD18BFF);
-  static const activeHoverDark = Color(0xFFDDA6FF);
-  static const activePressedDark = Color(0xFFC06BFF);
-  static const onActiveDark = Color(0xFF1A0026);
-  static const surface1Dark = Color(0xFF0A0A0A);
-  static const surface2Dark = Color(0xFF1A1A1A);
-  static const surface3Dark = Color(0xFF2E2E2E);
-  static const textDark = Color(0xFFFFFFFF);
-  static const textSubtleDark = Color(0xFFD9D9D9);
-  static const borderDark = Color(0x1AFFFFFF);
-  static const disabledDark = Color(0x33FFFFFF);
+  static const activeDark = AsodyaColors.brandPurpleDark;
+  static const activeHoverDark = AsodyaColors.brandPurpleDarkHover;
+  static const activePressedDark = AsodyaColors.brandPurpleDarkHover;
+  static const onActiveDark = AsodyaColors.ceramicWhite;
+  static const surface1Dark = AsodyaColors.darkSurfaceL1;
+  static const surface2Dark = AsodyaColors.darkCanvas;
+  static const surface3Dark = AsodyaColors.darkSurfaceL2;
+  static const textDark = AsodyaColors.darkInkPrimary;
+  static const textSubtleDark = AsodyaColors.darkInkMuted;
+  static const borderDark = AsodyaColors.darkBorder;
+  static const disabledDark = Color(0x33F7F8FA);
 
-  static const positiveSurface = Color(0xFFD6F2C4);
-  static const positiveText = Color(0xFF2D6C4B);
-  static const warningSurface = Color(0xFFFFEF99);
-  static const warningText = Color(0xFF9B6603);
-  static const negativeSurface = Color(0xFFFFD6E9);
-  static const negativeGraphics = Color(0xFFD65151);
-  static const negativeText = Color(0xFFB3202A);
-  static const infoSurface = Color(0xFFC7EDFF);
-  static const infoText = Color(0xFF005E8A);
+  static final positiveSurface = AsodyaColors.lightSemantic.success.restFill;
+  static final positiveText = AsodyaColors.lightSemantic.success.restInk;
+  static final warningSurface = AsodyaColors.lightSemantic.warning.restFill;
+  static final warningText = AsodyaColors.lightSemantic.warning.restInk;
+  static final negativeSurface = AsodyaColors.lightSemantic.danger.restFill;
+  static final negativeGraphics = AsodyaColors.darkSemantic.danger.accent;
+  static final negativeText = AsodyaColors.lightSemantic.danger.restInk;
+  static final infoSurface = AsodyaColors.lightSemantic.info.restFill;
+  static final infoText = AsodyaColors.lightSemantic.info.restInk;
 
-  // Semantic accents aligned with the Certifications Visa UI Kit so
-  // status, feedback, and chart surfaces stay clear without purple overload.
-  static const emerald = Color(0xFF059669);
-  static const emeraldDark = Color(0xFF34D399);
-  static const emeraldSurface = Color(0xFFECFDF5);
-  static const emeraldSurfaceDark = Color(0xFF0B3B2E);
-  static const emeraldBorder = Color(0xFFA7F3D0);
-  static const emeraldBorderDark = Color(0xFF10B981);
+  // Semantic accents mapped directly to Asodya v3 semantic status tokens.
+  static final emerald = AsodyaColors.lightSemantic.success.accent;
+  static final emeraldDark = AsodyaColors.darkSemantic.success.accent;
+  static final emeraldSurface = AsodyaColors.lightSemantic.success.restFill;
+  static final emeraldSurfaceDark = AsodyaColors.darkSemantic.success.restFill;
+  static final emeraldBorder = AsodyaColors.lightSemantic.success.border;
+  static final emeraldBorderDark = AsodyaColors.darkSemantic.success.border;
 
-  static const blue = Color(0xFF2563EB);
-  static const blueDark = Color(0xFF60A5FA);
-  static const blueSurface = Color(0xFFEFF6FF);
-  static const blueSurfaceDark = Color(0xFF172B4D);
-  static const blueBorder = Color(0xFFBFDBFE);
-  static const blueBorderDark = Color(0xFF3B82F6);
+  static final blue = AsodyaColors.lightSemantic.info.accent;
+  static final blueDark = AsodyaColors.darkSemantic.info.accent;
+  static final blueSurface = AsodyaColors.lightSemantic.info.restFill;
+  static final blueSurfaceDark = AsodyaColors.darkSemantic.info.restFill;
+  static final blueBorder = AsodyaColors.lightSemantic.info.border;
+  static final blueBorderDark = AsodyaColors.darkSemantic.info.border;
 
-  static const amber = Color(0xFFD97706);
-  static const amberDark = Color(0xFFFBBF24);
-  static const amberSurface = Color(0xFFFFFBEB);
-  static const amberSurfaceDark = Color(0xFF422A07);
-  static const amberBorder = Color(0xFFFDE68A);
-  static const amberBorderDark = Color(0xFFD97706);
+  static final amber = AsodyaColors.lightSemantic.warning.accent;
+  static final amberDark = AsodyaColors.darkSemantic.warning.accent;
+  static final amberSurface = AsodyaColors.lightSemantic.warning.restFill;
+  static final amberSurfaceDark = AsodyaColors.darkSemantic.warning.restFill;
+  static final amberBorder = AsodyaColors.lightSemantic.warning.border;
+  static final amberBorderDark = AsodyaColors.darkSemantic.warning.border;
 
-  static const rose = Color(0xFFDC2626);
-  static const roseDark = Color(0xFFF87171);
-  static const roseSurface = Color(0xFFFEF2F2);
-  static const roseSurfaceDark = Color(0xFF451215);
-  static const roseBorder = Color(0xFFFECACA);
-  static const roseBorderDark = Color(0xFFEF4444);
+  static final rose = AsodyaColors.lightSemantic.danger.accent;
+  static final roseDark = AsodyaColors.darkSemantic.danger.accent;
+  static final roseSurface = AsodyaColors.lightSemantic.danger.restFill;
+  static final roseSurfaceDark = AsodyaColors.darkSemantic.danger.restFill;
+  static final roseBorder = AsodyaColors.lightSemantic.danger.border;
+  static final roseBorderDark = AsodyaColors.darkSemantic.danger.border;
 }
 
-/// Brightness-aware semantic palette used across authoring, attempts,
-/// results review, and public question selection.
+/// Brightness-aware semantic palette backed by [AsodyaSemanticPalette].
 class SemanticPalette {
-  const SemanticPalette._(this.isDark);
+  const SemanticPalette._(this.isDark, this._palette);
 
-  factory SemanticPalette.of(BuildContext context) =>
-      SemanticPalette._(Theme.of(context).brightness == Brightness.dark);
+  factory SemanticPalette.of(BuildContext context) {
+    final ext = AsodyaThemeExtension.of(context);
+    return SemanticPalette._(ext.isDark, ext.colors.semantic);
+  }
 
   final bool isDark;
+  final AsodyaSemanticPalette _palette;
 
-  Color get positive => isDark ? NovaColors.emeraldDark : NovaColors.emerald;
-  Color get positiveBg =>
-      isDark ? NovaColors.emeraldSurfaceDark : NovaColors.emeraldSurface;
-  Color get positiveBorder =>
-      isDark ? NovaColors.emeraldBorderDark : NovaColors.emeraldBorder;
+  Color get positive => _palette.success.accent;
+  Color get positiveInk => _palette.success.restInk;
+  Color get positiveBg => _palette.success.restFill;
+  Color get positiveBorder => _palette.success.border;
 
-  Color get info => isDark ? NovaColors.blueDark : NovaColors.blue;
-  Color get infoBg =>
-      isDark ? NovaColors.blueSurfaceDark : NovaColors.blueSurface;
-  Color get infoBorder =>
-      isDark ? NovaColors.blueBorderDark : NovaColors.blueBorder;
+  Color get info => _palette.info.accent;
+  Color get infoInk => _palette.info.restInk;
+  Color get infoBg => _palette.info.restFill;
+  Color get infoBorder => _palette.info.border;
 
-  Color get warning => isDark ? NovaColors.amberDark : NovaColors.amber;
-  Color get warningBg =>
-      isDark ? NovaColors.amberSurfaceDark : NovaColors.amberSurface;
-  Color get warningBorder =>
-      isDark ? NovaColors.amberBorderDark : NovaColors.amberBorder;
+  Color get warning => _palette.warning.accent;
+  Color get warningInk => _palette.warning.restInk;
+  Color get warningBg => _palette.warning.restFill;
+  Color get warningBorder => _palette.warning.border;
 
-  Color get negative => isDark ? NovaColors.roseDark : NovaColors.rose;
-  Color get negativeBg =>
-      isDark ? NovaColors.roseSurfaceDark : NovaColors.roseSurface;
-  Color get negativeBorder =>
-      isDark ? NovaColors.roseBorderDark : NovaColors.roseBorder;
+  Color get negative => _palette.danger.accent;
+  Color get negativeInk => _palette.danger.restInk;
+  Color get negativeBg => _palette.danger.restFill;
+  Color get negativeBorder => _palette.danger.border;
 }
 
-/// The design system of Certifications (certifications#52): the Visa Product
-/// Design System (Nova) colours and component shapes on Material widgets,
-/// Ubuntu Sans with IBM Plex Sans Thai for Thai and Noto Emoji for emoji, and
-/// Apple-like plain surfaces without blur or glass. The colourful landing
-/// animation stays isolated in `my_background.dart`.
+/// Canonical Asodya v3 theme for Certifications built on `package:asodya_ui`.
+///
+/// Uses IBM Carbon + Fluent 2 crisp neutral surfaces, `6px` controls, `8px`
+/// cards, `12px` modals, `Ubuntu Sans` + `IBM Plex Sans Thai` typography,
+/// zero Visa pill rounding, zero glassmorphism blur, and
+/// zero emoji fonts (Rule 30). The colorful landing animation stays isolated
+/// inside `my_background.dart`.
 abstract final class AppTheme {
-  static const fontFamily = 'Ubuntu Sans';
-  static const fontFallback = ['IBM Plex Sans Thai', 'Noto Emoji'];
+  static const fontFamily = AsodyaTypography.uiFontFamily;
+  static const fontFallback = AsodyaTypography.uiFontFallback;
 
-  /// Corner radii: small for inputs, large for cards and dialogs.
-  static const radiusSmall = 8.0;
-  static const radiusLarge = 16.0;
+  /// Canonical Fluent 2 / Asodya v3 corner radii.
+  static const radiusTag = AsodyaRadius.tag;
+  static const radiusSmall = AsodyaRadius.control;
+  static const radiusLarge = AsodyaRadius.card;
+  static const radiusModal = AsodyaRadius.modal;
 
-  static const _light = ColorScheme.light(
-    primary: NovaColors.active,
-    onPrimary: NovaColors.onActive,
-    secondary: NovaColors.textSubtle,
-    onSecondary: NovaColors.surface1,
-    surface: NovaColors.surface1,
-    onSurface: NovaColors.text,
-    onSurfaceVariant: NovaColors.textSubtle,
-    surfaceContainerLowest: NovaColors.surface1,
-    surfaceContainerLow: NovaColors.surface2,
-    surfaceContainer: NovaColors.surface2,
-    surfaceContainerHigh: NovaColors.surface3,
-    surfaceContainerHighest: NovaColors.surface3,
-    outline: NovaColors.border,
-    outlineVariant: NovaColors.disabled,
-    error: NovaColors.negativeText,
-    onError: NovaColors.surface1,
+  static ThemeData light({bool minimal3dMode = false}) => _enhance(
+    AsodyaTheme.light(minimal3dMode: minimal3dMode),
+    tokens: AsodyaColors.lightTokens,
+    minimal3dMode: minimal3dMode,
   );
 
-  static const _dark = ColorScheme.dark(
-    primary: NovaColors.activeDark,
-    onPrimary: NovaColors.onActiveDark,
-    secondary: NovaColors.textSubtleDark,
-    onSecondary: NovaColors.surface1Dark,
-    surface: NovaColors.surface1Dark,
-    onSurface: NovaColors.textDark,
-    onSurfaceVariant: NovaColors.textSubtleDark,
-    surfaceContainerLowest: NovaColors.surface1Dark,
-    surfaceContainerLow: NovaColors.surface2Dark,
-    surfaceContainer: NovaColors.surface2Dark,
-    surfaceContainerHigh: NovaColors.surface3Dark,
-    surfaceContainerHighest: NovaColors.surface3Dark,
-    outline: NovaColors.borderDark,
-    outlineVariant: NovaColors.disabledDark,
-    error: NovaColors.negativeGraphics,
-    onError: NovaColors.surface1Dark,
+  static ThemeData dark({bool minimal3dMode = false}) => _enhance(
+    AsodyaTheme.dark(minimal3dMode: minimal3dMode),
+    tokens: AsodyaColors.darkTokens,
+    minimal3dMode: minimal3dMode,
   );
 
-  static ThemeData light() => _build(_light, scaffoldBg: NovaColors.surface2);
-
-  static ThemeData dark() => _build(_dark, scaffoldBg: NovaColors.surface1Dark);
-
-  static ThemeData _build(ColorScheme scheme, {required Color scaffoldBg}) {
-    final base = ThemeData(
-      useMaterial3: true,
-      colorScheme: scheme,
-      fontFamily: fontFamily,
-      fontFamilyFallback: fontFallback,
+  static ThemeData _enhance(
+    ThemeData base, {
+    required AsodyaColorTokens tokens,
+    required bool minimal3dMode,
+  }) {
+    final isDark = tokens.brightness == Brightness.dark;
+    final scheme = base.colorScheme.copyWith(
+      primaryContainer: tokens.brandPurple.withValues(alpha: isDark ? 0.22 : 0.12),
+      onPrimaryContainer: isDark ? tokens.inkPrimary : tokens.brandPurple,
+      secondaryContainer: tokens.brandCyan.withValues(alpha: isDark ? 0.20 : 0.14),
+      onSecondaryContainer: isDark ? tokens.inkPrimary : tokens.inkPrimary,
+      surfaceContainerLow: tokens.canvas,
+      outline: tokens.border,
+      outlineVariant: tokens.border,
     );
-    // Button labels keep the type face: a bare TextStyle would replace it.
-    final label = base.textTheme.labelLarge!.copyWith(
+    final label = (base.textTheme.labelLarge ?? const TextStyle()).copyWith(
       fontFamily: fontFamily,
       fontFamilyFallback: fontFallback,
       fontWeight: FontWeight.w600,
     );
+    const controlShape = RoundedRectangleBorder(
+      borderRadius: AsodyaRadius.controlBorder,
+    );
+
     return base.copyWith(
-      scaffoldBackgroundColor: scaffoldBg,
-      textTheme: base.textTheme.apply(
-        fontFamily: fontFamily,
-        fontFamilyFallback: fontFallback,
-        bodyColor: scheme.onSurface,
-        displayColor: scheme.onSurface,
-      ),
+      colorScheme: scheme,
+      scaffoldBackgroundColor: tokens.canvas,
       appBarTheme: AppBarTheme(
-        backgroundColor: scheme.surface,
-        foregroundColor: scheme.onSurface,
+        backgroundColor: tokens.surfaceL1,
+        foregroundColor: tokens.inkPrimary,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
+        shape: Border(bottom: BorderSide(color: tokens.border)),
       ),
       cardTheme: CardThemeData(
-        color: scheme.surface,
+        color: tokens.surfaceL1,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(radiusLarge),
-          side: BorderSide(color: scheme.outlineVariant),
+          borderRadius: AsodyaRadius.cardBorder,
+          side: BorderSide(color: tokens.border),
         ),
       ),
       dialogTheme: DialogThemeData(
-        backgroundColor: scheme.surface,
+        backgroundColor: tokens.surfaceL1,
         surfaceTintColor: Colors.transparent,
+        elevation: isDark ? 0 : 4,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(radiusLarge),
+          borderRadius: AsodyaRadius.modalBorder,
+          side: BorderSide(color: tokens.border),
         ),
       ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: scheme.surface,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 15,
+      chipTheme: ChipThemeData(
+        backgroundColor: tokens.surfaceL2,
+        selectedColor: tokens.brandPurple.withValues(alpha: isDark ? 0.24 : 0.14),
+        side: BorderSide(color: tokens.border),
+        shape: const RoundedRectangleBorder(
+          borderRadius: AsodyaRadius.tagBorder,
         ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(radiusSmall),
-          borderSide: BorderSide(color: scheme.outline),
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(radiusSmall),
-          borderSide: BorderSide(color: scheme.outline),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(radiusSmall),
-          borderSide: BorderSide(color: scheme.primary, width: 2),
-        ),
+        labelStyle: base.textTheme.labelMedium,
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          minimumSize: const Size(48, 48),
-          backgroundColor: scheme.primary,
-          foregroundColor: scheme.onPrimary,
+          minimumSize: const Size(44, 42),
+          backgroundColor: tokens.brandPurple,
+          foregroundColor: tokens.onBrandPurple,
           elevation: 0,
-          shape: const StadiumBorder(),
+          shape: controlShape,
           textStyle: label,
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size(48, 48),
-          shape: const StadiumBorder(),
+          minimumSize: const Size(44, 42),
+          backgroundColor: tokens.brandPurple,
+          foregroundColor: tokens.onBrandPurple,
+          elevation: 0,
+          shape: controlShape,
           textStyle: label,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size(48, 48),
-          foregroundColor: scheme.primary,
-          side: BorderSide(color: scheme.primary),
-          shape: const StadiumBorder(),
+          minimumSize: const Size(44, 42),
+          foregroundColor: tokens.inkPrimary,
+          side: BorderSide(color: tokens.border),
+          shape: controlShape,
           textStyle: label,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: scheme.primary,
-          minimumSize: const Size(48, 48),
-          shape: const StadiumBorder(),
+          foregroundColor: tokens.brandPurple,
+          minimumSize: const Size(44, 40),
+          shape: controlShape,
+          textStyle: label,
         ),
       ),
-      dividerTheme: DividerThemeData(color: scheme.outlineVariant),
-      progressIndicatorTheme: ProgressIndicatorThemeData(color: scheme.primary),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          shape: const WidgetStatePropertyAll(controlShape),
+          side: WidgetStatePropertyAll(BorderSide(color: tokens.border)),
+        ),
+      ),
+      dataTableTheme: DataTableThemeData(
+        headingRowColor: WidgetStatePropertyAll(tokens.surfaceL2),
+        dividerThickness: 1,
+        horizontalMargin: 16,
+        columnSpacing: 20,
+        headingTextStyle: base.textTheme.labelMedium?.copyWith(
+          color: tokens.inkMuted,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      dividerTheme: DividerThemeData(
+        color: tokens.border,
+        thickness: 1,
+        space: 1,
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: tokens.brandPurple,
+        linearTrackColor: tokens.surfaceL2,
+      ),
       extensions: [
+        ...base.extensions.values,
+        AsodyaCyber3dTheme(minimal3dMode: minimal3dMode),
         ReportPalette(
-          canvas: scaffoldBg,
-          surface: scheme.surface,
-          surfaceAlt: scheme.surfaceContainerHigh,
-          border: scheme.outlineVariant,
-          textPrimary: scheme.onSurface,
-          textMuted: scheme.onSurfaceVariant,
-          accent: scheme.primary,
-          onAccent: scheme.onPrimary,
-          positive: scheme.brightness == Brightness.light
-              ? NovaColors.emerald
-              : NovaColors.emeraldDark,
-          warning: scheme.brightness == Brightness.light
-              ? NovaColors.amber
-              : NovaColors.amberDark,
-          negative: scheme.brightness == Brightness.light
-              ? NovaColors.rose
-              : NovaColors.roseDark,
-          info: scheme.brightness == Brightness.light
-              ? NovaColors.blue
-              : NovaColors.blueDark,
-          caution: scheme.brightness == Brightness.light
-              ? const Color(0xFFA65300)
-              : const Color(0xFFFFAD76),
-          series: scheme.brightness == Brightness.light
+          canvas: tokens.canvas,
+          surface: tokens.surfaceL1,
+          surfaceAlt: tokens.surfaceL2,
+          border: tokens.border,
+          textPrimary: tokens.inkPrimary,
+          textMuted: tokens.inkMuted,
+          accent: tokens.brandPurple,
+          onAccent: tokens.onBrandPurple,
+          positive: tokens.semantic.success.accent,
+          warning: tokens.semantic.warning.accent,
+          negative: tokens.semantic.danger.accent,
+          info: tokens.semantic.info.accent,
+          caution: tokens.semantic.caution.accent,
+          series: isDark
               ? const [
-                  NovaColors.blue,
-                  NovaColors.emerald,
-                  NovaColors.amber,
-                  Color(0xFF7C3AED),
-                  NovaColors.rose,
-                  Color(0xFF0D9488),
-                  Color(0xFF4F46E5),
-                  Color(0xFF475569),
+                  AsodyaColors.brandPurpleDark,
+                  AsodyaColors.brandCyanDark,
+                  AsodyaColors.brandGreenDark,
+                  Color(0xFF60A5FA),
+                  Color(0xFFF43F5E),
+                  Color(0xFF2DD4BF),
+                  Color(0xFFA78BFA),
+                  AsodyaColors.darkInkMuted,
                 ]
               : const [
-                  NovaColors.blueDark,
-                  NovaColors.emeraldDark,
-                  NovaColors.amberDark,
-                  Color(0xFFA78BFA),
-                  NovaColors.roseDark,
-                  Color(0xFF2DD4BF),
-                  Color(0xFF818CF8),
-                  Color(0xFF94A3B8),
+                  AsodyaColors.brandPurpleLight,
+                  AsodyaColors.brandCyanLight,
+                  AsodyaColors.brandGreenLight,
+                  Color(0xFF2563EB),
+                  Color(0xFFDC2626),
+                  Color(0xFF0D9488),
+                  Color(0xFF4F46E5),
+                  AsodyaColors.lightInkMuted,
                 ],
         ),
       ],
@@ -332,7 +317,6 @@ void registerDesignLicenses() {
     for (final (package, file) in const [
       ('Ubuntu Sans', '$base/UbuntuSans-LICENCE.txt'),
       ('IBM Plex Sans Thai', '$base/IBMPlexSansThai-LICENSE.txt'),
-      ('Noto Emoji', '$base/NotoEmoji-OFL.txt'),
     ]) {
       yield LicenseEntryWithLineBreaks([
         package,

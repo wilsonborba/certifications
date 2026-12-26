@@ -55,7 +55,7 @@ class DesktopQuizWizard extends StatelessWidget {
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
                       color: scheme.surface.withValues(alpha: 0.9),
-                      borderRadius: BorderRadius.circular(24),
+                      borderRadius: BorderRadius.circular(8),
                       border: Border.all(
                         color: scheme.outlineVariant.withValues(alpha: 0.3),
                       ),
