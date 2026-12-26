@@ -1,36 +1,43 @@
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/presentation/components/workspace/authenticated_shell.dart';
 import 'package:flutter/material.dart';
 
-/// One creation entry, with deliberate choices for how to compose a draft.
+/// One creation entry with deliberate choices for composing a draft, using
+/// crisp Asodya v3 cards with asymmetric `0px` top accent stripes.
 class QuizCreationEntry extends StatelessWidget {
   const QuizCreationEntry({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final colors = AsodyaThemeExtension.of(context).colors;
     final choices = [
       (
         'quizCreateAi',
         'quizCreateAiDescription',
-        Icons.auto_awesome,
+        AsodyaIcons.spark,
         'assessment',
         'quizCreateAiAction',
+        colors.brandPurple,
       ),
       (
         'quizCreateManual',
         'quizCreateManualDescription',
-        Icons.edit_note,
+        AsodyaIcons.edit,
         'authoring',
         'quizCreateManualAction',
+        colors.brandCyan,
       ),
       (
         'quizCreateHybrid',
         'quizCreateHybridDescription',
-        Icons.layers_outlined,
+        AsodyaIcons.layers,
         'hybrid',
         'quizCreateHybridAction',
+        colors.brandGreen,
       ),
     ];
+
     final body = Align(
       alignment: Alignment.topCenter,
       child: ConstrainedBox(
@@ -40,7 +47,9 @@ class QuizCreationEntry extends StatelessWidget {
           children: [
             Text(
               context.tr('quizCreateDescription'),
-              style: Theme.of(context).textTheme.bodyLarge,
+              style: Theme.of(
+                context,
+              ).textTheme.bodyLarge?.copyWith(color: colors.inkMuted),
             ),
             const SizedBox(height: 24),
             LayoutBuilder(
@@ -55,33 +64,40 @@ class QuizCreationEntry extends StatelessWidget {
                     for (final choice in choices)
                       SizedBox(
                         width: width,
-                        child: Card.outlined(
-                          child: Padding(
-                            padding: const EdgeInsets.all(20),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Icon(
-                                  choice.$3,
-                                  color: Theme.of(context).colorScheme.primary,
+                        child: AsodyaCard(
+                          accentEdge: AsodyaAccentEdge.top,
+                          accentColor: choice.$6,
+                          maxWidth: null,
+                          padding: const EdgeInsets.all(20),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              AsodyaIcon(
+                                choice.$3,
+                                size: 22,
+                                color: choice.$6,
+                              ),
+                              const SizedBox(height: 14),
+                              Text(
+                                context.tr(choice.$1),
+                                style: Theme.of(context).textTheme.titleLarge
+                                    ?.copyWith(fontWeight: FontWeight.w700),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                context.tr(choice.$2),
+                                style: Theme.of(context).textTheme.bodyMedium
+                                    ?.copyWith(color: colors.inkMuted),
+                              ),
+                              const SizedBox(height: 20),
+                              FilledButton(
+                                onPressed: () => Navigator.pushNamed(
+                                  context,
+                                  '/v1/studies/new?intent=${choice.$4}',
                                 ),
-                                const SizedBox(height: 16),
-                                Text(
-                                  context.tr(choice.$1),
-                                  style: Theme.of(context).textTheme.titleLarge,
-                                ),
-                                const SizedBox(height: 8),
-                                Text(context.tr(choice.$2)),
-                                const SizedBox(height: 20),
-                                FilledButton(
-                                  onPressed: () => Navigator.pushNamed(
-                                    context,
-                                    '/v1/studies/new?intent=${choice.$4}',
-                                  ),
-                                  child: Text(context.tr(choice.$5)),
-                                ),
-                              ],
-                            ),
+                                child: Text(context.tr(choice.$5)),
+                              ),
+                            ],
                           ),
                         ),
                       ),

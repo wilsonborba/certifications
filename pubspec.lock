@@ -25,6 +25,15 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.6.8"
+  asodya_ui:
+    dependency: "direct main"
+    description:
+      path: "."
+      ref: "v0.1.0"
+      resolved-ref: "261040186789dd7207dc7934d6eebd777510a5e9"
+      url: "https://github.com/wilsonborba/asodya_ui.git"
+    source: git
+    version: "0.1.0"
   async:
     dependency: transitive
     description:
@@ -425,7 +434,7 @@ packages:
     source: hosted
     version: "0.13.0"
   meta:
-    dependency: transitive
+    dependency: "direct main"
     description:
       name: meta
       sha256: "23f08335362185a5ea2ad3a4e597f1375e78bce8a040df5c600c8d3552ef2394"

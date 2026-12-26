@@ -958,6 +958,31 @@ class AppLocalizations {
       'attachmentLabel': 'Attachment',
       'attachImageAction': 'Attach image',
       'ticketReplyHint': 'Write a reply…',
+      'navOverview': 'Overview',
+      'navContact': 'Contact',
+      'footerPrivacy': 'Privacy',
+      'footerTerms': 'Terms',
+      'footerConsent': 'Consent',
+      'consent': 'Consent',
+      'preferences': 'Preferences',
+      'overviewFeaturesTab': 'Features',
+      'overviewWorkflowTab': 'Workflow',
+      'overviewSubtitle':
+          'Explore how Certifications turns study files into verified quizzes and certificates.',
+      'nativeOnboardingStep': 'Step {current} of {total}',
+      'nativeOnboardingWelcomeTitle': 'Welcome to Certifications',
+      'nativeOnboardingWelcomeBody':
+          'Turn your study files into grounded quizzes, track attempts, and verify completion certificates.',
+      'nativeOnboardingPrivacyTitle': 'Privacy and study data',
+      'nativeOnboardingPrivacyBody':
+          'Certifications stores your uploaded study files, quiz attempts, and session tokens safely. Review the central policies before you sign in.',
+      'nativeOnboardingLegalTitle': 'Terms and privacy agreement',
+      'nativeOnboardingLegalBody':
+          'Accept both documents to continue to sign in on this device.',
+      'nativeOnboardingAcceptTerms': 'I accept the Terms of Service',
+      'nativeOnboardingAcceptPrivacy': 'I accept the Privacy Policy',
+      'nativeOnboardingAcceptAndContinue': 'Accept and continue',
+      'nativeOnboardingContinue': 'Continue',
     },
     'pt': {
       "reportsVisualOpenSource": "Abrir fonte no Reports",
@@ -1924,6 +1949,31 @@ class AppLocalizations {
       'attachmentLabel': 'Anexo',
       'attachImageAction': 'Anexar imagem',
       'ticketReplyHint': 'Escreva uma resposta…',
+      'navOverview': 'Visão geral',
+      'navContact': 'Contato',
+      'footerPrivacy': 'Privacidade',
+      'footerTerms': 'Termos',
+      'footerConsent': 'Consentimento',
+      'consent': 'Consentimento',
+      'preferences': 'Preferências',
+      'overviewFeaturesTab': 'Recursos',
+      'overviewWorkflowTab': 'Fluxo',
+      'overviewSubtitle':
+          'Veja como o Certifications transforma arquivos de estudo em quizzes e certificados verificáveis.',
+      'nativeOnboardingStep': 'Passo {current} de {total}',
+      'nativeOnboardingWelcomeTitle': 'Boas-vindas ao Certifications',
+      'nativeOnboardingWelcomeBody':
+          'Transforme seus arquivos de estudo em quizzes com citações, acompanhe tentativas e verifique certificados.',
+      'nativeOnboardingPrivacyTitle': 'Privacidade e dados de estudo',
+      'nativeOnboardingPrivacyBody':
+          'O Certifications guarda seus arquivos enviados, tentativas e tokens de sessão com segurança. Revise as políticas centrais antes de entrar.',
+      'nativeOnboardingLegalTitle': 'Aceite dos termos e privacidade',
+      'nativeOnboardingLegalBody':
+          'Aceite os dois documentos para continuar para o login neste dispositivo.',
+      'nativeOnboardingAcceptTerms': 'Eu aceito os Termos de Serviço',
+      'nativeOnboardingAcceptPrivacy': 'Eu aceito a Política de Privacidade',
+      'nativeOnboardingAcceptAndContinue': 'Aceitar e continuar',
+      'nativeOnboardingContinue': 'Continuar',
     },
     'th': {
       "reportsVisualOpenSource": "เปิดแหล่งข้อมูลใน Reports",
@@ -2845,6 +2895,31 @@ class AppLocalizations {
       'attachmentLabel': 'ไฟล์แนบ',
       'attachImageAction': 'แนบรูปภาพ',
       'ticketReplyHint': 'เขียนคำตอบ…',
+      'navOverview': 'ภาพรวม',
+      'navContact': 'ติดต่อ',
+      'footerPrivacy': 'ความเป็นส่วนตัว',
+      'footerTerms': 'ข้อกำหนด',
+      'footerConsent': 'ความยินยอม',
+      'consent': 'ความยินยอม',
+      'preferences': 'การตั้งค่า',
+      'overviewFeaturesTab': 'คุณสมบัติ',
+      'overviewWorkflowTab': 'ขั้นตอนการทำงาน',
+      'overviewSubtitle':
+          'ดูวิธีที่ Certifications เปลี่ยนไฟล์เรียนให้เป็นแบบทดสอบและใบรับรองที่ตรวจสอบได้',
+      'nativeOnboardingStep': 'ขั้นตอนที่ {current} จาก {total}',
+      'nativeOnboardingWelcomeTitle': 'ยินดีต้อนรับสู่ Certifications',
+      'nativeOnboardingWelcomeBody':
+          'เปลี่ยนไฟล์เรียนของคุณเป็นแบบทดสอบพร้อมแหล่งอ้างอิง ติดตามความคืบหน้า และตรวจสอบใบรับรอง',
+      'nativeOnboardingPrivacyTitle': 'ความเป็นส่วนตัวและข้อมูลการเรียน',
+      'nativeOnboardingPrivacyBody':
+          'Certifications จัดเก็บไฟล์เรียน การทำแบบทดสอบ และโทเค็นเซสชันของคุณอย่างปลอดภัย โปรดตรวจสอบนโยบายกลางก่อนเข้าสู่ระบบ',
+      'nativeOnboardingLegalTitle': 'ข้อตกลงเงื่อนไขและความเป็นส่วนตัว',
+      'nativeOnboardingLegalBody':
+          'ยอมรับเอกสารทั้งสองฉบับเพื่อดำเนินการเข้าสู่ระบบบนอุปกรณ์นี้',
+      'nativeOnboardingAcceptTerms': 'ฉันยอมรับข้อกำหนดการให้บริการ',
+      'nativeOnboardingAcceptPrivacy': 'ฉันยอมรับนโยบายความเป็นส่วนตัว',
+      'nativeOnboardingAcceptAndContinue': 'ยอมรับและดำเนินการต่อ',
+      'nativeOnboardingContinue': 'ดำเนินการต่อ',
     },
   };
   String text(String key) =>

@@ -1,3 +1,4 @@
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/core/utils/my_nagivation.dart';
@@ -532,12 +533,15 @@ class _OnStudyDashboardScreenState extends State<OnStudyDashboardScreen> {
           }
           final page = snapshot.data!;
           if (page.items.isEmpty) {
+            final filtered =
+                _search.text.trim().isNotEmpty || _status != null;
             return WorkspaceMessage(
               icon: Icons.folder_open,
+              visualState: filtered
+                  ? AsodyaVisualState.emptySearch
+                  : AsodyaVisualState.emptyProjects,
               title: context.tr(
-                _search.text.trim().isNotEmpty || _status != null
-                    ? 'workspaceNoMatches'
-                    : 'workspaceNoStudies',
+                filtered ? 'workspaceNoMatches' : 'workspaceNoStudies',
               ),
               body: context.tr('workspaceNoStudiesBody'),
             );
@@ -725,10 +729,13 @@ class _OnStudyDashboardScreenState extends State<OnStudyDashboardScreen> {
         study.latestGeneration != null &&
         primaryKey != 'generationProgressTitle';
 
-    return Card(
-      key: ValueKey('study-card-${study.id}'),
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: AsodyaCard(
+        key: ValueKey('study-card-${study.id}'),
+        accentEdge: AsodyaAccentEdge.left,
+        accentColor: visual.accent,
+        maxWidth: null,
         padding: const EdgeInsets.all(16),
         child: LayoutBuilder(
           builder: (context, bounds) {
@@ -750,17 +757,17 @@ class _OnStudyDashboardScreenState extends State<OnStudyDashboardScreen> {
                   Padding(
                     padding: const EdgeInsets.only(right: 14, top: 2),
                     child: Container(
-                      width: 40,
-                      height: 40,
+                      width: 38,
+                      height: 38,
                       decoration: BoxDecoration(
                         color: visual.surface,
-                        borderRadius: BorderRadius.circular(10),
+                        borderRadius: AsodyaRadius.controlBorder,
                         border: Border.all(color: visual.border),
                       ),
                       child: Icon(
                         visual.leadingIcon,
                         color: visual.accent,
-                        size: 20,
+                        size: 18,
                       ),
                     ),
                   ),
@@ -1080,16 +1087,16 @@ class _StudyStatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: AsodyaRadius.tagBorder,
         border: Border.all(color: border),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 14, color: foreground),
+          Icon(icon, size: 13, color: foreground),
           const SizedBox(width: 5),
           Text(
             label,
@@ -1132,7 +1139,7 @@ class _StudyMiniStatTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
         color: surface,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AsodyaRadius.cardBorder,
         border: Border.all(color: border),
       ),
       child: Column(

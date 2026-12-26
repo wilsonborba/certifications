@@ -1,33 +1,31 @@
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/core/utils/my_background.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// The landing of Certifications (certifications#53, owner design review
-/// 2026-11-20): the coloured bubbles hero with the call to action (Craft),
-/// a calm row of five topics with their own pages, feature cards that
-/// reveal their text on hover or focus, the three steps, the MVP and the
-/// trust notes, in text-led sections with generous space (Vercel).
-
-/// The asodya.com main palette, one colour per topic (Area 25).
+/// Asodya v3 brand palette tokens for landing highlights.
+///
+/// Strictly obeys `AS3.LOGO.LOCKED`: ONLY Purple, Green, Cyan, Obsidian Black,
+/// and Ceramic White. Zero Orange brand accents.
 abstract final class AsodyaPalette {
-  static const green = Color(0xFF6EFF00);
-  static const purple = Color(0xFFA201FF);
-  static const cyan = Color(0xFF00E5FF);
-  static const orange = Color(0xFFFF9100);
-  static const mint = Color(0xFF00E676);
-
-  /// A magenta bubble hue (HSV 330, .75, 1), far from the other four.
-  static const magenta = Color(0xFFFF409F);
-  static const night = Color(0xFF0B0C10);
+  static const green = AsodyaColors.brandGreenDark;
+  static const greenLight = AsodyaColors.brandGreenLight;
+  static const purple = AsodyaColors.brandPurpleLight;
+  static const purpleDark = AsodyaColors.brandPurpleDark;
+  static const cyan = AsodyaColors.brandCyanDark;
+  static const cyanLight = AsodyaColors.brandCyanLight;
+  static const obsidian = AsodyaColors.obsidianSurface;
+  static const night = AsodyaColors.darkCanvas;
 }
 
-/// A topic of the icon row and its page.
+/// A topic of the icon row and its dedicated `/learn/<id>` page.
 class LandingTopic {
   const LandingTopic(
     this.id,
     this.icon,
-    this.color,
+    this.lightColor,
+    this.darkColor,
     this.label,
     this.title,
     this.body,
@@ -36,93 +34,96 @@ class LandingTopic {
 
   /// The page path segment: `/learn/<id>`.
   final String id;
-  final IconData icon;
-  final Color color;
+  final AsodyaIconData icon;
+  final Color lightColor;
+  final Color darkColor;
   final String label, title;
 
-  /// The facts of the topic page, as string keys (from the release only).
+  /// The facts of the topic page, as string keys.
   final List<String> body;
 
-  /// Three small icons around the main tile on the topic page.
-  final List<IconData> extras;
+  /// Three small Spectrum 2 icons around the main tile on the topic page.
+  final List<AsodyaIconData> extras;
+
+  Color colorFor(Brightness brightness) =>
+      brightness == Brightness.dark ? darkColor : lightColor;
+
+  Color onColorFor(Brightness brightness) {
+    final bg = colorFor(brightness);
+    return bg.computeLuminance() > 0.45
+        ? AsodyaColors.darkCanvas
+        : AsodyaColors.ceramicWhite;
+  }
 }
 
 const landingTopics = <LandingTopic>[
   LandingTopic(
     'sources',
-    Icons.upload_file_rounded,
-    AsodyaPalette.green,
+    AsodyaIcons.upload,
+    AsodyaColors.brandGreenLight,
+    AsodyaColors.brandGreenDark,
     'lpSourcesLabel',
     'lpSourcesTitle',
     ['lpSources1', 'lpSources2', 'lpSources3'],
-    [
-      Icons.picture_as_pdf_outlined,
-      Icons.audiotrack_rounded,
-      Icons.movie_outlined,
-    ],
+    [AsodyaIcons.document, AsodyaIcons.volumeOn, AsodyaIcons.video],
   ),
   LandingTopic(
     'questions',
-    Icons.fact_check_outlined,
-    AsodyaPalette.purple,
+    AsodyaIcons.checkCircle,
+    AsodyaColors.brandPurpleLight,
+    AsodyaColors.brandPurpleDark,
     'lpQuestionsLabel',
     'lpQuestionsTitle',
     ['lpQuestions1', 'lpQuestions2', 'lpQuestions3'],
-    [
-      Icons.format_quote_rounded,
-      Icons.functions_rounded,
-      Icons.account_tree_outlined,
-    ],
+    [AsodyaIcons.note, AsodyaIcons.code, AsodyaIcons.layers],
   ),
   LandingTopic(
     'resume',
-    Icons.history_rounded,
-    AsodyaPalette.cyan,
+    AsodyaIcons.history,
+    AsodyaColors.brandCyanLight,
+    AsodyaColors.brandCyanDark,
     'lpResumeLabel',
     'lpResumeTitle',
     ['lpResume1', 'lpResume2', 'lpResume3'],
-    [Icons.edit_note_rounded, Icons.save_outlined, Icons.play_arrow_rounded],
+    [AsodyaIcons.edit, AsodyaIcons.save, AsodyaIcons.play],
   ),
   LandingTopic(
     'certificates',
-    Icons.workspace_premium_outlined,
-    AsodyaPalette.orange,
+    AsodyaIcons.shield,
+    AsodyaColors.obsidianSurface,
+    AsodyaColors.brandCyanDarkSecondary,
     'lpCertificatesLabel',
     'lpCertificatesTitle',
     ['lpCertificates1', 'lpCertificates2', 'lpCertificates3'],
-    [Icons.verified_outlined, Icons.link_rounded, Icons.leaderboard_outlined],
+    [AsodyaIcons.checkCircle, AsodyaIcons.link, AsodyaIcons.chartBar],
   ),
   LandingTopic(
     'privacy',
-    Icons.lock_outline_rounded,
-    AsodyaPalette.magenta,
+    AsodyaIcons.lock,
+    AsodyaColors.brandPurpleLightHover,
+    AsodyaColors.brandPurpleDarkHover,
     'lpPrivacyLabel',
     'lpPrivacyTitle',
     ['lpPrivacy1', 'lpPrivacy2', 'lpPrivacy3'],
-    [
-      Icons.inventory_2_outlined,
-      Icons.delete_outline_rounded,
-      Icons.key_off_outlined,
-    ],
+    [AsodyaIcons.folder, AsodyaIcons.delete, AsodyaIcons.key],
   ),
 ];
 
-/// The feature cards: icon, title and the text they reveal.
-const landingCards = <(IconData, String, String)>[
-  (Icons.upload_file_rounded, 'lpCardFiles', 'lpCardFilesBody'),
-  (Icons.content_cut_rounded, 'lpCardPart', 'lpCardPartBody'),
-  (Icons.format_quote_rounded, 'lpCardCited', 'lpCardCitedBody'),
-  (Icons.functions_rounded, 'lpCardVisual', 'lpCardVisualBody'),
-  (Icons.play_circle_outline_rounded, 'lpCardResume', 'lpCardResumeBody'),
-  (Icons.link_rounded, 'lpCardShare', 'lpCardShareBody'),
+/// Feature cards: Spectrum 2 icon, title, and revealable description.
+const landingCards = <(AsodyaIconData, String, String)>[
+  (AsodyaIcons.upload, 'lpCardFiles', 'lpCardFilesBody'),
+  (AsodyaIcons.filter, 'lpCardPart', 'lpCardPartBody'),
+  (AsodyaIcons.note, 'lpCardCited', 'lpCardCitedBody'),
+  (AsodyaIcons.chartBar, 'lpCardVisual', 'lpCardVisualBody'),
+  (AsodyaIcons.play, 'lpCardResume', 'lpCardResumeBody'),
+  (AsodyaIcons.link, 'lpCardShare', 'lpCardShareBody'),
 ];
 
-const landingMaxWidth = 1200.0;
+const landingMaxWidth = AsodyaSpacing.contentMaxWidth;
 
 bool isNarrow(BuildContext context) => MediaQuery.sizeOf(context).width < 700;
 
-/// What the landing buttons do. The screen gives the real browser actions;
-/// tests give fakes, so this file stays free of browser-only code.
+/// Actions supplied to the landing page.
 class LandingActions {
   const LandingActions({
     required this.onStart,
@@ -131,26 +132,20 @@ class LandingActions {
     this.onBrowse,
   });
 
-  /// Starts a new study (sign-in first without a session).
   final VoidCallback onStart;
-
-  /// Joins the Pro waitlist (central api_for_apps route).
   final VoidCallback onWaitlist;
-
   final VoidCallback? onDownload;
   final VoidCallback? onBrowse;
 }
 
-/// The width-limited column of a section with its gutters. A section is the
-/// page surface unless it says otherwise, so the plain sections read white
-/// (dark: the darkest surface) between the tinted ones.
+/// Width-limited section container preserving calm alternating surfaces.
 class Section extends StatelessWidget {
   const Section({
     super.key,
     required this.child,
     this.color,
-    this.top = 96,
-    this.bottom = 96,
+    this.top = 84,
+    this.bottom = 84,
   });
 
   final Widget child;
@@ -179,7 +174,7 @@ class Section extends StatelessWidget {
   }
 }
 
-/// A section heading with its short lead, at reading width.
+/// Section heading with short lead copy at comfortable reading width.
 class SectionHeading extends StatelessWidget {
   const SectionHeading(this.title, {super.key, this.lead, this.center = false});
 
@@ -202,9 +197,9 @@ class SectionHeading extends StatelessWidget {
             title,
             textAlign: center ? TextAlign.center : TextAlign.start,
             style: text.headlineMedium!.copyWith(
-              fontSize: narrow ? 28 : 36,
+              fontSize: narrow ? 28 : 34,
               fontWeight: FontWeight.w700,
-              height: 1.15,
+              height: 1.18,
             ),
           ),
         ),
@@ -234,53 +229,66 @@ class LandingBody extends StatelessWidget {
   final Widget footer;
 
   @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      LandingHero(actions: actions),
-      Section(
-        key: const Key('topics-section'),
-        child: Column(
-          children: [
-            SectionHeading(
-              context.tr('lpRowTitle'),
-              lead: context.tr('lpRowLead'),
-              center: true,
-            ),
-            const SizedBox(height: 48),
-            const TopicRow(),
-          ],
+  Widget build(BuildContext context) {
+    final ext = AsodyaThemeExtension.of(context);
+    final colors = ext.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        LandingHero(actions: actions),
+        Section(
+          key: const Key('topics-section'),
+          color: colors.surfaceL1,
+          child: Column(
+            children: [
+              SectionHeading(
+                context.tr('lpRowTitle'),
+                lead: context.tr('lpRowLead'),
+                center: true,
+              ),
+              const SizedBox(height: 44),
+              const TopicRow(),
+            ],
+          ),
         ),
-      ),
-      Section(
-        key: const Key('cards-section'),
-        color: Theme.of(context).colorScheme.surfaceContainerLow,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            SectionHeading(
-              context.tr('whatCreate'),
-              lead: context.tr('lpCardsHint'),
-            ),
-            const SizedBox(height: 40),
-            const FeatureCardGrid(),
-          ],
+        Section(
+          key: const Key('cards-section'),
+          color: colors.canvas,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SectionHeading(
+                context.tr('whatCreate'),
+                lead: context.tr('lpCardsHint'),
+              ),
+              const SizedBox(height: 36),
+              const FeatureCardGrid(),
+            ],
+          ),
         ),
-      ),
-      const Section(key: Key('steps-section'), child: StepsSection()),
-      Section(
-        key: const Key('mvp-section'),
-        color: Theme.of(context).colorScheme.surfaceContainerLow,
-        child: MvpSection(actions: actions),
-      ),
-      const Section(key: Key('trust-section'), child: TrustSection()),
-      footer,
-    ],
-  );
+        Section(
+          key: const Key('steps-section'),
+          color: colors.surfaceL1,
+          child: const StepsSection(),
+        ),
+        Section(
+          key: const Key('mvp-section'),
+          color: colors.canvas,
+          child: MvpSection(actions: actions),
+        ),
+        Section(
+          key: const Key('trust-section'),
+          color: colors.surfaceL1,
+          child: const TrustSection(),
+        ),
+        footer,
+      ],
+    );
+  }
 }
 
-/// How strong the page colour is at the centre of the hero scrim.
-const heroScrimAlpha = .78;
+/// Strength of the page surface color at the center of the hero scrim.
+const heroScrimAlpha = .82;
 
 class HeroScrim extends StatelessWidget {
   const HeroScrim({super.key});
@@ -313,7 +321,6 @@ class HeroScrim extends StatelessWidget {
   }
 }
 
-/// Stretches a radial gradient into an oval as wide as its box.
 class _StretchX extends GradientTransform {
   const _StretchX(this.factor);
 
@@ -330,47 +337,59 @@ class _StretchX extends GradientTransform {
   }
 }
 
-/// The hero: the moving bubbles with the title, the promise and the actions
-/// on them (Craft). The bubbles stay still under reduced motion.
+/// Landing hero preserving the animated colorful [LiquidMetalBackground] with
+/// crisp Asodya v3 Fluent 2 / Carbon geometry.
 class LandingHero extends StatelessWidget {
   const LandingHero({super.key, required this.actions});
   final LandingActions actions;
+
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, bounds) {
       final wide = bounds.maxWidth >= 1000;
       final narrow = bounds.maxWidth < 700;
       final text = Theme.of(context).textTheme;
+      final ext = AsodyaThemeExtension.of(context);
+      final colors = ext.colors;
+
       final introduction = Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             context.tr('learnQuizCertified').toUpperCase(),
-            style: text.labelLarge!.copyWith(letterSpacing: 1.5),
+            style: text.labelMedium!.copyWith(
+              letterSpacing: 1.4,
+              color: colors.brandPurple,
+              fontWeight: FontWeight.w700,
+            ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 16),
           Semantics(
             header: true,
             child: Text(
               context.tr('welcomeTitle'),
               key: const Key('hero-title'),
               style: text.displayMedium!.copyWith(
-                fontSize: narrow ? 40 : 52,
+                fontSize: narrow ? 38 : 48,
                 fontWeight: FontWeight.w700,
                 height: 1.08,
               ),
             ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 18),
           Text(
             context.tr('lpHeroSub'),
-            style: text.titleMedium!.copyWith(height: 1.5),
+            style: text.titleMedium!.copyWith(
+              height: 1.5,
+              fontWeight: FontWeight.w400,
+              color: colors.inkMuted,
+            ),
           ),
           if (!wide) ...[
             const SizedBox(height: 24),
             const _WorkflowPreview(compact: true),
           ],
-          const SizedBox(height: 28),
+          const SizedBox(height: 26),
           Wrap(
             spacing: 12,
             runSpacing: 12,
@@ -380,8 +399,8 @@ class LandingHero extends StatelessWidget {
                 onPressed: actions.onStart,
                 style: FilledButton.styleFrom(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 24,
-                    vertical: 18,
+                    horizontal: 22,
+                    vertical: 16,
                   ),
                 ),
                 child: Text(context.tr('valPropCtaGetStarted')),
@@ -391,10 +410,10 @@ class LandingHero extends StatelessWidget {
                   key: const Key('hero-browse'),
                   onPressed: actions.onBrowse,
                   style: OutlinedButton.styleFrom(
-                    backgroundColor: Theme.of(context).colorScheme.surface,
+                    backgroundColor: colors.surfaceL1,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 20,
-                      vertical: 18,
+                      vertical: 16,
                     ),
                   ),
                   child: Text(context.tr('workspaceBrowseQuizzes')),
@@ -402,16 +421,17 @@ class LandingHero extends StatelessWidget {
             ],
           ),
           if (actions.onDownload != null) ...[
-            const SizedBox(height: 16),
+            const SizedBox(height: 14),
             TextButton.icon(
               key: const Key('hero-downloads'),
               onPressed: actions.onDownload,
-              icon: const Icon(Icons.download_outlined),
+              icon: const AsodyaIcon(AsodyaIcons.download, size: 16),
               label: Text(context.tr('lpDownloadApps')),
             ),
           ],
         ],
       );
+
       return Stack(
         key: const Key('landing-hero'),
         children: [
@@ -434,7 +454,7 @@ class LandingHero extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
                       Expanded(flex: 6, child: introduction),
-                      const SizedBox(width: 56),
+                      const SizedBox(width: 48),
                       const Expanded(flex: 5, child: _WorkflowPreview()),
                     ],
                   )
@@ -446,27 +466,30 @@ class LandingHero extends StatelessWidget {
   );
 }
 
-/// A factual workflow diagram, not invented app data or a staged live result.
+/// Factual workflow preview card using asymmetric `0px` left accent stripe
+/// corners (`AS3.RULE.02`) and crisp `8px` Fluent 2 outer geometry.
 class _WorkflowPreview extends StatelessWidget {
   const _WorkflowPreview({this.compact = false});
   final bool compact;
+
   static const steps = [
-    (Icons.description_outlined, 'landingFlowSources', 'landingPrepareBody'),
-    (Icons.fact_check_outlined, 'landingFlowAssessment', 'landingAssessBody'),
-    (Icons.insights_outlined, 'landingFlowResults', 'landingReviewBody'),
+    (AsodyaIcons.document, 'landingFlowSources', 'landingPrepareBody'),
+    (AsodyaIcons.checkCircle, 'landingFlowAssessment', 'landingAssessBody'),
+    (AsodyaIcons.chartLine, 'landingFlowResults', 'landingReviewBody'),
   ];
+
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final ext = AsodyaThemeExtension.of(context);
+    final colors = ext.colors;
+
     if (compact) {
-      return Container(
+      return AsodyaCard(
         key: const Key('hero-workflow'),
+        accentEdge: AsodyaAccentEdge.left,
+        accentColor: colors.brandPurple,
+        maxWidth: null,
         padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: scheme.surface,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: scheme.outlineVariant),
-        ),
         child: LayoutBuilder(
           builder: (context, bounds) => Wrap(
             spacing: 8,
@@ -477,7 +500,7 @@ class _WorkflowPreview extends StatelessWidget {
                   width: (bounds.maxWidth - 16) / 3,
                   child: Column(
                     children: [
-                      Icon(step.$1, color: scheme.primary, size: 24),
+                      AsodyaIcon(step.$1, color: colors.brandPurple, size: 22),
                       const SizedBox(height: 8),
                       Text(
                         context.tr(step.$2),
@@ -492,14 +515,13 @@ class _WorkflowPreview extends StatelessWidget {
         ),
       );
     }
-    return Container(
+
+    return AsodyaCard(
       key: const Key('hero-workflow'),
+      accentEdge: AsodyaAccentEdge.left,
+      accentColor: colors.brandPurple,
+      maxWidth: null,
       padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: scheme.outlineVariant),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -509,20 +531,29 @@ class _WorkflowPreview extends StatelessWidget {
               context,
             ).textTheme.titleLarge!.copyWith(fontWeight: FontWeight.w700),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
           for (var i = 0; i < steps.length; i++) ...[
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  width: 38,
+                  height: 38,
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: scheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(12),
+                    color: colors.brandPurple.withValues(alpha: 0.12),
+                    borderRadius: AsodyaRadius.controlBorder,
+                    border: Border.all(
+                      color: colors.brandPurple.withValues(alpha: 0.28),
+                    ),
                   ),
-                  child: Icon(steps[i].$1, color: scheme.onPrimaryContainer),
+                  child: AsodyaIcon(
+                    steps[i].$1,
+                    size: 18,
+                    color: colors.brandPurple,
+                  ),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -532,10 +563,12 @@ class _WorkflowPreview extends StatelessWidget {
                         style: Theme.of(context).textTheme.titleMedium!
                             .copyWith(fontWeight: FontWeight.w700),
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 4),
                       Text(
                         context.tr(steps[i].$3),
-                        style: Theme.of(context).textTheme.bodyMedium,
+                        style: Theme.of(
+                          context,
+                        ).textTheme.bodyMedium?.copyWith(color: colors.inkMuted),
                       ),
                     ],
                   ),
@@ -543,9 +576,16 @@ class _WorkflowPreview extends StatelessWidget {
               ],
             ),
             if (i < steps.length - 1)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 12, horizontal: 12),
-                child: Icon(Icons.arrow_downward, size: 18),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 10,
+                  horizontal: 10,
+                ),
+                child: AsodyaIcon(
+                  AsodyaIcons.chevronDown,
+                  size: 16,
+                  color: colors.inkMuted,
+                ),
               ),
           ],
         ],
@@ -554,11 +594,10 @@ class _WorkflowPreview extends StatelessWidget {
   }
 }
 
-/// The visible state of an interactive element, for tests and styling.
+/// Visible interaction state for landing interactive regions.
 enum Interaction { rest, hover, focus, pressed }
 
-/// Pointer, keyboard and press handling with a hand cursor; Enter and Space
-/// activate. Focus marks show in keyboard mode only (focus-visible).
+/// Pointer, keyboard, and press region with focus-visible ring.
 class InteractiveRegion extends StatefulWidget {
   const InteractiveRegion({
     super.key,
@@ -622,8 +661,7 @@ Duration _motion(BuildContext context, int ms) =>
     ? Duration.zero
     : Duration(milliseconds: ms);
 
-/// The row of five topics. Each has its own colour; hover grows its tile
-/// and fills it with the colour; focus shows a ring; each opens its page.
+/// Row of five topics using crisp `8px` Fluent 2 tiles and Asodya v3 colors.
 class TopicRow extends StatelessWidget {
   const TopicRow({super.key});
 
@@ -651,7 +689,12 @@ class TopicTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
+    final ext = AsodyaThemeExtension.of(context);
+    final colors = ext.colors;
+    final accent = topic.colorFor(brightness);
+    final onAccent = topic.onColorFor(brightness);
+
     return Semantics(
       button: true,
       label: context.tr(topic.label),
@@ -668,29 +711,30 @@ class TopicTile extends StatelessWidget {
                   scale: state == Interaction.pressed
                       ? .96
                       : active
-                      ? 1.08
+                      ? 1.05
                       : 1,
                   child: AnimatedContainer(
                     key: Key('topic-tile-${topic.id}'),
                     duration: _motion(context, 160),
-                    width: 76,
-                    height: 76,
+                    width: 68,
+                    height: 68,
+                    alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: active
-                          ? topic.color
-                          : topic.color.withValues(alpha: .22),
-                      borderRadius: BorderRadius.circular(22),
+                      color: active ? accent : accent.withValues(alpha: .14),
+                      borderRadius: AsodyaRadius.cardBorder,
                       border: Border.all(
                         color: state == Interaction.focus
-                            ? scheme.onSurface
-                            : Colors.transparent,
-                        width: 2,
+                            ? colors.focusRing
+                            : active
+                            ? accent
+                            : accent.withValues(alpha: .35),
+                        width: state == Interaction.focus ? 2 : 1,
                       ),
                     ),
-                    child: Icon(
+                    child: AsodyaIcon(
                       topic.icon,
-                      size: 34,
-                      color: active ? AsodyaPalette.night : scheme.onSurface,
+                      size: 28,
+                      color: active ? onAccent : accent,
                     ),
                   ),
                 ),
@@ -714,9 +758,8 @@ class TopicTile extends StatelessWidget {
   }
 }
 
-/// Feature cards (Craft "How people use", with features): the icon and the
-/// title rest; hover or focus reveals the text. On a narrow touch screen,
-/// which has no hover, the text always shows.
+/// Feature cards with crisp `8px` Fluent 2 geometry and asymmetric `0px` top
+/// accent stripe when hovered or focused (`AS3.RULE.02`).
 class FeatureCardGrid extends StatelessWidget {
   const FeatureCardGrid({super.key});
 
@@ -759,158 +802,159 @@ class FeatureCard extends StatelessWidget {
     this.alwaysOpen = false,
   });
 
-  final IconData icon;
+  final AsodyaIconData icon;
   final String title, body;
   final bool alwaysOpen;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final ext = AsodyaThemeExtension.of(context);
+    final colors = ext.colors;
     final text = Theme.of(context).textTheme;
+
     return Semantics(
       label: title,
       hint: body,
       child: InteractiveRegion(
-        // Focusable for keyboard readers; there is nothing to open.
         onTap: () {},
         builder: (context, state) {
           final open = alwaysOpen || state != Interaction.rest;
+          final showStripe = state != Interaction.rest;
+          final borderRadius = AsodyaRadius.forAccentEdge(
+            showStripe ? AsodyaAccentEdge.top : null,
+            baseRadius: AsodyaRadius.card,
+          );
           return AnimatedContainer(
             key: const Key('feature-card-surface'),
             duration: _motion(context, 180),
-            padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
               color: state == Interaction.pressed
-                  ? scheme.surfaceContainerHigh
-                  : scheme.surface,
-              borderRadius: BorderRadius.circular(16),
+                  ? colors.surfaceL2
+                  : colors.surfaceL1,
+              borderRadius: borderRadius,
               border: Border.all(
                 color: state == Interaction.focus
-                    ? scheme.primary
-                    : open && !alwaysOpen
-                    ? scheme.outline
-                    : scheme.outlineVariant,
+                    ? colors.focusRing
+                    : colors.border,
                 width: state == Interaction.focus ? 2 : 1,
               ),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(icon, size: 28, color: scheme.primary),
-                const SizedBox(height: 16),
-                Text(
-                  title,
-                  style: text.titleLarge!.copyWith(fontWeight: FontWeight.w700),
-                ),
-                // AnimatedSize with a zero duration re-lays itself out, so
-                // reduced motion shows the result without it.
-                if (MediaQuery.of(context).disableAnimations)
-                  open
-                      ? Padding(
-                          key: const Key('feature-card-body'),
-                          padding: const EdgeInsets.only(top: 10),
-                          child: Text(
-                            body,
-                            style: text.bodyMedium!.copyWith(
-                              color: scheme.onSurfaceVariant,
-                              height: 1.5,
-                            ),
-                          ),
-                        )
-                      : Padding(
-                          key: const Key('feature-card-teaser'),
-                          padding: const EdgeInsets.only(top: 10),
-                          child: Text(
-                            body,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: text.bodyMedium!.copyWith(
-                              color: scheme.onSurfaceVariant,
-                              height: 1.5,
-                            ),
+            child: ClipRRect(
+              borderRadius: borderRadius,
+              child: Stack(
+                children: [
+                  if (showStripe)
+                    Positioned(
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      height: AsodyaRadius.accentStripeThickness,
+                      child: ColoredBox(color: colors.brandPurple),
+                    ),
+                  Padding(
+                    padding: const EdgeInsets.all(22),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        AsodyaIcon(icon, size: 24, color: colors.brandPurple),
+                        const SizedBox(height: 14),
+                        Text(
+                          title,
+                          style: text.titleLarge!.copyWith(
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
-                if (!MediaQuery.of(context).disableAnimations)
-                  AnimatedSize(
-                    duration: _motion(context, 180),
-                    alignment: Alignment.topCenter,
-                    child: open
-                        ? Padding(
-                            key: const Key('feature-card-body'),
-                            padding: const EdgeInsets.only(top: 10),
-                            child: Text(
-                              body,
-                              style: text.bodyMedium!.copyWith(
-                                color: scheme.onSurfaceVariant,
-                                height: 1.5,
-                              ),
-                            ),
-                          )
-                        : Padding(
-                            key: const Key('feature-card-teaser'),
-                            padding: const EdgeInsets.only(top: 10),
-                            child: Text(
-                              body,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: text.bodyMedium!.copyWith(
-                                color: scheme.onSurfaceVariant,
-                                height: 1.5,
-                              ),
-                            ),
+                        if (MediaQuery.of(context).disableAnimations)
+                          _bodyBlock(open, text, colors)
+                        else
+                          AnimatedSize(
+                            duration: _motion(context, 180),
+                            alignment: Alignment.topCenter,
+                            child: _bodyBlock(open, text, colors),
                           ),
+                      ],
+                    ),
                   ),
-              ],
+                ],
+              ),
             ),
           );
         },
       ),
     );
   }
+
+  Widget _bodyBlock(bool open, TextTheme text, AsodyaColorTokens colors) => open
+      ? Padding(
+          key: const Key('feature-card-body'),
+          padding: const EdgeInsets.only(top: 10),
+          child: Text(
+            body,
+            style: text.bodyMedium!.copyWith(
+              color: colors.inkMuted,
+              height: 1.5,
+            ),
+          ),
+        )
+      : Padding(
+          key: const Key('feature-card-teaser'),
+          padding: const EdgeInsets.only(top: 10),
+          child: Text(
+            body,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: text.bodyMedium!.copyWith(
+              color: colors.inkMuted,
+              height: 1.5,
+            ),
+          ),
+        );
 }
 
-/// How it works in three steps.
+/// How it works in three crisp steps (no circular Visa badges).
 class StepsSection extends StatelessWidget {
   const StepsSection({super.key});
 
   static const steps = [
-    (Icons.upload_file_rounded, 'lpStepFiles'),
-    (Icons.quiz_outlined, 'takeQuiz'),
-    (Icons.ios_share_rounded, 'shareCertification'),
+    (AsodyaIcons.upload, 'lpStepFiles'),
+    (AsodyaIcons.checkCircle, 'takeQuiz'),
+    (AsodyaIcons.share, 'shareCertification'),
   ];
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
+    final ext = AsodyaThemeExtension.of(context);
+    final colors = ext.colors;
+
     final items = [
       for (final (i, (icon, label)) in steps.indexed)
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Container(
-              width: 44,
-              height: 44,
+              width: 38,
+              height: 38,
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: scheme.primary,
-                shape: BoxShape.circle,
+                color: colors.brandPurple,
+                borderRadius: AsodyaRadius.controlBorder,
               ),
               child: Text(
                 '${i + 1}',
                 style: text.titleMedium!.copyWith(
-                  color: scheme.onPrimary,
+                  color: colors.onBrandPurple,
                   fontWeight: FontWeight.w700,
                 ),
               ),
             ),
-            const SizedBox(width: 16),
+            const SizedBox(width: 14),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.only(top: 8),
+                padding: const EdgeInsets.only(top: 6),
                 child: Row(
                   children: [
-                    Icon(icon, size: 22, color: scheme.onSurfaceVariant),
+                    AsodyaIcon(icon, size: 20, color: colors.inkMuted),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -927,6 +971,7 @@ class StepsSection extends StatelessWidget {
           ],
         ),
     ];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -934,7 +979,7 @@ class StepsSection extends StatelessWidget {
           context.tr('howItWorks'),
           lead: context.tr('lpStepsLead'),
         ),
-        const SizedBox(height: 40),
+        const SizedBox(height: 36),
         if (isNarrow(context))
           for (final item in items) ...[item, const SizedBox(height: 20)]
         else
@@ -952,7 +997,7 @@ class StepsSection extends StatelessWidget {
   }
 }
 
-/// The MVP today: what is free now, with the plans and the waitlist.
+/// MVP summary section with Spectrum 2 check icons.
 class MvpSection extends StatelessWidget {
   const MvpSection({super.key, required this.actions});
 
@@ -961,12 +1006,14 @@ class MvpSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
+    final ext = AsodyaThemeExtension.of(context);
+    final colors = ext.colors;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionHeading(context.tr('mvpToday'), lead: context.tr('plansIntro')),
-        const SizedBox(height: 28),
+        const SizedBox(height: 24),
         for (final key in const [
           'bulletFree',
           'bulletMaterial',
@@ -978,10 +1025,13 @@ class MvpSection extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
-                  Icons.check_circle_rounded,
-                  size: 22,
-                  color: scheme.primary,
+                Padding(
+                  padding: const EdgeInsets.only(top: 2),
+                  child: AsodyaIcon(
+                    AsodyaIcons.checkCircle,
+                    size: 18,
+                    color: colors.brandGreen,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(child: Text(context.tr(key), style: text.bodyLarge)),
@@ -1010,34 +1060,36 @@ class MvpSection extends StatelessWidget {
   }
 }
 
-/// Trust and transparency in three short text cards.
+/// Trust and transparency cards using crisp [AsodyaCard] with left `0px`
+/// accent stripes (`AS3.RULE.02`).
 class TrustSection extends StatelessWidget {
   const TrustSection({super.key});
 
   static const notes = [
-    (Icons.key_off_outlined, 'trustTitle', 'trustBody'),
-    (Icons.lock_outline_rounded, 'privacyTitle', 'privacyBody'),
-    (Icons.fact_check_outlined, 'lpVerifyTitle', 'verifyBeforePublish'),
+    (AsodyaIcons.key, 'trustTitle', 'trustBody'),
+    (AsodyaIcons.lock, 'privacyTitle', 'privacyBody'),
+    (AsodyaIcons.checkCircle, 'lpVerifyTitle', 'verifyBeforePublish'),
   ];
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
+    final ext = AsodyaThemeExtension.of(context);
+    final colors = ext.colors;
+    final accents = [colors.brandPurple, colors.brandCyan, colors.brandGreen];
+
     final cards = [
-      for (final (icon, title, body) in notes)
-        Container(
-          padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: scheme.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: scheme.outlineVariant),
-          ),
+      for (final (i, (icon, title, body)) in notes.indexed)
+        AsodyaCard(
+          accentEdge: AsodyaAccentEdge.left,
+          accentColor: accents[i],
+          maxWidth: null,
+          padding: const EdgeInsets.all(22),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(icon, size: 26, color: scheme.primary),
-              const SizedBox(height: 14),
+              AsodyaIcon(icon, size: 22, color: accents[i]),
+              const SizedBox(height: 12),
               Text(
                 context.tr(title),
                 style: text.titleMedium!.copyWith(fontWeight: FontWeight.w700),
@@ -1046,7 +1098,7 @@ class TrustSection extends StatelessWidget {
               Text(
                 context.tr(body),
                 style: text.bodyMedium!.copyWith(
-                  color: scheme.onSurfaceVariant,
+                  color: colors.inkMuted,
                   height: 1.5,
                 ),
               ),
@@ -1054,11 +1106,12 @@ class TrustSection extends StatelessWidget {
           ),
         ),
     ];
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SectionHeading(context.tr('trustTransparency')),
-        const SizedBox(height: 32),
+        const SizedBox(height: 28),
         if (isNarrow(context))
           for (final card in cards) ...[card, const SizedBox(height: 16)]
         else
@@ -1078,8 +1131,7 @@ class TrustSection extends StatelessWidget {
   }
 }
 
-/// The page of one topic of the icon row (`/learn/<topic>`): complementary
-/// information that the top bar does not hold.
+/// Topic detail page (`/learn/<topic>`).
 class LearnBody extends StatelessWidget {
   const LearnBody({super.key, required this.topicId, required this.onStart});
 
@@ -1090,7 +1142,9 @@ class LearnBody extends StatelessWidget {
   Widget build(BuildContext context) {
     final topic = landingTopics.where((t) => t.id == topicId).firstOrNull;
     final text = Theme.of(context).textTheme;
-    final scheme = Theme.of(context).colorScheme;
+    final ext = AsodyaThemeExtension.of(context);
+    final colors = ext.colors;
+
     return Section(
       key: Key('learn-$topicId'),
       child: Center(
@@ -1104,28 +1158,27 @@ class LearnBody extends StatelessWidget {
                 onPressed: () => Navigator.of(context).canPop()
                     ? Navigator.of(context).pop()
                     : Navigator.of(context).pushReplacementNamed('/'),
-                icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                icon: const AsodyaIcon(AsodyaIcons.arrowLeft, size: 16),
                 label: Text(context.tr('lpBack')),
               ),
-              const SizedBox(height: 32),
+              const SizedBox(height: 28),
               if (topic == null)
                 Text(context.tr('lpNotFound'), style: text.titleLarge)
               else ...[
                 TopicComposition(topic: topic),
-                const SizedBox(height: 28),
+                const SizedBox(height: 24),
                 Semantics(
                   header: true,
                   child: Text(
                     context.tr(topic.title),
                     style: text.displaySmall!.copyWith(
-                      fontSize: isNarrow(context) ? 32 : 44,
+                      fontSize: isNarrow(context) ? 30 : 40,
                       fontWeight: FontWeight.w700,
-                      height: 1.12,
+                      height: 1.15,
                     ),
                   ),
                 ),
                 const SizedBox(height: 24),
-                // The facts of the release, one per row with a check mark.
                 for (final key in topic.body)
                   Padding(
                     key: Key('learn-fact-$key'),
@@ -1135,10 +1188,10 @@ class LearnBody extends StatelessWidget {
                       children: [
                         Padding(
                           padding: const EdgeInsets.only(top: 3, right: 12),
-                          child: Icon(
-                            Icons.check_circle_rounded,
-                            size: 20,
-                            color: scheme.primary,
+                          child: AsodyaIcon(
+                            AsodyaIcons.checkCircle,
+                            size: 18,
+                            color: colors.brandPurple,
                           ),
                         ),
                         Expanded(
@@ -1146,7 +1199,7 @@ class LearnBody extends StatelessWidget {
                             context.tr(key),
                             style: text.bodyLarge!.copyWith(
                               height: 1.6,
-                              color: scheme.onSurface,
+                              color: colors.inkPrimary,
                             ),
                           ),
                         ),
@@ -1168,9 +1221,7 @@ class LearnBody extends StatelessWidget {
   }
 }
 
-/// The drawn icon composition of a topic page: the topic tile in its own
-/// colour with three small related icons around it, in tinted circles and
-/// joined by thin lines. Icons and shapes only, no photo.
+/// Drawn icon composition for one topic page using crisp Fluent 2 geometry.
 class TopicComposition extends StatelessWidget {
   const TopicComposition({super.key, required this.topic});
 
@@ -1178,8 +1229,12 @@ class TopicComposition extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
+    final accent = topic.colorFor(brightness);
+    final onAccent = topic.onColorFor(brightness);
+    final ext = AsodyaThemeExtension.of(context);
     const spots = [Offset(150, 8), Offset(176, 74), Offset(122, 120)];
+
     return ExcludeSemantics(
       child: SizedBox(
         key: Key('learn-art-${topic.id}'),
@@ -1192,7 +1247,7 @@ class TopicComposition extends StatelessWidget {
                 painter: _LinksPainter(
                   from: const Offset(48, 80),
                   to: [for (final s in spots) s + const Offset(20, 20)],
-                  color: topic.color.withValues(alpha: .7),
+                  color: accent.withValues(alpha: .7),
                 ),
               ),
             ),
@@ -1200,13 +1255,14 @@ class TopicComposition extends StatelessWidget {
               left: 8,
               top: 40,
               child: Container(
-                width: 80,
-                height: 80,
+                width: 76,
+                height: 76,
+                alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: topic.color,
-                  borderRadius: BorderRadius.circular(22),
+                  color: accent,
+                  borderRadius: AsodyaRadius.cardBorder,
                 ),
-                child: Icon(topic.icon, size: 38, color: AsodyaPalette.night),
+                child: AsodyaIcon(topic.icon, size: 34, color: onAccent),
               ),
             ),
             for (var i = 0; i < spots.length; i++)
@@ -1214,17 +1270,18 @@ class TopicComposition extends StatelessWidget {
                 left: spots[i].dx,
                 top: spots[i].dy,
                 child: Container(
-                  width: 40,
-                  height: 40,
+                  width: 38,
+                  height: 38,
+                  alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: topic.color.withValues(alpha: .22),
-                    shape: BoxShape.circle,
-                    border: Border.all(color: topic.color, width: 1.5),
+                    color: accent.withValues(alpha: .16),
+                    borderRadius: AsodyaRadius.controlBorder,
+                    border: Border.all(color: accent, width: 1.2),
                   ),
-                  child: Icon(
+                  child: AsodyaIcon(
                     topic.extras[i],
-                    size: 20,
-                    color: scheme.onSurface,
+                    size: 18,
+                    color: ext.colors.inkPrimary,
                   ),
                 ),
               ),

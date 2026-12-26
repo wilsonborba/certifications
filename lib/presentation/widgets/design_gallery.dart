@@ -1,10 +1,9 @@
-// certifications#52: the design system on one page, for review. It is not a
-// route of the app: run it with `flutter run -d chrome -t lib/design_gallery.dart`.
+// Design system gallery for review:
+// run with `flutter run -d chrome -t lib/design_gallery.dart`.
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:certifications/core/utils/my_background.dart';
 import 'package:certifications/core/utils/my_theme.dart';
 import 'package:flutter/material.dart';
-
-const logoAsset = 'lib/presentation/assets/img/temp_logo.png';
 
 class DesignGallery extends StatefulWidget {
   const DesignGallery({super.key, this.initialMode = ThemeMode.light});
@@ -53,14 +52,15 @@ class _GalleryPageState extends State<_GalleryPage> {
     final theme = Theme.of(context);
     final text = theme.textTheme;
     final cs = theme.colorScheme;
+    final colors = AsodyaThemeExtension.of(context).colors;
     return Scaffold(
       appBar: AppBar(
         titleSpacing: 24,
-        title: Row(
+        title: const Row(
           children: [
-            Image.asset(logoAsset, width: 32, height: 32),
-            const SizedBox(width: 12),
-            const Text('Certifications'),
+            AsodyaLogo(AsodyaAppId.certifications, size: 32),
+            SizedBox(width: 12),
+            Text('Certifications'),
           ],
         ),
         actions: [
@@ -76,9 +76,9 @@ class _GalleryPageState extends State<_GalleryPage> {
           _Section(
             title: 'Moving bubbles',
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(AppTheme.radiusLarge),
+              borderRadius: AsodyaRadius.cardBorder,
               child: SizedBox(
-                height: 280,
+                height: 260,
                 child: Stack(
                   fit: StackFit.expand,
                   children: [
@@ -124,20 +124,20 @@ class _GalleryPageState extends State<_GalleryPage> {
             ),
           ),
           _Section(
-            title: 'Colour tokens (Nova)',
+            title: 'Color tokens (Asodya v3)',
             child: Wrap(
               spacing: 12,
               runSpacing: 12,
               children: [
                 for (final (name, color) in [
-                  ('primary', cs.primary),
-                  ('on primary', cs.onPrimary),
-                  ('surface', cs.surface),
-                  ('surface 2', cs.surfaceContainerLow),
-                  ('surface 3', cs.surfaceContainerHighest),
-                  ('text', cs.onSurface),
-                  ('text subtle', cs.onSurfaceVariant),
-                  ('error', cs.error),
+                  ('purple', colors.brandPurple),
+                  ('green', colors.brandGreen),
+                  ('cyan', colors.brandCyan),
+                  ('canvas', colors.canvas),
+                  ('surface L1', colors.surfaceL1),
+                  ('surface L2', colors.surfaceL2),
+                  ('ink', colors.inkPrimary),
+                  ('muted', colors.inkMuted),
                 ])
                   _Swatch(name: name, color: color),
               ],
@@ -153,6 +153,10 @@ class _GalleryPageState extends State<_GalleryPage> {
                   runSpacing: 12,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
+                    AsodyaButton(
+                      label: 'Create study',
+                      onPressed: () {},
+                    ),
                     FilledButton(
                       onPressed: () {},
                       child: const Text('Create quiz'),
@@ -173,33 +177,27 @@ class _GalleryPageState extends State<_GalleryPage> {
                   ],
                 ),
                 const SizedBox(height: 16),
-                Wrap(
+                const Wrap(
                   spacing: 8,
                   children: [
-                    for (final (label, bg, fg) in const [
-                      (
-                        'Published',
-                        NovaColors.positiveSurface,
-                        NovaColors.positiveText,
-                      ),
-                      (
-                        'Queued',
-                        NovaColors.warningSurface,
-                        NovaColors.warningText,
-                      ),
-                      (
-                        'Failed',
-                        NovaColors.negativeSurface,
-                        NovaColors.negativeText,
-                      ),
-                      ('Draft', NovaColors.infoSurface, NovaColors.infoText),
-                    ])
-                      Chip(
-                        label: Text(label),
-                        backgroundColor: bg,
-                        labelStyle: TextStyle(color: fg),
-                        side: BorderSide.none,
-                      ),
+                    AsodyaBadge(
+                      label: 'Published',
+                      tone: AsodyaBadgeTone.success,
+                    ),
+                    AsodyaBadge(
+                      label: 'Queued',
+                      tone: AsodyaBadgeTone.warning,
+                    ),
+                    AsodyaBadge(label: 'Failed', tone: AsodyaBadgeTone.danger),
+                    AsodyaBadge(label: 'Draft', tone: AsodyaBadgeTone.info),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                const Wrap(
+                  spacing: 8,
+                  children: [
+                    Chip(label: Text('Studies')),
+                    Chip(label: Text('Certificates')),
                   ],
                 ),
                 const SizedBox(height: 16),
@@ -244,11 +242,9 @@ class _GalleryPageState extends State<_GalleryPage> {
                   child: LinearProgressIndicator(value: .6),
                 ),
                 const SizedBox(height: 16),
-                const Card(
-                  child: Padding(
-                    padding: EdgeInsets.all(16),
-                    child: Text('A plain card, no blur or glass.'),
-                  ),
+                const AsodyaCard(
+                  accentEdge: AsodyaAccentEdge.left,
+                  child: Text('Asodya v3 card with crisp 0px stripe corners.'),
                 ),
               ],
             ),
@@ -300,7 +296,7 @@ class _Swatch extends StatelessWidget {
           height: 56,
           decoration: BoxDecoration(
             color: color,
-            borderRadius: BorderRadius.circular(AppTheme.radiusSmall),
+            borderRadius: AsodyaRadius.controlBorder,
             border: Border.all(color: cs.outline),
           ),
         ),

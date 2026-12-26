@@ -1,3 +1,4 @@
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/core/utils/my_theme.dart';
 import 'package:flutter/material.dart';
@@ -680,42 +681,42 @@ class QuestionVisualSpecView extends StatelessWidget {
   static Widget _withPalette(BuildContext context, Widget child) {
     final theme = Theme.of(context);
     if (theme.extension<reports.ReportPalette>() != null) return child;
-    final scheme = theme.colorScheme;
+    final tokens = AsodyaThemeExtension.of(context).colors;
     final isDark = theme.brightness == Brightness.dark;
     final fallback = reports.ReportPalette(
-      canvas: theme.scaffoldBackgroundColor,
-      surface: scheme.surface,
-      surfaceAlt: scheme.surfaceContainerHigh,
-      border: scheme.outlineVariant,
-      textPrimary: scheme.onSurface,
-      textMuted: scheme.onSurfaceVariant,
-      accent: scheme.primary,
-      onAccent: scheme.onPrimary,
-      positive: isDark ? NovaColors.emeraldDark : NovaColors.emerald,
-      warning: isDark ? NovaColors.amberDark : NovaColors.amber,
-      negative: isDark ? NovaColors.roseDark : NovaColors.rose,
-      info: isDark ? NovaColors.blueDark : NovaColors.blue,
-      caution: isDark ? const Color(0xFFFFAD76) : const Color(0xFFA65300),
+      canvas: tokens.canvas,
+      surface: tokens.surfaceL1,
+      surfaceAlt: tokens.surfaceL2,
+      border: tokens.border,
+      textPrimary: tokens.inkPrimary,
+      textMuted: tokens.inkMuted,
+      accent: tokens.brandPurple,
+      onAccent: tokens.onBrandPurple,
+      positive: tokens.semantic.success.accent,
+      warning: tokens.semantic.warning.accent,
+      negative: tokens.semantic.danger.accent,
+      info: tokens.semantic.info.accent,
+      caution: tokens.semantic.caution.accent,
       series: isDark
           ? const [
-              NovaColors.blueDark,
-              NovaColors.emeraldDark,
-              NovaColors.amberDark,
-              Color(0xFFA78BFA),
-              NovaColors.roseDark,
+              AsodyaColors.brandPurpleDark,
+              AsodyaColors.brandCyanDark,
+              AsodyaColors.brandGreenDark,
+              Color(0xFF60A5FA),
+              Color(0xFFF43F5E),
               Color(0xFF2DD4BF),
-              Color(0xFF818CF8),
-              Color(0xFF94A3B8),
+              Color(0xFFA78BFA),
+              AsodyaColors.darkInkMuted,
             ]
           : const [
-              NovaColors.blue,
-              NovaColors.emerald,
-              NovaColors.amber,
-              Color(0xFF7C3AED),
-              NovaColors.rose,
+              AsodyaColors.brandPurpleLight,
+              AsodyaColors.brandCyanLight,
+              AsodyaColors.brandGreenLight,
+              Color(0xFF2563EB),
+              Color(0xFFDC2626),
               Color(0xFF0D9488),
               Color(0xFF4F46E5),
-              Color(0xFF475569),
+              AsodyaColors.lightInkMuted,
             ],
     );
     return Theme(
