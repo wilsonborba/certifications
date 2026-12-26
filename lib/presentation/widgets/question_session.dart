@@ -327,7 +327,7 @@ class _QuestionSessionState extends State<QuestionSession> {
                         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                         decoration: BoxDecoration(
                           color: scheme.primaryContainer.withValues(alpha: 0.6),
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
                           '${index + 1} / ${questions.length}',

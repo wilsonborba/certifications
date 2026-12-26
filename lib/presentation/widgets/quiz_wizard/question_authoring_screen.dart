@@ -1120,7 +1120,7 @@ class _StatusPill extends StatelessWidget {
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
     decoration: BoxDecoration(
       color: background,
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: BorderRadius.circular(4),
       border: Border.all(color: border),
     ),
     child: Row(
@@ -1181,7 +1181,7 @@ class _QuestionCard extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: scheme.surfaceContainerHigh,
-                      borderRadius: BorderRadius.circular(999),
+                      borderRadius: BorderRadius.circular(4),
                       border: Border.all(color: scheme.outlineVariant),
                     ),
                     child: Row(
@@ -1268,7 +1268,7 @@ class _QuestionCard extends StatelessWidget {
                   ),
                   decoration: BoxDecoration(
                     color: isAi ? semantic.infoBg : scheme.surfaceContainerLow,
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: BorderRadius.circular(4),
                     border: Border.all(
                       color: isAi ? semantic.infoBorder : scheme.outlineVariant,
                     ),

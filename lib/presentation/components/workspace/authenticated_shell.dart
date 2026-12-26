@@ -1,12 +1,13 @@
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'desktop_update_action.dart';
 import 'linux_update_dialog.dart';
+import 'shared_user_avatar.dart';
 import 'package:flutter/foundation.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/core/utils/app_preferences.dart';
 import 'package:certifications/core/utils/my_nagivation.dart';
-import 'package:certifications/core/utils/my_theme.dart';
 import 'package:certifications/domain/services/session_service.dart';
 import 'package:certifications/core/settings.dart';
 import 'package:certifications/core/routes.dart';
@@ -29,6 +30,9 @@ void _notifyBackAvailability(BuildContext context) {
   });
 }
 
+Future<void> _openExternalUrl(String url) =>
+    launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+
 class WorkspaceSessionScope extends InheritedNotifier<SessionService> {
   const WorkspaceSessionScope({
     super.key,
@@ -50,7 +54,9 @@ class WorkspaceShellScope extends InheritedWidget {
   bool updateShouldNotify(WorkspaceShellScope oldWidget) => false;
 }
 
-/// Common authenticated chrome. Route content supplies its own responsive body.
+/// Canonical Asodya v3 authenticated workspace shell (IBM Carbon + Fluent 2
+/// crisp surfaces, asymmetric `0px` left accent stripe on active navigation,
+/// Spectrum 2 icons, Profile/Support ecosystem links, and Rule 29 version stamp).
 class AuthenticatedShell extends StatelessWidget {
   const AuthenticatedShell({
     super.key,
@@ -60,18 +66,19 @@ class AuthenticatedShell extends StatelessWidget {
     this.actions = const [],
     this.backPath,
   });
+
   final String titleKey;
   final String currentPath;
   final Widget child;
   final List<Widget> actions;
   final String? backPath;
 
-  static const destinations = <(String, String, IconData)>[
-    ('/v1/dashboard', 'workspaceDashboardNav', Icons.dashboard_outlined),
-    ('/v1/studies', 'workspaceStudiesNav', Icons.folder_outlined),
-    ('/v1/history', 'attemptHistory', Icons.history),
-    ('/v1/certificates', 'certificates', Icons.workspace_premium_outlined),
-    ('/v1/catalog', 'workspaceCatalog', Icons.search),
+  static const destinations = <(String, String, AsodyaIconData)>[
+    ('/v1/dashboard', 'workspaceDashboardNav', AsodyaIcons.dashboard),
+    ('/v1/studies', 'workspaceStudiesNav', AsodyaIcons.folder),
+    ('/v1/history', 'attemptHistory', AsodyaIcons.history),
+    ('/v1/certificates', 'certificates', AsodyaIcons.shield),
+    ('/v1/catalog', 'workspaceCatalog', AsodyaIcons.search),
   ];
 
   static String? selectedSection(String path) {
@@ -97,87 +104,242 @@ class AuthenticatedShell extends StatelessWidget {
     };
   }
 
-  Widget _navigation(BuildContext context, {bool drawer = false}) => ListView(
-    padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
-    children: [
-      for (final destination in destinations)
-        Padding(
-          padding: const EdgeInsets.only(bottom: 4),
-          child: ListTile(
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            selected: selectedSection(currentPath) == destination.$1,
-            leading: Icon(destination.$3),
-            title: Text(
-              context.tr(destination.$2),
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-            ),
+  Widget _navigation(BuildContext context, {bool drawer = false}) {
+    final selected = selectedSection(currentPath);
+    final colors = AsodyaThemeExtension.of(context).colors;
+
+    return ListView(
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
+      children: [
+        for (final destination in destinations)
+          _SidebarNavTile(
+            label: context.tr(destination.$2),
+            icon: destination.$3,
+            selected: selected == destination.$1,
             onTap: () {
               if (drawer) Navigator.of(context).pop();
               NavigationService.go(destination.$1);
             },
           ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          child: Divider(height: 1, color: colors.border),
         ),
-    ],
-  );
+        _SidebarNavTile(
+          key: const ValueKey('sidebar-link-profile'),
+          label: context.tr('profile'),
+          icon: AsodyaIcons.user,
+          trailing: AsodyaIcon(
+            AsodyaIcons.externalLink,
+            size: 13,
+            color: colors.inkMuted,
+          ),
+          selected: false,
+          onTap: () {
+            if (drawer) Navigator.of(context).pop();
+            _openExternalUrl(app_settings.asodyaProfileUrl);
+          },
+        ),
+        _SidebarNavTile(
+          key: const ValueKey('sidebar-link-support'),
+          label: context.tr('support'),
+          icon: AsodyaIcons.support,
+          trailing: AsodyaIcon(
+            AsodyaIcons.externalLink,
+            size: 13,
+            color: colors.inkMuted,
+          ),
+          selected: false,
+          onTap: () {
+            if (drawer) Navigator.of(context).pop();
+            _openExternalUrl(app_settings.asodyaCertificationsSupportUrl);
+          },
+        ),
+      ],
+    );
+  }
 
   @override
-  Widget build(BuildContext context) => WorkspaceShellScope(
-    child: LayoutBuilder(
-      builder: (context, bounds) {
-        final wide = bounds.maxWidth >= 1100;
-        return Scaffold(
-          onDrawerChanged: (_) => _notifyBackAvailability(context),
-          appBar: WorkspaceAppBar(
-            backPath: backPath,
-            actions: actions,
-            showMenu: !wide,
-            expandedActions: bounds.maxWidth >= 720,
-          ),
-          drawer: wide
-              ? null
-              : Drawer(
-                  child: SafeArea(
+  Widget build(BuildContext context) {
+    final colors = AsodyaThemeExtension.of(context).colors;
+    return WorkspaceShellScope(
+      child: LayoutBuilder(
+        builder: (context, bounds) {
+          final wide = bounds.maxWidth >= 1100;
+          return Scaffold(
+            backgroundColor: colors.canvas,
+            onDrawerChanged: (_) => _notifyBackAvailability(context),
+            appBar: WorkspaceAppBar(
+              backPath: backPath,
+              actions: actions,
+              showMenu: !wide,
+              expandedActions: bounds.maxWidth >= 720,
+            ),
+            drawer: wide
+                ? null
+                : Drawer(
+                    backgroundColor: colors.surfaceL1,
+                    child: SafeArea(
+                      child: Column(
+                        children: [
+                          Expanded(child: _navigation(context, drawer: true)),
+                          const _SidebarVersionStamp(),
+                          const SidebarAccountPanel(insideDrawer: true),
+                        ],
+                      ),
+                    ),
+                  ),
+            body: SafeArea(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if (wide) _WorkspaceDesktopSidebar(currentPath: currentPath),
+                  if (wide) VerticalDivider(width: 1, color: colors.border),
+                  Expanded(
                     child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Expanded(child: _navigation(context, drawer: true)),
-                        const SidebarAccountPanel(insideDrawer: true),
+                        Container(
+                          color: colors.canvas,
+                          padding: const EdgeInsets.fromLTRB(24, 18, 24, 10),
+                          child: Text(
+                            context.tr(titleKey),
+                            style: Theme.of(context).textTheme.headlineSmall
+                                ?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        if (bounds.maxWidth < 720 && actions.isNotEmpty)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 24),
+                            child: Wrap(spacing: 8, runSpacing: 8, children: actions),
+                          ),
+                        Expanded(child: child),
                       ],
                     ),
                   ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Navigation row enforcing `AS3.RULE.02`: sharp `0px` left corners on the
+/// selected accent stripe edge and calm `6px` right corners.
+class _SidebarNavTile extends StatelessWidget {
+  const _SidebarNavTile({
+    super.key,
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+    this.trailing,
+  });
+
+  final String label;
+  final AsodyaIconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+  final Widget? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AsodyaThemeExtension.of(context).colors;
+    final radius = AsodyaRadius.forAccentEdge(
+      selected ? AsodyaAccentEdge.left : null,
+      baseRadius: AsodyaRadius.control,
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Container(
+        decoration: BoxDecoration(
+          color: selected ? colors.surfaceL2 : Colors.transparent,
+          borderRadius: radius,
+          border: selected ? Border.all(color: colors.border) : null,
+        ),
+        child: ClipRRect(
+          borderRadius: radius,
+          child: Stack(
+            children: [
+              ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.only(
+                  left: selected ? 14 : 12,
+                  right: 10,
                 ),
-          body: SafeArea(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (wide) _WorkspaceDesktopSidebar(currentPath: currentPath),
-                if (wide) const VerticalDivider(width: 1),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(24, 16, 24, 12),
-                        child: Text(
-                          context.tr(titleKey),
-                          style: Theme.of(context).textTheme.headlineSmall,
-                        ),
-                      ),
-                      if (bounds.maxWidth < 720 && actions.isNotEmpty)
-                        Wrap(children: actions),
-                      Expanded(child: child),
-                    ],
+                shape: RoundedRectangleBorder(borderRadius: radius),
+                selected: selected,
+                selectedColor: colors.inkPrimary,
+                iconColor: selected ? colors.brandPurple : colors.inkMuted,
+                leading: AsodyaIcon(
+                  icon,
+                  size: 18,
+                  color: selected ? colors.brandPurple : colors.inkMuted,
+                ),
+                title: Text(
+                  label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    color: selected ? colors.inkPrimary : colors.inkMuted,
                   ),
                 ),
-              ],
-            ),
+                trailing: trailing,
+                onTap: onTap,
+              ),
+              if (selected)
+                Positioned(
+                  top: 0,
+                  bottom: 0,
+                  left: 0,
+                  width: AsodyaRadius.accentStripeThickness,
+                  child: ColoredBox(color: colors.brandPurple),
+                ),
+            ],
           ),
-        );
-      },
-    ),
-  );
+        ),
+      ),
+    );
+  }
+}
+
+class _SidebarVersionStamp extends StatelessWidget {
+  const _SidebarVersionStamp();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AsodyaThemeExtension.of(context).colors;
+    final deployedAt = Settings.deployedAt;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 4, 14, 4),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: deployedAt != null
+            ? AsodyaVersionLabel(
+                key: const ValueKey('sidebar-version-label'),
+                version: Settings.buildName,
+                deployedAt: deployedAt,
+                style: TextStyle(fontSize: 11, color: colors.inkMuted),
+              )
+            : Text(
+                Settings.buildLabel,
+                key: const ValueKey('sidebar-version-label'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AsodyaTypography.monoStyle(
+                  fontSize: 11,
+                  color: colors.inkMuted,
+                ),
+              ),
+      ),
+    );
+  }
 }
 
 class _WorkspaceDesktopSidebar extends StatefulWidget {
@@ -221,7 +383,7 @@ class _WorkspaceDesktopSidebarState extends State<_WorkspaceDesktopSidebar> {
   Widget build(BuildContext context) {
     final prefs = AppPreferencesScope.maybeOf(context);
     final collapsed = _isCollapsed(prefs);
-    final scheme = Theme.of(context).colorScheme;
+    final colors = AsodyaThemeExtension.of(context).colors;
     final selected = AuthenticatedShell.selectedSection(widget.currentPath);
 
     return AnimatedContainer(
@@ -229,6 +391,7 @@ class _WorkspaceDesktopSidebarState extends State<_WorkspaceDesktopSidebar> {
       duration: const Duration(milliseconds: 200),
       curve: Curves.easeInOut,
       width: collapsed ? 72 : 240,
+      color: colors.surfaceL1,
       child: ClipRect(
         child: LayoutBuilder(
           builder: (context, bounds) {
@@ -250,85 +413,93 @@ class _WorkspaceDesktopSidebarState extends State<_WorkspaceDesktopSidebar> {
                       ),
                       visualDensity: VisualDensity.compact,
                       onPressed: () => _setCollapsed(prefs, !collapsed),
-                      icon: Icon(
-                        collapsed ? Icons.chevron_right : Icons.chevron_left,
-                        size: 20,
+                      icon: AsodyaIcon(
+                        collapsed
+                            ? AsodyaIcons.chevronRight
+                            : AsodyaIcons.chevronLeft,
+                        size: 18,
+                        color: colors.inkMuted,
                       ),
                     ),
                   ),
                 ),
                 Expanded(
                   child: ListView(
-                    padding: EdgeInsets.symmetric(
+                    padding: const EdgeInsets.symmetric(
                       vertical: 8,
-                      horizontal: compact ? 12 : 12,
+                      horizontal: 10,
                     ),
                     children: [
                       for (final destination in AuthenticatedShell.destinations)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 4),
-                          child: compact
-                              ? Center(
-                                  child: Tooltip(
-                                    message: context.tr(destination.$2),
-                                    child: Container(
-                                      decoration: BoxDecoration(
-                                        color: selected == destination.$1
-                                            ? scheme.primary.withValues(
-                                                alpha: 0.12,
-                                              )
-                                            : Colors.transparent,
-                                        borderRadius: BorderRadius.circular(12),
-                                        border: selected == destination.$1
-                                            ? Border.all(
-                                                color: scheme.primary
-                                                    .withValues(alpha: 0.28),
-                                              )
-                                            : null,
-                                      ),
-                                      child: Material(
-                                        color: Colors.transparent,
-                                        borderRadius: BorderRadius.circular(12),
-                                        child: InkWell(
-                                          borderRadius: BorderRadius.circular(
-                                            12,
-                                          ),
-                                          onTap: () => NavigationService.go(
-                                            destination.$1,
-                                          ),
-                                          child: SizedBox(
-                                            width: 48,
-                                            height: 48,
-                                            child: Icon(
-                                              destination.$3,
-                                              color: selected == destination.$1
-                                                  ? scheme.primary
-                                                  : scheme.onSurfaceVariant,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                )
-                              : ListTile(
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  selected: selected == destination.$1,
-                                  leading: Icon(destination.$3),
-                                  title: Text(
-                                    context.tr(destination.$2),
-                                    maxLines: 2,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  onTap: () =>
-                                      NavigationService.go(destination.$1),
-                                ),
+                        if (compact)
+                          _CompactNavButton(
+                            tooltip: context.tr(destination.$2),
+                            icon: destination.$3,
+                            selected: selected == destination.$1,
+                            onTap: () => NavigationService.go(destination.$1),
+                          )
+                        else
+                          _SidebarNavTile(
+                            label: context.tr(destination.$2),
+                            icon: destination.$3,
+                            selected: selected == destination.$1,
+                            onTap: () => NavigationService.go(destination.$1),
+                          ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        child: Divider(height: 1, color: colors.border),
+                      ),
+                      if (compact) ...[
+                        _CompactNavButton(
+                          key: const ValueKey('sidebar-link-profile'),
+                          tooltip: context.tr('profile'),
+                          icon: AsodyaIcons.user,
+                          selected: false,
+                          onTap: () =>
+                              _openExternalUrl(app_settings.asodyaProfileUrl),
                         ),
+                        _CompactNavButton(
+                          key: const ValueKey('sidebar-link-support'),
+                          tooltip: context.tr('support'),
+                          icon: AsodyaIcons.support,
+                          selected: false,
+                          onTap: () => _openExternalUrl(
+                            app_settings.asodyaCertificationsSupportUrl,
+                          ),
+                        ),
+                      ] else ...[
+                        _SidebarNavTile(
+                          key: const ValueKey('sidebar-link-profile'),
+                          label: context.tr('profile'),
+                          icon: AsodyaIcons.user,
+                          trailing: AsodyaIcon(
+                            AsodyaIcons.externalLink,
+                            size: 13,
+                            color: colors.inkMuted,
+                          ),
+                          selected: false,
+                          onTap: () =>
+                              _openExternalUrl(app_settings.asodyaProfileUrl),
+                        ),
+                        _SidebarNavTile(
+                          key: const ValueKey('sidebar-link-support'),
+                          label: context.tr('support'),
+                          icon: AsodyaIcons.support,
+                          trailing: AsodyaIcon(
+                            AsodyaIcons.externalLink,
+                            size: 13,
+                            color: colors.inkMuted,
+                          ),
+                          selected: false,
+                          onTap: () => _openExternalUrl(
+                            app_settings.asodyaCertificationsSupportUrl,
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
+                if (!compact) const _SidebarVersionStamp(),
                 SidebarAccountPanel(
                   collapsed: collapsed,
                   compactLayout: compact,
@@ -341,6 +512,81 @@ class _WorkspaceDesktopSidebarState extends State<_WorkspaceDesktopSidebar> {
               ],
             );
           },
+        ),
+      ),
+    );
+  }
+}
+
+class _CompactNavButton extends StatelessWidget {
+  const _CompactNavButton({
+    super.key,
+    required this.tooltip,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String tooltip;
+  final AsodyaIconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AsodyaThemeExtension.of(context).colors;
+    final radius = AsodyaRadius.forAccentEdge(
+      selected ? AsodyaAccentEdge.left : null,
+      baseRadius: AsodyaRadius.control,
+    );
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: Center(
+        child: Tooltip(
+          message: tooltip,
+          child: Container(
+            decoration: BoxDecoration(
+              color: selected ? colors.surfaceL2 : Colors.transparent,
+              borderRadius: radius,
+              border: selected ? Border.all(color: colors.border) : null,
+            ),
+            child: ClipRRect(
+              borderRadius: radius,
+              child: Stack(
+                children: [
+                  Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      borderRadius: radius,
+                      onTap: onTap,
+                      child: SizedBox(
+                        width: 48,
+                        height: 44,
+                        child: Center(
+                          child: AsodyaIcon(
+                            icon,
+                            size: 18,
+                            color: selected
+                                ? colors.brandPurple
+                                : colors.inkMuted,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (selected)
+                    Positioned(
+                      top: 0,
+                      bottom: 0,
+                      left: 0,
+                      width: AsodyaRadius.accentStripeThickness,
+                      child: ColoredBox(color: colors.brandPurple),
+                    ),
+                ],
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -554,17 +800,6 @@ class _SidebarAccountPanelState extends State<SidebarAccountPanel> {
     _setOpen(false);
   }
 
-  void _openPlans() {
-    _setOpen(false);
-    if (kIsWeb) {
-      NavigationService.go('/plans');
-    } else {
-      redirectToUrl(
-        Uri.parse(app_settings.currentAppUrl).resolve('/plans').toString(),
-      );
-    }
-  }
-
   @override
   void dispose() {
     _disposing = true;
@@ -579,7 +814,7 @@ class _SidebarAccountPanelState extends State<SidebarAccountPanel> {
 
   Widget _buildMenuAction({
     required double maxWidth,
-    required IconData icon,
+    required AsodyaIconData icon,
     required String label,
     required VoidCallback onPressed,
     FocusNode? focusNode,
@@ -587,6 +822,7 @@ class _SidebarAccountPanelState extends State<SidebarAccountPanel> {
     FontWeight? fontWeight,
   }) {
     final contentWidth = (maxWidth - 20).clamp(0.0, double.infinity);
+    final colors = AsodyaThemeExtension.of(context).colors;
     return MenuItemButton(
       focusNode: focusNode,
       style: const ButtonStyle(
@@ -601,7 +837,7 @@ class _SidebarAccountPanelState extends State<SidebarAccountPanel> {
         width: contentWidth,
         child: Row(
           children: [
-            Icon(icon, size: 18, color: color),
+            AsodyaIcon(icon, size: 16, color: color ?? colors.inkMuted),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -623,19 +859,16 @@ class _SidebarAccountPanelState extends State<SidebarAccountPanel> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final semantic = SemanticPalette.of(context);
+    final ext = AsodyaThemeExtension.of(context);
+    final colors = ext.colors;
     final preferences = AppPreferencesScope.maybeOf(context);
 
     return ListenableBuilder(
       listenable: WorkspaceSessionScope.of(context),
       builder: (context, _) {
-        final email = WorkspaceSessionScope.of(context).email;
-        final avatar = CircleAvatar(
-          radius: 16,
-          child: email == null || email.trim().isEmpty
-              ? const Icon(Icons.account_circle_outlined, size: 18)
-              : Text(email.trim().characters.first.toUpperCase()),
-        );
+        final session = WorkspaceSessionScope.of(context);
+        final email = session.email;
+        final avatar = SharedUserAvatar(session: session, size: 32);
         final langCode =
             preferences?.locale?.languageCode ??
             Localizations.localeOf(context).languageCode;
@@ -668,11 +901,9 @@ class _SidebarAccountPanelState extends State<SidebarAccountPanel> {
                               key: const ValueKey('sidebar-account-panel'),
                               margin: const EdgeInsets.fromLTRB(8, 4, 8, 4),
                               decoration: BoxDecoration(
-                                color: scheme.surface,
-                                borderRadius: BorderRadius.circular(12),
-                                border: Border.all(
-                                  color: scheme.outlineVariant,
-                                ),
+                                color: colors.surfaceL1,
+                                borderRadius: AsodyaRadius.cardBorder,
+                                border: Border.all(color: colors.border),
                               ),
                               child: ConstrainedBox(
                                 constraints: BoxConstraints(
@@ -711,27 +942,42 @@ class _SidebarAccountPanelState extends State<SidebarAccountPanel> {
                                               style: theme.textTheme.labelMedium
                                                   ?.copyWith(
                                                     fontWeight: FontWeight.w600,
-                                                    color:
-                                                        scheme.onSurfaceVariant,
+                                                    color: colors.inkMuted,
                                                   ),
                                             ),
                                           ),
                                           Divider(
                                             height: 1,
-                                            color: scheme.outlineVariant,
+                                            color: colors.border,
                                           ),
                                           _buildMenuAction(
                                             maxWidth: innerWidth,
                                             focusNode: _first,
-                                            icon: Icons
-                                                .workspace_premium_outlined,
-                                            label: context.tr('plans'),
-                                            onPressed: _openPlans,
+                                            icon: AsodyaIcons.user,
+                                            label: context.tr('profile'),
+                                            onPressed: () {
+                                              _setOpen(false);
+                                              _openExternalUrl(
+                                                app_settings.asodyaProfileUrl,
+                                              );
+                                            },
+                                          ),
+                                          _buildMenuAction(
+                                            maxWidth: innerWidth,
+                                            icon: AsodyaIcons.support,
+                                            label: context.tr('support'),
+                                            onPressed: () {
+                                              _setOpen(false);
+                                              _openExternalUrl(
+                                                app_settings
+                                                    .asodyaCertificationsSupportUrl,
+                                              );
+                                            },
                                           ),
                                           if (preferences != null) ...[
                                             Divider(
                                               height: 1,
-                                              color: scheme.outlineVariant,
+                                              color: colors.border,
                                             ),
                                             SwitchListTile.adaptive(
                                               dense: true,
@@ -749,6 +995,7 @@ class _SidebarAccountPanelState extends State<SidebarAccountPanel> {
                                                     ?.copyWith(
                                                       fontWeight:
                                                           FontWeight.w500,
+                                                      color: colors.inkPrimary,
                                                     ),
                                               ),
                                               value:
@@ -783,8 +1030,8 @@ class _SidebarAccountPanelState extends State<SidebarAccountPanel> {
                                                         .textTheme
                                                         .labelSmall
                                                         ?.copyWith(
-                                                          color: scheme
-                                                              .onSurfaceVariant,
+                                                          color:
+                                                              colors.inkMuted,
                                                           fontWeight:
                                                               FontWeight.w600,
                                                         ),
@@ -823,7 +1070,7 @@ class _SidebarAccountPanelState extends State<SidebarAccountPanel> {
                                                                 minimumSize:
                                                                     const Size(
                                                                       0,
-                                                                      36,
+                                                                      34,
                                                                     ),
                                                                 padding:
                                                                     const EdgeInsets.symmetric(
@@ -846,13 +1093,12 @@ class _SidebarAccountPanelState extends State<SidebarAccountPanel> {
                                                                             .$1
                                                                     ? scheme
                                                                           .onSecondaryContainer
-                                                                    : scheme
-                                                                          .onSurfaceVariant,
-                                                                shape: RoundedRectangleBorder(
+                                                                    : colors
+                                                                          .inkMuted,
+                                                                shape: const RoundedRectangleBorder(
                                                                   borderRadius:
-                                                                      BorderRadius.circular(
-                                                                        8,
-                                                                      ),
+                                                                      AsodyaRadius
+                                                                          .controlBorder,
                                                                 ),
                                                               ),
                                                               child: Tooltip(
@@ -895,14 +1141,21 @@ class _SidebarAccountPanelState extends State<SidebarAccountPanel> {
                                                 spacing: 2,
                                                 runSpacing: 0,
                                                 children: [
-                                                  for (final item in const [
+                                                  for (final item in [
                                                     (
                                                       'termsOfService',
-                                                      'terms-of-service',
+                                                      app_settings
+                                                          .asodyaTermsUrl,
                                                     ),
                                                     (
                                                       'privacyPolicy',
-                                                      'privacy-policy',
+                                                      app_settings
+                                                          .asodyaPrivacyUrl,
+                                                    ),
+                                                    (
+                                                      'consent',
+                                                      app_settings
+                                                          .asodyaConsentUrl,
                                                     ),
                                                   ])
                                                     TextButton(
@@ -926,13 +1179,10 @@ class _SidebarAccountPanelState extends State<SidebarAccountPanel> {
                                                             .textTheme
                                                             .labelSmall,
                                                       ),
-                                                      onPressed: () => launchUrl(
-                                                        Uri.parse(
-                                                          'https://asodya.com/${item.$2}',
-                                                        ),
-                                                        mode: LaunchMode
-                                                            .externalApplication,
-                                                      ),
+                                                      onPressed: () =>
+                                                          _openExternalUrl(
+                                                            item.$2,
+                                                          ),
                                                       child: Text(
                                                         context.tr(item.$1),
                                                       ),
@@ -944,7 +1194,7 @@ class _SidebarAccountPanelState extends State<SidebarAccountPanel> {
                                           if (desktopUpdatesSupported)
                                             _buildMenuAction(
                                               maxWidth: innerWidth,
-                                              icon: Icons.system_update_alt,
+                                              icon: AsodyaIcons.download,
                                               label: linuxUpdateText(
                                                 context,
                                                 'title',
@@ -958,13 +1208,14 @@ class _SidebarAccountPanelState extends State<SidebarAccountPanel> {
                                             ),
                                           Divider(
                                             height: 8,
-                                            color: scheme.outlineVariant,
+                                            color: colors.border,
                                           ),
                                           _buildMenuAction(
                                             maxWidth: innerWidth,
-                                            icon: Icons.logout,
+                                            icon: AsodyaIcons.logout,
                                             label: context.tr('logout'),
-                                            color: semantic.negative,
+                                            color:
+                                                colors.semantic.danger.accent,
                                             fontWeight: FontWeight.w600,
                                             onPressed: () {
                                               _setOpen(false);
@@ -1006,8 +1257,8 @@ class _SidebarAccountPanelState extends State<SidebarAccountPanel> {
                             horizontal: 8,
                             vertical: 8,
                           ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                          shape: const RoundedRectangleBorder(
+                            borderRadius: AsodyaRadius.controlBorder,
                           ),
                         ),
                         onPressed: _toggle,
@@ -1024,13 +1275,16 @@ class _SidebarAccountPanelState extends State<SidebarAccountPanel> {
                                     context.tr('workspaceAccount'),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.labelLarge?.copyWith(
+                                      color: colors.inkPrimary,
+                                    ),
                                   ),
                                   Text(
                                     email ?? context.tr('unavailable'),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: theme.textTheme.bodySmall?.copyWith(
-                                      color: scheme.onSurfaceVariant,
+                                      color: colors.inkMuted,
                                     ),
                                   ),
                                 ],
@@ -1040,10 +1294,10 @@ class _SidebarAccountPanelState extends State<SidebarAccountPanel> {
                             AnimatedRotation(
                               turns: _isOpen ? 0.5 : 0.0,
                               duration: const Duration(milliseconds: 200),
-                              child: Icon(
-                                Icons.keyboard_arrow_up,
-                                size: 18,
-                                color: scheme.onSurfaceVariant,
+                              child: AsodyaIcon(
+                                AsodyaIcons.chevronUp,
+                                size: 16,
+                                color: colors.inkMuted,
                               ),
                             ),
                           ],
@@ -1087,7 +1341,6 @@ class _WorkspaceAccountMenuState extends State<WorkspaceAccountMenu> {
     final entry = _backEntry;
     _backEntry = null;
     if (entry == null) return;
-    // LocalHistoryRoute itself defers ancestor notifications during disposal.
     entry.remove();
   }
 
@@ -1106,8 +1359,6 @@ class _WorkspaceAccountMenuState extends State<WorkspaceAccountMenu> {
     }
     final insets = MediaQuery.systemGestureInsetsOf(context);
     if (insets.left == 0 && insets.right == 0) return;
-    // A separate inert OverlayEntry avoids nesting a second OverlayPortal above
-    // MenuAnchor, which detaches the visible popup's Android semantics subtree.
     final entry = OverlayEntry(
       builder: (context) {
         final insets = MediaQuery.systemGestureInsetsOf(context);
@@ -1188,13 +1439,11 @@ class _WorkspaceAccountMenuState extends State<WorkspaceAccountMenu> {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: WorkspaceSessionScope.of(context),
     builder: (context, _) {
-      final email = WorkspaceSessionScope.of(context).email;
-      final avatar = CircleAvatar(
-        radius: 16,
-        child: email == null || email.trim().isEmpty
-            ? const Icon(Icons.account_circle_outlined)
-            : Text(email.trim().characters.first.toUpperCase()),
-      );
+      final session = WorkspaceSessionScope.of(context);
+      final email = session.email;
+      final colors = AsodyaThemeExtension.of(context).colors;
+      final avatar = SharedUserAvatar(session: session, size: 32);
+
       return MenuAnchor(
         key: const ValueKey('account-menu-anchor'),
         controller: _controller,
@@ -1205,6 +1454,11 @@ class _WorkspaceAccountMenuState extends State<WorkspaceAccountMenu> {
         onClose: () => _changed(false),
         style: MenuStyle(
           alignment: Alignment.topLeft,
+          backgroundColor: WidgetStatePropertyAll(colors.surfaceL1),
+          side: WidgetStatePropertyAll(BorderSide(color: colors.border)),
+          shape: const WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: AsodyaRadius.cardBorder),
+          ),
           minimumSize: const WidgetStatePropertyAll(Size(240, 0)),
           maximumSize: WidgetStatePropertyAll(
             Size(
@@ -1221,11 +1475,15 @@ class _WorkspaceAccountMenuState extends State<WorkspaceAccountMenu> {
             child: Text(
               email ?? context.tr('unavailable'),
               key: const ValueKey('account-email'),
+              style: Theme.of(
+                context,
+              ).textTheme.labelMedium?.copyWith(color: colors.inkMuted),
             ),
           ),
           if (widget.showDashboard)
             MenuItemButton(
               focusNode: _first,
+              leadingIcon: const AsodyaIcon(AsodyaIcons.dashboard, size: 16),
               onPressed:
                   widget.onDashboard ??
                   () => NavigationService.go('/v1/dashboard'),
@@ -1233,18 +1491,15 @@ class _WorkspaceAccountMenuState extends State<WorkspaceAccountMenu> {
             ),
           MenuItemButton(
             focusNode: widget.showDashboard ? null : _first,
-            onPressed: () {
-              if (kIsWeb) {
-                NavigationService.go('/plans');
-              } else {
-                redirectToUrl(
-                  Uri.parse(
-                    app_settings.currentAppUrl,
-                  ).resolve('/plans').toString(),
-                );
-              }
-            },
-            child: Text(context.tr('plans')),
+            leadingIcon: const AsodyaIcon(AsodyaIcons.user, size: 16),
+            onPressed: () => _openExternalUrl(app_settings.asodyaProfileUrl),
+            child: Text(context.tr('profile')),
+          ),
+          MenuItemButton(
+            leadingIcon: const AsodyaIcon(AsodyaIcons.support, size: 16),
+            onPressed: () =>
+                _openExternalUrl(app_settings.asodyaCertificationsSupportUrl),
+            child: Text(context.tr('support')),
           ),
           if (widget.includePreferences) ...[
             const Divider(),
@@ -1258,13 +1513,22 @@ class _WorkspaceAccountMenuState extends State<WorkspaceAccountMenu> {
           ],
           if (desktopUpdatesSupported)
             MenuItemButton(
+              leadingIcon: const AsodyaIcon(AsodyaIcons.download, size: 16),
               onPressed: () => showDesktopUpdateDialog(context),
               child: Text(linuxUpdateText(context, 'title')),
             ),
           const Divider(),
           MenuItemButton(
+            leadingIcon: AsodyaIcon(
+              AsodyaIcons.logout,
+              size: 16,
+              color: colors.semantic.danger.accent,
+            ),
             onPressed: widget.onLogout ?? defaultLogout,
-            child: Text(context.tr('logout')),
+            child: Text(
+              context.tr('logout'),
+              style: TextStyle(color: colors.semantic.danger.accent),
+            ),
           ),
         ],
         builder: (context, controller, _) {
@@ -1313,7 +1577,8 @@ class _WorkspaceAccountMenuState extends State<WorkspaceAccountMenu> {
   );
 }
 
-/// Used by the canonical shell and compatibility hosts; no marketing/support.
+/// Workspace top bar with locked Certifications logo and clean `Certifications`
+/// title (no `Asodya ` prefix).
 class WorkspaceAppBar extends StatelessWidget implements PreferredSizeWidget {
   const WorkspaceAppBar({
     super.key,
@@ -1323,22 +1588,27 @@ class WorkspaceAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.expandedActions = true,
     this.sectionTitle,
   });
+
   final String? backPath;
   final List<Widget> actions;
   final bool showMenu, expandedActions;
   final String? sectionTitle;
+
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  Size get preferredSize => const Size.fromHeight(AsodyaSpacing.topBarHeight);
+
   @override
   Widget build(BuildContext context) {
+    final colors = AsodyaThemeExtension.of(context).colors;
     return AppBar(
+      toolbarHeight: AsodyaSpacing.topBarHeight,
       centerTitle: false,
       automaticallyImplyLeading: false,
       leading: backPath == null
           ? null
           : IconButton(
               tooltip: context.tr('back'),
-              icon: const Icon(Icons.arrow_back),
+              icon: const AsodyaIcon(AsodyaIcons.arrowLeft, size: 18),
               onPressed: () {
                 if (Navigator.of(context).canPop()) {
                   Navigator.of(context).pop();
@@ -1349,56 +1619,48 @@ class WorkspaceAppBar extends StatelessWidget implements PreferredSizeWidget {
             ),
       title: InkWell(
         key: const ValueKey('workspace-brand'),
+        borderRadius: AsodyaRadius.controlBorder,
         onTap: () => NavigationService.go('/v1/dashboard'),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            SizedBox(
-              width: 40,
-              height: 40,
-              child: kIsWeb
-                  ? Image.network(
-                      Uri.base
-                          .resolve(
-                            '/assets/lib/presentation/assets/img/temp_logo.png',
-                          )
-                          .toString(),
-                      semanticLabel: context.tr('appName'),
-                      webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
-                    )
-                  : Image.asset(
-                      'lib/presentation/assets/img/temp_logo.png',
-                      semanticLabel: context.tr('appName'),
-                    ),
-            ),
-            const SizedBox(width: 10),
-            Flexible(
-              child: sectionTitle == null || sectionTitle!.isEmpty
-                  ? Text(
-                      context.tr('appName'),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    )
-                  : Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          context.tr('appName'),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.labelSmall,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const AsodyaLogo(AsodyaAppId.certifications, size: 30),
+              const SizedBox(width: 10),
+              Flexible(
+                child: sectionTitle == null || sectionTitle!.isEmpty
+                    ? Text(
+                        context.tr('appName'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.w700,
                         ),
-                        Text(
-                          sectionTitle!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                      ],
-                    ),
-            ),
-          ],
+                      )
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            context.tr('appName'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.labelSmall
+                                ?.copyWith(color: colors.inkMuted),
+                          ),
+                          Text(
+                            sectionTitle!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w600),
+                          ),
+                        ],
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
       actions: [
@@ -1407,14 +1669,14 @@ class WorkspaceAppBar extends StatelessWidget implements PreferredSizeWidget {
             key: const ValueKey('desktop-app-update'),
             tooltip: linuxUpdateText(context, 'title'),
             onPressed: () => showDesktopUpdateDialog(context),
-            icon: const Icon(Icons.system_update_alt),
+            icon: const AsodyaIcon(AsodyaIcons.download, size: 18),
           ),
         if (expandedActions) ...actions,
         if (showMenu)
           Builder(
             builder: (context) => IconButton(
               tooltip: context.tr('menu'),
-              icon: const Icon(Icons.menu),
+              icon: const AsodyaIcon(AsodyaIcons.menu, size: 20),
               onPressed: () => Scaffold.of(context).hasDrawer
                   ? Scaffold.of(context).openDrawer()
                   : Scaffold.of(context).openEndDrawer(),

@@ -1,6 +1,7 @@
-/// Accepted Certifications v2 frontend screen routes (Area 10).
+/// Accepted Certifications frontend screen routes (Area 10 + v3 Overview).
 enum CertificationsScreen {
   landing,
+  overview,
   catalog,
   quizDetail,
   publicQuizStatistics,
@@ -87,6 +88,13 @@ class CertificationsRoute {
       );
     }
 
+    if (segs.length == 1 && segs[0] == 'overview') {
+      return CertificationsRoute(
+        screen: CertificationsScreen.overview,
+        routeTemplate: '/overview',
+        queryParameters: qp,
+      );
+    }
     if (segs.length == 1 && segs[0] == 'sync') {
       return CertificationsRoute(
         screen: CertificationsScreen.syncAuth,

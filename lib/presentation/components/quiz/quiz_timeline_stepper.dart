@@ -29,7 +29,7 @@ class QuizTimelineStepper extends StatelessWidget {
       padding: EdgeInsets.all(isDesktop ? 16 : 12),
       decoration: BoxDecoration(
         color: scheme.surface.withValues(alpha: 0.8),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.3)),
       ),
       child: LayoutBuilder(
@@ -48,7 +48,7 @@ class QuizTimelineStepper extends StatelessWidget {
               selected: active,
               child: InkWell(
                 onTap: enabled ? () => wizardData.setStep(index) : null,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(8),
                 child: Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 10,
@@ -58,7 +58,7 @@ class QuizTimelineStepper extends StatelessWidget {
                     color: active
                         ? scheme.primary.withValues(alpha: 0.15)
                         : Colors.transparent,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(8),
                     border: Border.all(
                       color: active ? scheme.primary : scheme.outlineVariant,
                     ),

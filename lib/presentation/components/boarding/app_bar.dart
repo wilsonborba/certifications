@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:flutter/material.dart';
 import 'package:certifications/core/settings.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
@@ -8,17 +8,25 @@ import 'package:certifications/domain/services/session_service.dart';
 import 'package:certifications/presentation/components/auth/login_redirect.dart';
 import 'package:certifications/presentation/components/preferences/app_preferences_controls.dart';
 import 'package:certifications/presentation/components/workspace/authenticated_shell.dart';
+import 'package:url_launcher/url_launcher.dart';
 
-/// Public presentation navigation. Private destinations live in the workspace.
+/// Canonical Asodya v3 public top bar (`AS3.NAV.VOCAB`, `R02`, `B06`).
+///
+/// Brand lockup shows the locked Certifications logo and clean `Certifications`
+/// title (no `Asodya ` prefix). Left-anchored tabs provide `Overview`,
+/// `Downloads`, `About`, and `Contact`. Right side stays calm with a single
+/// primary CTA (`Sign in`) or the user's shared avatar menu.
 class BoardingAppBar extends StatelessWidget implements PreferredSizeWidget {
   const BoardingAppBar({
     super.key,
-    required this.logoAsset,
-    this.logoSemanticLabel = 'App logo',
-    this.maxActionLayoutWidth = 1280,
+    this.logoAsset,
+    this.logoSemanticLabel = 'Certifications logo',
+    this.maxActionLayoutWidth = 1024,
     this.currentTab,
     this.onHome,
+    this.onOverview,
     this.onAbout,
+    this.onContact,
     this.onPlans,
     this.onLogin,
     this.onSignUp,
@@ -27,15 +35,27 @@ class BoardingAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.sessionAware = true,
     this.sessionService,
   });
-  final String logoAsset, logoSemanticLabel;
+
+  /// Kept optional for backward compatibility; rendering uses [AsodyaLogo].
+  final String? logoAsset;
+  final String logoSemanticLabel;
   final double maxActionLayoutWidth;
   final String? currentTab;
-  final VoidCallback? onHome, onAbout, onPlans, onLogin, onSignUp, onLogout;
+  final VoidCallback? onHome,
+      onOverview,
+      onAbout,
+      onContact,
+      onPlans,
+      onLogin,
+      onSignUp,
+      onLogout;
   final ValueChanged<String>? onSection;
   final bool sessionAware;
   final SessionService? sessionService;
+
   @override
-  Size get preferredSize => const Size.fromHeight(80);
+  Size get preferredSize => const Size.fromHeight(AsodyaSpacing.topBarHeight);
+
   @override
   Widget build(BuildContext context) => _PublicHeader(config: this);
 }
@@ -48,6 +68,8 @@ class _PublicHeader extends StatefulWidget {
 }
 
 class _PublicHeaderState extends State<_PublicHeader> {
+  final MenuController _prefsController = MenuController();
+
   SessionService get session =>
       widget.config.sessionService ?? SessionService.instance;
   late final Future<SessionStatus> check = widget.config.sessionAware
@@ -56,7 +78,8 @@ class _PublicHeaderState extends State<_PublicHeader> {
   bool get signedIn =>
       widget.config.sessionAware &&
       session.status == SessionStatus.authenticated;
-  void signIn({bool signup = false}) async {
+
+  Future<void> signIn({bool signup = false}) async {
     final callback = signup ? widget.config.onSignUp : widget.config.onLogin;
     if (callback != null) {
       callback();
@@ -67,10 +90,40 @@ class _PublicHeaderState extends State<_PublicHeader> {
     );
   }
 
-  void download() => redirectToUrl(
+  void openOverview() {
+    if (widget.config.onOverview != null) {
+      widget.config.onOverview!();
+      return;
+    }
+    NavigationService.go('/overview');
+  }
+
+  void openDownloads() => redirectToUrl(
     Uri.parse(app_settings.currentAppUrl).resolve('/downloads/').toString(),
   );
-  void section(String key) => widget.config.onSection?.call(key);
+
+  void openAbout() {
+    if (widget.config.onAbout != null) {
+      widget.config.onAbout!();
+      return;
+    }
+    launchUrl(
+      Uri.parse(app_settings.asodyaAboutUrl),
+      mode: LaunchMode.externalApplication,
+    );
+  }
+
+  void openContact() {
+    if (widget.config.onContact != null) {
+      widget.config.onContact!();
+      return;
+    }
+    launchUrl(
+      Uri.parse(app_settings.asodyaSupportsUrl),
+      mode: LaunchMode.externalApplication,
+    );
+  }
+
   @override
   Widget build(BuildContext context) => FutureBuilder<SessionStatus>(
     future: check,
@@ -78,202 +131,174 @@ class _PublicHeaderState extends State<_PublicHeader> {
       listenable: session,
       builder: (context, _) => LayoutBuilder(
         builder: (context, bounds) {
+          final ext = AsodyaThemeExtension.of(context);
+          final colors = ext.colors;
           final wide =
               bounds.maxWidth >=
               widget.config.maxActionLayoutWidth *
                   MediaQuery.textScalerOf(context).scale(16) /
                   16;
+
           final brand = InkWell(
+            borderRadius: AsodyaRadius.controlBorder,
             onTap: widget.config.onHome ?? () => NavigationService.go('/'),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SizedBox(
-                  width: 44,
-                  height: 44,
-                  child: kIsWeb
-                      ? Image.network(
-                          Uri.base
-                              .resolve('/assets/${widget.config.logoAsset}')
-                              .toString(),
-                          semanticLabel: widget.config.logoSemanticLabel,
-                          webHtmlElementStrategy: WebHtmlElementStrategy.prefer,
-                        )
-                      : Image.asset(
-                          widget.config.logoAsset,
-                          semanticLabel: widget.config.logoSemanticLabel,
-                        ),
-                ),
-                const SizedBox(width: 12),
-                Flexible(
-                  child: Text(
-                    context.tr('appName'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 21,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  AsodyaLogo(
+                    AsodyaAppId.certifications,
+                    size: 30,
+                    semanticLabel: widget.config.logoSemanticLabel,
+                  ),
+                  const SizedBox(width: 10),
+                  Flexible(
+                    child: Text(
+                      context.tr('appName'),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.2,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           );
+
           if (!wide) {
             return AppBar(
               automaticallyImplyLeading: false,
-              toolbarHeight: 80,
+              toolbarHeight: AsodyaSpacing.mobileHeaderHeight,
               titleSpacing: 16,
               title: brand,
               actions: [
                 IconButton(
                   key: const ValueKey('public-menu-button'),
                   tooltip: context.tr('menu'),
-                  icon: const Icon(Icons.menu),
+                  icon: const AsodyaIcon(AsodyaIcons.menu, size: 20),
                   onPressed: () => Scaffold.of(context).openEndDrawer(),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 8),
               ],
             );
           }
-          final tabPadding = bounds.maxWidth < 1400 ? 4.0 : 8.0;
+
           final tabs = Row(
+            key: const ValueKey('public-header-tabs'),
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (widget.config.onSection != null) ...[
-                TextButton(
-                  style: TextButton.styleFrom(
-                    padding: EdgeInsets.symmetric(horizontal: tabPadding),
-                  ),
-                  onPressed: () => section('features'),
-                  child: Text(context.tr('landingNavFeatures')),
-                ),
-                TextButton(
-                  style: TextButton.styleFrom(
-                    padding: EdgeInsets.symmetric(horizontal: tabPadding),
-                  ),
-                  onPressed: () => section('how'),
-                  child: Text(context.tr('landingNavHow')),
-                ),
-              ],
-              TextButton(
-                style: TextButton.styleFrom(
-                  padding: EdgeInsets.symmetric(horizontal: tabPadding),
-                ),
-                onPressed: () => NavigationService.go('/v1/catalog'),
-                child: Text(context.tr('workspaceBrowseQuizzes')),
+              _NavTabButton(
+                key: const ValueKey('public-nav-overview'),
+                label: context.tr('navOverview'),
+                active: widget.config.currentTab == 'overview',
+                onPressed: openOverview,
               ),
-              TextButton(
-                style: TextButton.styleFrom(
-                  padding: EdgeInsets.symmetric(horizontal: tabPadding),
-                ),
-                onPressed: download,
-                child: Text(context.tr('landingNavDownloads')),
+              _NavTabButton(
+                key: const ValueKey('public-nav-downloads'),
+                label: context.tr('landingNavDownloads'),
+                active: widget.config.currentTab == 'downloads',
+                onPressed: openDownloads,
+              ),
+              _NavTabButton(
+                key: const ValueKey('public-nav-about'),
+                label: context.tr('about'),
+                active: widget.config.currentTab == 'about',
+                onPressed: openAbout,
+              ),
+              _NavTabButton(
+                key: const ValueKey('public-nav-contact'),
+                label: context.tr('navContact'),
+                active: widget.config.currentTab == 'contact',
+                onPressed: openContact,
               ),
             ],
           );
+
           final preferences = AppPreferencesScope.maybeOf(context);
           final right = Row(
+            key: const ValueKey('public-header-right'),
             mainAxisSize: MainAxisSize.min,
             children: [
-              Semantics(
-                label: context.tr('language'),
-                container: true,
-                explicitChildNodes: true,
-                child: const LanguageChoices(),
-              ),
-              if (preferences != null)
-                IconButton(
-                  key: const ValueKey('public-header-theme'),
-                  tooltip: context.tr('theme'),
-                  onPressed: () => preferences.setTheme(
-                    Theme.of(context).brightness == Brightness.dark
-                        ? ThemeMode.light
-                        : ThemeMode.dark,
-                  ),
-                  icon: Icon(
-                    Theme.of(context).brightness == Brightness.dark
-                        ? Icons.light_mode_outlined
-                        : Icons.dark_mode_outlined,
-                  ),
-                ),
-              const SizedBox(width: 8),
-              SizedBox(
-                height: 32,
-                child: VerticalDivider(
-                  width: 1,
-                  color: Theme.of(context).dividerColor,
-                ),
-              ),
-              const SizedBox(width: 12),
-              if (signedIn) ...[
+              if (signedIn)
                 WorkspaceSessionScope(
                   session: session,
                   child: WorkspaceAccountMenu(
                     iconOnly: true,
                     showDashboard: true,
-                    includePreferences: false,
+                    includePreferences: true,
                     onLogout: widget.config.onLogout,
                   ),
-                ),
-              ] else ...[
-                FilledButton(
-                  key: const ValueKey('public-header-signup'),
-                  onPressed: () => signIn(signup: true),
-                  child: Text(context.tr('publicHeaderSignUp')),
-                ),
-                const SizedBox(width: 4),
-                TextButton(
+                )
+              else ...[
+                if (preferences != null)
+                  MenuAnchor(
+                    controller: _prefsController,
+                    alignmentOffset: const Offset(-180, 6),
+                    menuChildren: [
+                      SizedBox(
+                        width: 260,
+                        child: const AppPreferencesPanel(includeLegal: false),
+                      ),
+                    ],
+                    builder: (context, controller, _) => IconButton(
+                      key: const ValueKey('public-header-preferences'),
+                      tooltip: context.tr('preferences'),
+                      onPressed: () => controller.isOpen
+                          ? controller.close()
+                          : controller.open(),
+                      icon: AsodyaIcon(
+                        AsodyaIcons.settings,
+                        size: 18,
+                        color: colors.inkMuted,
+                      ),
+                    ),
+                  ),
+                const SizedBox(width: 8),
+                AsodyaButton(
                   key: const ValueKey('public-header-login'),
+                  label: context.tr('signIn'),
+                  size: AsodyaButtonSize.small,
+                  variant: AsodyaButtonVariant.primary,
                   onPressed: () => signIn(),
-                  child: Text(context.tr('logIn')),
                 ),
               ],
             ],
           );
+
           return AppBar(
             automaticallyImplyLeading: false,
             automaticallyImplyActions: false,
-            toolbarHeight: 80,
+            toolbarHeight: AsodyaSpacing.topBarHeight,
             titleSpacing: 0,
             title: SizedBox(
               width: double.infinity,
-              height: 80,
+              height: AsodyaSpacing.topBarHeight,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: FocusTraversalGroup(
                   policy: OrderedTraversalPolicy(),
-                  child: Stack(
+                  child: Row(
                     children: [
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: FocusTraversalOrder(
-                          order: const NumericFocusOrder(0),
-                          child: SizedBox(
-                            key: const ValueKey('public-header-brand'),
-                            child: brand,
-                          ),
+                      FocusTraversalOrder(
+                        order: const NumericFocusOrder(0),
+                        child: SizedBox(
+                          key: const ValueKey('public-header-brand'),
+                          child: brand,
                         ),
                       ),
-                      Align(
-                        alignment: Alignment.center,
-                        child: FocusTraversalOrder(
-                          order: const NumericFocusOrder(1),
-                          child: SizedBox(
-                            key: const ValueKey('public-header-tabs'),
-                            child: tabs,
-                          ),
-                        ),
+                      const SizedBox(width: 24),
+                      FocusTraversalOrder(
+                        order: const NumericFocusOrder(1),
+                        child: tabs,
                       ),
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: FocusTraversalOrder(
-                          order: const NumericFocusOrder(2),
-                          child: SizedBox(
-                            key: const ValueKey('public-header-right'),
-                            child: right,
-                          ),
-                        ),
+                      const Spacer(),
+                      FocusTraversalOrder(
+                        order: const NumericFocusOrder(2),
+                        child: right,
                       ),
                     ],
                   ),
@@ -287,14 +312,70 @@ class _PublicHeaderState extends State<_PublicHeader> {
   );
 }
 
-/// Public compact navigation follows Asodya's right-hand drawer. Preferences,
-/// navigation and account actions share this one surface.
+class _NavTabButton extends StatelessWidget {
+  const _NavTabButton({
+    super.key,
+    required this.label,
+    required this.active,
+    required this.onPressed,
+  });
+
+  final String label;
+  final bool active;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final ext = AsodyaThemeExtension.of(context);
+    final colors = ext.colors;
+
+    return Container(
+      height: AsodyaSpacing.topBarHeight,
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(
+            color: active ? colors.brandPurple : Colors.transparent,
+            width: 2,
+          ),
+        ),
+      ),
+      child: TextButton(
+        onPressed: onPressed,
+        style: TextButton.styleFrom(
+          foregroundColor: active ? colors.inkPrimary : colors.inkMuted,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          minimumSize: const Size(0, AsodyaSpacing.topBarHeight),
+          shape: const RoundedRectangleBorder(
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(AsodyaRadius.control),
+              topRight: Radius.circular(AsodyaRadius.control),
+              bottomLeft: Radius.zero,
+              bottomRight: Radius.zero,
+            ),
+          ),
+        ),
+        child: Text(
+          label,
+          style: Theme.of(context).textTheme.labelLarge?.copyWith(
+            color: active ? colors.inkPrimary : colors.inkMuted,
+            fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Public compact navigation drawer with clear close action (`R03`), canonical
+/// destinations, auth CTA / account menu, and preferences.
 class MobileSideMenu extends StatelessWidget {
   const MobileSideMenu({
     super.key,
     this.currentTab,
     this.onHome,
+    this.onOverview,
     this.onAbout,
+    this.onContact,
     this.onPlans,
     this.onLogin,
     this.onSignUp,
@@ -303,12 +384,22 @@ class MobileSideMenu extends StatelessWidget {
     this.sessionAware = true,
     this.sessionService,
   });
+
   final String? currentTab;
-  final VoidCallback? onHome, onAbout, onPlans, onLogin, onSignUp, onLogout;
+  final VoidCallback? onHome,
+      onOverview,
+      onAbout,
+      onContact,
+      onPlans,
+      onLogin,
+      onSignUp,
+      onLogout;
   final ValueChanged<String>? onSection;
   final bool sessionAware;
   final SessionService? sessionService;
+
   SessionService get session => sessionService ?? SessionService.instance;
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: session,
@@ -318,12 +409,13 @@ class MobileSideMenu extends StatelessWidget {
       final scaffold = Scaffold.maybeOf(context);
       final wide =
           MediaQuery.sizeOf(context).width >=
-          1280 * MediaQuery.textScalerOf(context).scale(16) / 16;
+          1024 * MediaQuery.textScalerOf(context).scale(16) / 16;
       if (wide && scaffold?.isEndDrawerOpen == true) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
           if (context.mounted) scaffold?.closeEndDrawer();
         });
       }
+
       void run(VoidCallback action) {
         Navigator.of(context).pop();
         action();
@@ -349,38 +441,24 @@ class MobileSideMenu extends StatelessWidget {
           child: Column(
             children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+                padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
                 child: Row(
                   children: [
-                    SizedBox(
-                      width: 36,
-                      height: 36,
-                      child: kIsWeb
-                          ? Image.network(
-                              Uri.base
-                                  .resolve(
-                                    '/assets/lib/presentation/assets/img/temp_logo.png',
-                                  )
-                                  .toString(),
-                              webHtmlElementStrategy:
-                                  WebHtmlElementStrategy.prefer,
-                            )
-                          : Image.asset(
-                              'lib/presentation/assets/img/temp_logo.png',
-                            ),
-                    ),
-                    const SizedBox(width: 8),
+                    const AsodyaLogo(AsodyaAppId.certifications, size: 28),
+                    const SizedBox(width: 10),
                     Expanded(
                       child: Text(
                         context.tr('appName'),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w700),
                       ),
                     ),
                     IconButton(
                       tooltip: context.tr('close'),
                       onPressed: () => Navigator.of(context).pop(),
-                      icon: const Icon(Icons.close),
+                      icon: const AsodyaIcon(AsodyaIcons.close, size: 18),
                     ),
                   ],
                 ),
@@ -390,22 +468,15 @@ class MobileSideMenu extends StatelessWidget {
                 child: ListView(
                   padding: const EdgeInsets.all(12),
                   children: [
-                    if (onSection != null) ...[
-                      ListTile(
-                        title: Text(context.tr('landingNavFeatures')),
-                        onTap: () => run(() => onSection!('features')),
-                      ),
-                      ListTile(
-                        title: Text(context.tr('landingNavHow')),
-                        onTap: () => run(() => onSection!('how')),
-                      ),
-                    ],
                     ListTile(
-                      title: Text(context.tr('workspaceBrowseQuizzes')),
-                      onTap: () =>
-                          run(() => NavigationService.go('/v1/catalog')),
+                      leading: const AsodyaIcon(AsodyaIcons.layers, size: 18),
+                      title: Text(context.tr('navOverview')),
+                      onTap: () => run(
+                        onOverview ?? () => NavigationService.go('/overview'),
+                      ),
                     ),
                     ListTile(
+                      leading: const AsodyaIcon(AsodyaIcons.download, size: 18),
                       title: Text(context.tr('landingNavDownloads')),
                       onTap: () => run(
                         () => redirectToUrl(
@@ -415,7 +486,36 @@ class MobileSideMenu extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (signedIn) ...[
+                    ListTile(
+                      leading: const AsodyaIcon(AsodyaIcons.info, size: 18),
+                      title: Text(context.tr('about')),
+                      onTap: () => run(
+                        onAbout ??
+                            () => launchUrl(
+                              Uri.parse(app_settings.asodyaAboutUrl),
+                              mode: LaunchMode.externalApplication,
+                            ),
+                      ),
+                    ),
+                    ListTile(
+                      leading: const AsodyaIcon(AsodyaIcons.support, size: 18),
+                      title: Text(context.tr('navContact')),
+                      onTap: () => run(
+                        onContact ??
+                            () => launchUrl(
+                              Uri.parse(app_settings.asodyaSupportsUrl),
+                              mode: LaunchMode.externalApplication,
+                            ),
+                      ),
+                    ),
+                    ListTile(
+                      leading: const AsodyaIcon(AsodyaIcons.search, size: 18),
+                      title: Text(context.tr('workspaceBrowseQuizzes')),
+                      onTap: () =>
+                          run(() => NavigationService.go('/v1/catalog')),
+                    ),
+                    const Divider(),
+                    if (signedIn)
                       WorkspaceSessionScope(
                         session: session,
                         child: WorkspaceAccountMenu(
@@ -425,17 +525,13 @@ class MobileSideMenu extends StatelessWidget {
                               run(() => NavigationService.go('/v1/dashboard')),
                           onLogout: () => run(onLogout ?? defaultLogout),
                         ),
-                      ),
-                    ] else ...[
+                      )
+                    else
                       ListTile(
+                        leading: const AsodyaIcon(AsodyaIcons.login, size: 18),
                         title: Text(context.tr('logIn')),
                         onTap: () => run(() => login(false)),
                       ),
-                      ListTile(
-                        title: Text(context.tr('signUp')),
-                        onTap: () => run(() => login(true)),
-                      ),
-                    ],
                     const Divider(),
                     const AppPreferencesPanel(),
                   ],
