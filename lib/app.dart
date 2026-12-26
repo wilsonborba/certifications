@@ -14,6 +14,7 @@ import 'package:certifications/core/utils/my_theme.dart';
 import 'package:certifications/domain/services/certificate_verification_api_service.dart';
 import 'package:certifications/domain/services/attempt_review_api_service.dart';
 import 'package:certifications/domain/services/client_telemetry_service.dart';
+import 'package:certifications/domain/services/legal_consent_service.dart';
 import 'package:certifications/presentation/components/auth/auth_artifact_params.dart';
 import 'package:certifications/presentation/components/auth/session_gate.dart';
 import 'package:certifications/presentation/widgets/auth/on_sync_auth.dart';
@@ -52,6 +53,8 @@ class App extends StatefulWidget {
     this.sessionService,
     this.preferences,
     this.nativeStudyLinks,
+    this.legalConsentService,
+    this.enforceNativeOnboarding,
     super.key,
   });
   final String? initialRoute;
@@ -59,6 +62,8 @@ class App extends StatefulWidget {
   final CertificateVerificationApiService? certificateService;
   final SessionService? sessionService;
   final AppPreferences? preferences;
+  final LegalConsentService? legalConsentService;
+  final bool? enforceNativeOnboarding;
   @override
   State<App> createState() => _AppState();
 }
@@ -261,6 +266,12 @@ class _AppState extends State<App> {
             ? const OnBoardingScreen()
             : const CanonicalEntry(path: '/v1/dashboard');
         break;
+      case CertificationsScreen.overview:
+        title = 'navOverview';
+        content = kIsWeb
+            ? const OverviewScreen()
+            : const _BrowserDestination(path: '/overview');
+        break;
       case CertificationsScreen.syncAuth:
         final parser = MyRouteParser(settings: settings);
         content = OnSyncAuthScreen(
@@ -416,6 +427,11 @@ class _AppState extends State<App> {
       content = SessionGate(
         requestedPath: path,
         session: session,
+        legalConsentService: widget.legalConsentService,
+        enforceNativeOnboarding:
+            widget.enforceNativeOnboarding ??
+            (widget.legalConsentService != null ||
+                LegalConsentService.isNativePlatform()),
         authenticatedChild: AuthenticatedShell(
           titleKey: title,
           currentPath: path,
@@ -465,9 +481,7 @@ class _PublicWorkspaceState extends State<_PublicWorkspace> {
         );
       }
       return Scaffold(
-        appBar: const BoardingAppBar(
-          logoAsset: 'lib/presentation/assets/img/temp_logo.png',
-        ),
+        appBar: const BoardingAppBar(),
         endDrawer: const MobileSideMenu(),
         body: SafeArea(child: WorkspaceShellScope(child: widget.child)),
       );
@@ -512,6 +526,7 @@ class _VisibleTitleObserver extends NavigatorObserver {
         CertificationsScreen.ownedQuizStatistics ||
         CertificationsScreen.publicQuizStatistics => 'workspaceQuizStatistics',
         CertificationsScreen.plans => 'plans',
+        CertificationsScreen.overview => 'navOverview',
         CertificationsScreen.syncAuth => 'loading',
         _ => 'appName',
       };

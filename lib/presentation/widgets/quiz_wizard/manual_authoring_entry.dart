@@ -1,9 +1,11 @@
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/domain/services/study_api_service.dart';
 import 'package:certifications/presentation/components/workspace/authenticated_shell.dart';
 import 'package:flutter/material.dart';
 
-/// Explicit author entry; no source upload or generation is required.
+/// Explicit author entry bounded to `560px` (`AS3.RULE.01`) with crisp
+/// Asodya v3 form card geometry.
 class ManualAuthoringEntry extends StatefulWidget {
   const ManualAuthoringEntry({super.key, this.service});
   final StudyApiService? service;
@@ -47,39 +49,53 @@ class _ManualAuthoringEntryState extends State<ManualAuthoringEntry> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = AsodyaThemeExtension.of(context).colors;
     final body = Align(
       alignment: Alignment.topCenter,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 720),
-        child: ListView(
-          shrinkWrap: true,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: AsodyaCard(
+          accentEdge: AsodyaAccentEdge.left,
+          accentColor: colors.brandPurple,
+          maxWidth: AsodyaSpacing.formMaxWidth,
           padding: const EdgeInsets.all(24),
-          children: [
-            Text(
-              context.tr('manualAuthoringTitle'),
-              style: Theme.of(context).textTheme.headlineSmall,
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              controller: _title,
-              maxLength: 200,
-              decoration: InputDecoration(labelText: context.tr('quizTitle')),
-              onSubmitted: (_) => _create(),
-            ),
-            const SizedBox(height: 16),
-            FilledButton.icon(
-              key: const Key('manual-authoring-create'),
-              onPressed: _busy ? null : _create,
-              icon: const Icon(Icons.edit_note),
-              label: Text(context.tr('manualAuthoringCreate')),
-            ),
-            if (_busy) const Center(child: CircularProgressIndicator()),
-            if (_failed)
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
               Text(
-                context.tr('questionLoadError'),
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+                context.tr('manualAuthoringTitle'),
+                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-          ],
+              const SizedBox(height: 16),
+              TextField(
+                controller: _title,
+                maxLength: 200,
+                decoration: InputDecoration(labelText: context.tr('quizTitle')),
+                onSubmitted: (_) => _create(),
+              ),
+              const SizedBox(height: 16),
+              FilledButton.icon(
+                key: const Key('manual-authoring-create'),
+                onPressed: _busy ? null : _create,
+                icon: const AsodyaIcon(AsodyaIcons.edit, size: 16),
+                label: Text(context.tr('manualAuthoringCreate')),
+              ),
+              if (_busy) ...[
+                const SizedBox(height: 16),
+                const Center(child: CircularProgressIndicator()),
+              ],
+              if (_failed) ...[
+                const SizedBox(height: 12),
+                Text(
+                  context.tr('questionLoadError'),
+                  style: TextStyle(color: colors.semantic.danger.accent),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );

@@ -1,3 +1,4 @@
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/domain/services/attempt_api_service.dart';
 import 'package:certifications/domain/services/pending_intent_store.dart';
@@ -81,44 +82,40 @@ class _AttemptStartScreenState extends State<AttemptStartScreen> {
           : AppBar(title: Text(context.tr('attemptTitle'))),
       body: SafeArea(
         child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        context.tr('attemptMonitoringBeforeStart'),
-                        style: Theme.of(context).textTheme.bodyLarge,
-                      ),
-                      if (_error != null) ...[
-                        const SizedBox(height: 16),
-                        Text(_error!, style: TextStyle(color: scheme.error)),
-                      ],
-                      const SizedBox(height: 24),
-                      SizedBox(
-                        width: double.infinity,
-                        child: FilledButton.icon(
-                          onPressed: _starting ? null : _start,
-                          icon: _starting
-                              ? const SizedBox.square(
-                                  dimension: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Icon(Icons.play_arrow),
-                          label: Text(context.tr('startQuiz')),
-                        ),
-                      ),
-                    ],
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: AsodyaCard(
+              accentEdge: AsodyaAccentEdge.left,
+              accentColor: AsodyaThemeExtension.of(context).colors.brandPurple,
+              maxWidth: AsodyaSpacing.formMaxWidth,
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    context.tr('attemptMonitoringBeforeStart'),
+                    style: Theme.of(context).textTheme.bodyLarge,
                   ),
-                ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 16),
+                    Text(_error!, style: TextStyle(color: scheme.error)),
+                  ],
+                  const SizedBox(height: 24),
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: _starting ? null : _start,
+                      icon: _starting
+                          ? const SizedBox.square(
+                              dimension: 18,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const AsodyaIcon(AsodyaIcons.play, size: 16),
+                      label: Text(context.tr('startQuiz')),
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
