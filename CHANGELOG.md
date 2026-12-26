@@ -1,7 +1,3 @@
-## [2.5.3] - 2026-12-24
-
-- Add desktop update checks to the installed Linux and macOS workspace toolbar. Linux uses the verified installer and macOS offers the official development ZIP.
-
 # Changelog
 
 All notable changes to this project will be documented in this file.
@@ -9,6 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+
+## [2.6.0] - 2026-12-26
+
+### Features
+
+- *(v3)* Refactor Certifications dashboard to asodya_ui v3 ([`d3db8e6`](https://github.com/wilsonborba/certifications/commit/d3db8e6e4226f7bc4d19c06ce0ee34605357ed5d))
+
+### Bug Fixes
+
+- *(v3)* Pin asodya_ui v0.1.0, resolve consent collision, and enforce DDD boundaries ([`d4c8dca`](https://github.com/wilsonborba/certifications/commit/d4c8dcaf29ea835fc577fc97dd398fb619f45c6d))
+
+### Other Changes
+
+- Merge pull request #87 from wilsonborba/feature/86-v3-dashboard-refactor
+
+feat(v3): refactor Certifications dashboard to asodya_ui v3, apply locked icon, and wire ecosystem links ([`d0d7317`](https://github.com/wilsonborba/certifications/commit/d0d7317477f503e0cc9198b22e9569185acdc037))
+
+### Miscellaneous Tasks
+
+- *(gitflow)* Synchronize development with v2.5.3 ([`a58e9db`](https://github.com/wilsonborba/certifications/commit/a58e9db480e556377e8f17795e178809102ea7ce))
+- *(gitflow)* Synchronize feature line with v2.5.3 ([`5013142`](https://github.com/wilsonborba/certifications/commit/50131423c7a921dc3834005ffbe14d17073e0b6b))
+- *(gitflow)* Merge feature/main into development for v2.6.0 ([`ff27c70`](https://github.com/wilsonborba/certifications/commit/ff27c701dae238220292778a127bf6d38bbaf1f1))
+
+## [2.5.3] - 2026-12-24
+
+- Add desktop update checks to the installed Linux and macOS workspace toolbar. Linux uses the verified installer and macOS offers the official development ZIP.
 
 ## [2.5.2] - 2026-12-20
 
