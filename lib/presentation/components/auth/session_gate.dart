@@ -31,7 +31,7 @@ class SessionGate extends StatefulWidget {
   final String launchIntent;
   final String? requestedPath;
   final SessionService? session;
-  final LegalConsentService? legalConsentService;
+  final CertificationsLegalConsentService? legalConsentService;
 
   /// Enables the native 3-step onboarding legal gate (`AS3.NATIVE.01`).
   /// Defaults to false for isolated widget harnesses; [App] enables it on
@@ -45,7 +45,7 @@ class SessionGate extends StatefulWidget {
 class _SessionGateState extends State<SessionGate> {
   late final session = widget.session ?? SessionService.instance;
   late final _consent =
-      widget.legalConsentService ?? LegalConsentService.instance;
+      widget.legalConsentService ?? CertificationsLegalConsentService.instance;
   late Future<SessionStatus> _check = session.refresh();
   bool _consentReady = false;
   bool _hasLocalConsent = false;
@@ -58,7 +58,8 @@ class _SessionGateState extends State<SessionGate> {
           : '/v1/studies/${Uri.encodeComponent(widget.preparedStudyId!)}');
 
   bool get _shouldGateNativeOnboarding =>
-      widget.enforceNativeOnboarding && LegalConsentService.isNativePlatform();
+      widget.enforceNativeOnboarding &&
+      CertificationsLegalConsentService.isNativePlatform();
 
   bool _startingSignIn = false;
   bool _signInFailed = false;
@@ -88,7 +89,9 @@ class _SessionGateState extends State<SessionGate> {
       _hasLocalConsent = true;
       _consentReady = true;
     }
-    if (_syncTriggered || !LegalConsentService.isNativePlatform()) return;
+    if (_syncTriggered || !CertificationsLegalConsentService.isNativePlatform()) {
+      return;
+    }
     _syncTriggered = true;
     unawaited(() async {
       try {

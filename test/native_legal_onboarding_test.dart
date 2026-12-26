@@ -62,35 +62,35 @@ void main() {
 
   test('isNativePlatform matches AS3.NATIVE.01 platform policy', () {
     expect(
-      LegalConsentService.isNativePlatform(
+      CertificationsLegalConsentService.isNativePlatform(
         platformOverride: TargetPlatform.android,
         isWebOverride: false,
       ),
       isTrue,
     );
     expect(
-      LegalConsentService.isNativePlatform(
+      CertificationsLegalConsentService.isNativePlatform(
         platformOverride: TargetPlatform.iOS,
         isWebOverride: false,
       ),
       isTrue,
     );
     expect(
-      LegalConsentService.isNativePlatform(
+      CertificationsLegalConsentService.isNativePlatform(
         platformOverride: TargetPlatform.linux,
         isWebOverride: false,
       ),
       isTrue,
     );
     expect(
-      LegalConsentService.isNativePlatform(
+      CertificationsLegalConsentService.isNativePlatform(
         platformOverride: TargetPlatform.macOS,
         isWebOverride: false,
       ),
       isTrue,
     );
     expect(
-      LegalConsentService.isNativePlatform(
+      CertificationsLegalConsentService.isNativePlatform(
         platformOverride: TargetPlatform.linux,
         isWebOverride: true,
       ),
@@ -106,7 +106,7 @@ void main() {
       addTearDown(tester.view.reset);
 
       final storage = _MemoryStorage();
-      final consent = LegalConsentService(storage: storage);
+      final consent = CertificationsLegalConsentService(storage: storage);
       final session = SessionService(
         adapter: ApiAdapter(
           client: MockClient((_) async => http.Response('', 401)),
@@ -198,7 +198,7 @@ void main() {
       final requests = <String>[];
       final postedDocs = <String>[];
 
-      final consent = LegalConsentService(
+      final consent = CertificationsLegalConsentService(
         storage: storage,
         apiAdapter: ApiAdapter(
           client: MockClient((request) async {

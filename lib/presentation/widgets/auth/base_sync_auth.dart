@@ -41,7 +41,7 @@ abstract class BaseSyncAuthState<T extends BaseSyncAuth> extends State<T> {
         if (hasSession) {
           if (!kIsWeb) {
             unawaited(
-              LegalConsentService.instance.syncAfterSignIn().then(
+              CertificationsLegalConsentService.instance.syncAfterSignIn().then(
                 (_) {},
                 onError: (_) {},
               ),
@@ -77,7 +77,7 @@ abstract class BaseSyncAuthState<T extends BaseSyncAuth> extends State<T> {
         debug('Token exchange successful.');
         if (!kIsWeb) {
           unawaited(
-            LegalConsentService.instance.syncAfterSignIn().then(
+            CertificationsLegalConsentService.instance.syncAfterSignIn().then(
               (_) {},
               onError: (_) {},
             ),

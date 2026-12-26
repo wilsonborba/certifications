@@ -17,7 +17,7 @@ class NativeLegalOnboardingScreen extends StatefulWidget {
   });
 
   final VoidCallback onAccepted;
-  final LegalConsentService? service;
+  final CertificationsLegalConsentService? service;
 
   @override
   State<NativeLegalOnboardingScreen> createState() =>
@@ -31,8 +31,8 @@ class _NativeLegalOnboardingScreenState
   bool _acceptedPrivacy = false;
   bool _saving = false;
 
-  LegalConsentService get _service =>
-      widget.service ?? LegalConsentService.instance;
+  CertificationsLegalConsentService get _service =>
+      widget.service ?? CertificationsLegalConsentService.instance;
 
   bool get _canAccept => _acceptedTerms && _acceptedPrivacy && !_saving;
 

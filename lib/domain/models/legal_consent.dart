@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:meta/meta.dart';
 
 /// Required legal document identifiers served by `domain_api` (`ASB.2`).
 abstract final class LegalDocumentType {
