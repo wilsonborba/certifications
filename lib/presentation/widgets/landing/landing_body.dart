@@ -486,8 +486,6 @@ class _WorkflowPreview extends StatelessWidget {
     if (compact) {
       return AsodyaCard(
         key: const Key('hero-workflow'),
-        accentEdge: AsodyaAccentEdge.left,
-        accentColor: colors.brandPurple,
         maxWidth: null,
         padding: const EdgeInsets.all(14),
         child: LayoutBuilder(
@@ -518,8 +516,6 @@ class _WorkflowPreview extends StatelessWidget {
 
     return AsodyaCard(
       key: const Key('hero-workflow'),
-      accentEdge: AsodyaAccentEdge.left,
-      accentColor: colors.brandPurple,
       maxWidth: null,
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -1081,8 +1077,6 @@ class TrustSection extends StatelessWidget {
     final cards = [
       for (final (i, (icon, title, body)) in notes.indexed)
         AsodyaCard(
-          accentEdge: AsodyaAccentEdge.left,
-          accentColor: accents[i],
           maxWidth: null,
           padding: const EdgeInsets.all(22),
           child: Column(

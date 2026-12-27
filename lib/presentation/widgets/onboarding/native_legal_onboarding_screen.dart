@@ -68,8 +68,6 @@ class _NativeLegalOnboardingScreenState
           builder: (context, bounds) {
             final showCompanion = bounds.maxWidth >= 900 && !ext.minimal3dMode;
             final card = AsodyaCard(
-              accentEdge: AsodyaAccentEdge.left,
-              accentColor: colors.brandPurple,
               maxWidth: AsodyaSpacing.formMaxWidth,
               padding: const EdgeInsets.all(24),
               child: Column(

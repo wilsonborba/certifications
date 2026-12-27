@@ -104,8 +104,6 @@ class _PublicCatalogScreenState extends State<PublicCatalogScreen> {
                                 itemBuilder: (context, index) {
                                   final item = items[index];
                                   return AsodyaCard(
-                                    accentEdge: AsodyaAccentEdge.top,
-                                    accentColor: colors.brandPurple,
                                     maxWidth: null,
                                     padding: const EdgeInsets.all(18),
                                     onTap: () => NavigationService.go(
@@ -282,8 +280,6 @@ class _PublicQuizPresentationScreenState
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 960),
               child: AsodyaCard(
-                accentEdge: AsodyaAccentEdge.left,
-                accentColor: colors.brandPurple,
                 maxWidth: null,
                 padding: const EdgeInsets.all(24),
                 child: Column(

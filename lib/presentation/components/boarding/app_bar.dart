@@ -68,8 +68,6 @@ class _PublicHeader extends StatefulWidget {
 }
 
 class _PublicHeaderState extends State<_PublicHeader> {
-  final MenuController _prefsController = MenuController();
-
   SessionService get session =>
       widget.config.sessionService ?? SessionService.instance;
   late final Future<SessionStatus> check = widget.config.sessionAware
@@ -132,7 +130,6 @@ class _PublicHeaderState extends State<_PublicHeader> {
       builder: (context, _) => LayoutBuilder(
         builder: (context, bounds) {
           final ext = AsodyaThemeExtension.of(context);
-          final colors = ext.colors;
           final wide =
               bounds.maxWidth >=
               widget.config.maxActionLayoutWidth *
@@ -219,10 +216,37 @@ class _PublicHeaderState extends State<_PublicHeader> {
           );
 
           final preferences = AppPreferencesScope.maybeOf(context);
+          final bool isDarkTheme = preferences != null
+              ? preferences.themeMode == ThemeMode.dark
+              : ext.isDark;
+          final String currentLang =
+              preferences?.locale?.languageCode ??
+              Localizations.maybeLocaleOf(context)?.languageCode ??
+              'en';
           final right = Row(
             key: const ValueKey('public-header-right'),
             mainAxisSize: MainAxisSize.min,
             children: [
+              if (preferences != null) ...[
+                AsodyaLanguageSelector(
+                  activeLanguageCode: currentLang,
+                  options: AsodyaLanguageOption.defaults,
+                  tooltip: context.tr('language'),
+                  height: 40,
+                  onSelected: (code) => preferences.setLocale(
+                    Locale(code.trim().toLowerCase()),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                AsodyaThemeToggle(
+                  size: 40,
+                  tooltip: context.tr('darkTheme'),
+                  onPressed: () => preferences.setTheme(
+                    isDarkTheme ? ThemeMode.light : ThemeMode.dark,
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
               if (signedIn)
                 WorkspaceSessionScope(
                   session: session,
@@ -233,31 +257,7 @@ class _PublicHeaderState extends State<_PublicHeader> {
                     onLogout: widget.config.onLogout,
                   ),
                 )
-              else ...[
-                if (preferences != null)
-                  MenuAnchor(
-                    controller: _prefsController,
-                    alignmentOffset: const Offset(-180, 6),
-                    menuChildren: [
-                      SizedBox(
-                        width: 260,
-                        child: const AppPreferencesPanel(includeLegal: false),
-                      ),
-                    ],
-                    builder: (context, controller, _) => IconButton(
-                      key: const ValueKey('public-header-preferences'),
-                      tooltip: context.tr('preferences'),
-                      onPressed: () => controller.isOpen
-                          ? controller.close()
-                          : controller.open(),
-                      icon: AsodyaIcon(
-                        AsodyaIcons.settings,
-                        size: 18,
-                        color: colors.inkMuted,
-                      ),
-                    ),
-                  ),
-                const SizedBox(width: 8),
+              else
                 AsodyaButton(
                   key: const ValueKey('public-header-login'),
                   label: context.tr('signIn'),
@@ -265,7 +265,6 @@ class _PublicHeaderState extends State<_PublicHeader> {
                   variant: AsodyaButtonVariant.primary,
                   onPressed: () => signIn(),
                 ),
-              ],
             ],
           );
 
@@ -435,8 +434,25 @@ class MobileSideMenu extends StatelessWidget {
         );
       }
 
+      final double screenWidth = MediaQuery.sizeOf(context).width;
+      final double drawerWidth = screenWidth >= 340
+          ? AsodyaWorkspaceShell.mobileDrawerWidth
+          : (screenWidth * 0.85).clamp(
+              260.0,
+              AsodyaWorkspaceShell.mobileDrawerWidth,
+            );
+      final preferences = AppPreferencesScope.maybeOf(context);
+      final isDarkTheme = preferences != null
+          ? preferences.themeMode == ThemeMode.dark
+          : Theme.of(context).brightness == Brightness.dark;
+      final currentLang =
+          preferences?.locale?.languageCode ??
+          Localizations.maybeLocaleOf(context)?.languageCode ??
+          'en';
+
       return Drawer(
         key: const ValueKey('public-side-drawer'),
+        width: drawerWidth,
         child: SafeArea(
           child: Column(
             children: [
@@ -533,7 +549,37 @@ class MobileSideMenu extends StatelessWidget {
                         onTap: () => run(() => login(false)),
                       ),
                     const Divider(),
-                    const AppPreferencesPanel(),
+                    if (preferences != null) ...[
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            AsodyaLanguageSelector.segmented(
+                              activeLanguageCode: currentLang,
+                              options: AsodyaLanguageOption.defaults,
+                              tooltip: context.tr('language'),
+                              sectionLabel: context.tr('language'),
+                              onSelected: (code) => preferences.setLocale(
+                                Locale(code.trim().toLowerCase()),
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            AsodyaThemeToggle.drawerRow(
+                              lightLabel: context.tr('darkTheme'),
+                              darkLabel: context.tr('darkTheme'),
+                              onPressed: () => preferences.setTheme(
+                                isDarkTheme
+                                    ? ThemeMode.light
+                                    : ThemeMode.dark,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            const LegalLinks(),
+                          ],
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),

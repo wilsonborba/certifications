@@ -69,10 +69,12 @@ class _OnCertificatesScreenState extends State<OnCertificatesScreen> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: AsodyaCard(
-                      accentEdge: AsodyaAccentEdge.left,
-                      accentColor: certificate.status == 'active'
-                          ? colors.brandGreen
-                          : colors.semantic.danger.accent,
+                      accentEdge: certificate.status != 'active'
+                          ? AsodyaAccentEdge.left
+                          : null,
+                      accentColor: certificate.status != 'active'
+                          ? colors.semantic.danger.accent
+                          : null,
                       maxWidth: null,
                       padding: const EdgeInsets.all(20),
                       child: LayoutBuilder(
