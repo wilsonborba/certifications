@@ -16,6 +16,7 @@ void main() async {
 
   await initializeDateFormatting();
 
+  final Uri initialUri = Uri.base;
   setUrlStrategy(PathUrlStrategy());
 
   registerDesignLicenses();
@@ -29,11 +30,13 @@ void main() async {
 
   ErrorWidget.builder = (details) => AppErrorView.fromFlutterError(details);
 
-  runApp(
-    App(
-      initialRoute: !kIsWeb && NativeAuthService.instance.pending
-          ? NativeLoginScreen.route
-          : null,
-    ),
-  );
+  final String? initialRoute = kIsWeb
+      ? (initialUri.hasQuery
+            ? '${initialUri.path.isEmpty ? '/' : initialUri.path}?${initialUri.query}'
+            : (initialUri.path.isEmpty ? '/' : initialUri.path))
+      : (!kIsWeb && NativeAuthService.instance.pending
+            ? NativeLoginScreen.route
+            : null);
+
+  runApp(App(initialRoute: initialRoute));
 }

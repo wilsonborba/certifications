@@ -175,9 +175,10 @@ class AuthenticatedShell extends StatelessWidget {
               showMenu: !wide,
               expandedActions: bounds.maxWidth >= 720,
             ),
-            drawer: wide
+                drawer: wide
                 ? null
                 : Drawer(
+                    width: AsodyaWorkspaceShell.mobileDrawerWidth,
                     backgroundColor: colors.surfaceL1,
                     child: SafeArea(
                       child: Column(
@@ -1672,6 +1673,7 @@ class WorkspaceAppBar extends StatelessWidget implements PreferredSizeWidget {
             icon: const AsodyaIcon(AsodyaIcons.download, size: 18),
           ),
         if (expandedActions) ...actions,
+        if (!showMenu) ..._desktopChromeControls(context),
         if (showMenu)
           Builder(
             builder: (context) => IconButton(
@@ -1685,5 +1687,38 @@ class WorkspaceAppBar extends StatelessWidget implements PreferredSizeWidget {
         const SizedBox(width: 8),
       ],
     );
+  }
+
+  List<Widget> _desktopChromeControls(BuildContext context) {
+    final preferences = AppPreferencesScope.maybeOf(context);
+    if (preferences == null) return const [];
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final lang =
+        preferences.locale?.languageCode ??
+        Localizations.maybeLocaleOf(context)?.languageCode ??
+        'en';
+    return [
+      const SizedBox(width: 6),
+      Center(
+        child: AsodyaLanguageSelector(
+          activeLanguageCode: lang,
+          options: AsodyaLanguageOption.defaults,
+          tooltip: context.tr('language'),
+          height: 36,
+          onSelected: (code) =>
+              preferences.setLocale(Locale(code.trim().toLowerCase())),
+        ),
+      ),
+      const SizedBox(width: 6),
+      Center(
+        child: AsodyaThemeToggle(
+          size: 36,
+          tooltip: context.tr('darkTheme'),
+          onPressed: () => preferences.setTheme(
+            isDark ? ThemeMode.light : ThemeMode.dark,
+          ),
+        ),
+      ),
+    ];
   }
 }

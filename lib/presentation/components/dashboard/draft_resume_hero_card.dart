@@ -23,8 +23,6 @@ class DraftResumeHeroCard extends StatelessWidget {
     final colors = AsodyaThemeExtension.of(context).colors;
 
     return AsodyaCard(
-      accentEdge: AsodyaAccentEdge.left,
-      accentColor: colors.brandPurple,
       maxWidth: null,
       padding: EdgeInsets.all(isDesktop ? 20 : 16),
       child: _buildContent(context, colors),

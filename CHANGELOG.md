@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [2.7.0] - 2026-12-27
+
+### Features
+
+- *(ui)* Upgrade `asodya_ui` to `v0.5.0`, adopt locked L1 Extruded Asodya Cube certifications icons, expose separate `AsodyaLanguageSelector` (`EN` / `PT` / `TH`) and Sun/Moon `AsodyaThemeToggle` controls on desktop bars, and set canonical `288px` responsive drawer controls
+
+### Bug Fixes
+
+- *(auth)* Capture `Uri.base` before `setUrlStrategy` so `/sync?auth_exchange_token=...` is preserved on initial web load (`AS3.SSO.CALLBACK.01`)
+- *(config)* Replace hardcoded LAN fallback URLs with `127.0.0.1` and remove internal tracking reference from `REPORTS_PREVIEW.md`
+
+### Refactor
+
+- *(ui)* Apply `AS3.LAWS.v1` restraint across landing cards, catalog, study dashboard, quiz creation, authoring, certificates, and onboarding views while keeping the moving gradient landing background intact
+
 ## [2.6.0] - 2026-12-26
 
 ### Features

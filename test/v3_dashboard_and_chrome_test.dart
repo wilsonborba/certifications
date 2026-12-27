@@ -321,4 +321,45 @@ void main() {
     expect(find.byType(AsodyaEmptyState), findsOneWidget);
     expect(find.text('No studies yet'), findsOneWidget);
   });
+
+  testWidgets('desktop workspace top bar exposes separate language selector and theme toggle', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1440, 900);
+    addTearDown(tester.view.reset);
+
+    final prefs = AppPreferences(storage: _Memory());
+    final session = SessionService()
+      ..status = SessionStatus.authenticated
+      ..email = 'engineer@asodya.test';
+
+    await tester.pumpWidget(
+      _wrap(
+        WorkspaceSessionScope(
+          session: session,
+          child: const AuthenticatedShell(
+            titleKey: 'workspaceDashboardNav',
+            currentPath: '/v1/dashboard',
+            child: Text('Body'),
+          ),
+        ),
+        prefs: prefs,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(AsodyaLanguageSelector.buttonKey), findsOneWidget);
+    expect(find.byKey(AsodyaThemeToggle.buttonKey), findsOneWidget);
+
+    await tester.tap(find.byKey(AsodyaThemeToggle.buttonKey));
+    await tester.pumpAndSettle();
+    expect(prefs.themeMode, ThemeMode.dark);
+
+    await tester.tap(find.byKey(AsodyaLanguageSelector.buttonKey));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(AsodyaLanguageSelector.optionKey('pt')));
+    await tester.pumpAndSettle();
+    expect(prefs.locale, const Locale('pt'));
+  });
 }

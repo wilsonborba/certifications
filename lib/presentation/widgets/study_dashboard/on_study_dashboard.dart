@@ -733,8 +733,6 @@ class _OnStudyDashboardScreenState extends State<OnStudyDashboardScreen> {
       padding: const EdgeInsets.only(bottom: 12),
       child: AsodyaCard(
         key: ValueKey('study-card-${study.id}'),
-        accentEdge: AsodyaAccentEdge.left,
-        accentColor: visual.accent,
         maxWidth: null,
         padding: const EdgeInsets.all(16),
         child: LayoutBuilder(
