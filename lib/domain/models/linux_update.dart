@@ -1,17 +1,25 @@
 /// Strict public Linux release metadata. No server-provided URL is executable.
 class LinuxBuild {
-  const LinuxBuild(this.version, this.number);
+  const LinuxBuild(
+    this.version,
+    this.number, {
+    this.hasExplicitBuildNumber = true,
+  });
   final String version;
   final int number;
+  final bool hasExplicitBuildNumber;
   factory LinuxBuild.fromJson(Map<String, dynamic> value) {
     final version = value['version'];
-    final raw = value['build_number'];
-    final number = raw is int ? raw : int.tryParse('$raw');
     if (version is! String ||
-        !RegExp(r'^\d{1,9}\.\d{1,9}\.\d{1,9}$').hasMatch(version) ||
-        number == null ||
-        number < 1 ||
-        number > 2147483647) {
+        !RegExp(r'^\d{1,9}\.\d{1,9}\.\d{1,9}$').hasMatch(version)) {
+      throw const LinuxUpdateFailure('version');
+    }
+    final raw = value['build_number'];
+    if (raw == null) {
+      return LinuxBuild(version, 1, hasExplicitBuildNumber: false);
+    }
+    final number = raw is int ? raw : int.tryParse('$raw');
+    if (number == null || number < 1 || number > 2147483647) {
       throw const LinuxUpdateFailure('version');
     }
     return LinuxBuild(version, number);
@@ -26,9 +34,14 @@ class LinuxBuild {
   }
 
   bool same(LinuxBuild other) =>
-      version == other.version && number == other.number;
-  bool newerThan(LinuxBuild other) =>
-      compareVersion(other) >= 0 && number >= other.number && !same(other);
+      version == other.version &&
+      (!hasExplicitBuildNumber || number == other.number);
+  bool newerThan(LinuxBuild other) {
+    if (!hasExplicitBuildNumber) {
+      return compareVersion(other) > 0;
+    }
+    return compareVersion(other) >= 0 && number >= other.number && !same(other);
+  }
   Map<String, dynamic> toJson() => {'version': version, 'build_number': number};
   String get label => '$version+$number';
 }
