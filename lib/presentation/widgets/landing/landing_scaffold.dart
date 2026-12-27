@@ -75,23 +75,29 @@ class LandingScaffold extends StatefulWidget {
 
 class _LandingScaffoldState extends State<LandingScaffold> {
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: BoardingAppBar(
-      currentTab: widget.currentTab,
-      onAbout: _about,
-      onContact: _contact,
-      onLogin: _login,
-      onSignUp: _signUp,
-    ),
-    endDrawer: MobileSideMenu(
-      currentTab: widget.currentTab,
-      onAbout: _about,
-      onContact: _contact,
-      onLogin: _login,
-      onSignUp: _signUp,
-    ),
-    body: SingleChildScrollView(child: widget.child),
-  );
+  Widget build(BuildContext context) {
+    final double barHeight = AsodyaSpacing.isDesktop(MediaQuery.sizeOf(context).width)
+        ? AsodyaSpacing.publicDesktopTopBarHeight
+        : AsodyaSpacing.mobileHeaderHeight;
+    return Scaffold(
+      appBar: BoardingAppBar(
+        height: barHeight,
+        currentTab: widget.currentTab,
+        onAbout: _about,
+        onContact: _contact,
+        onLogin: _login,
+        onSignUp: _signUp,
+      ),
+      endDrawer: MobileSideMenu(
+        currentTab: widget.currentTab,
+        onAbout: _about,
+        onContact: _contact,
+        onLogin: _login,
+        onSignUp: _signUp,
+      ),
+      body: SingleChildScrollView(child: widget.child),
+    );
+  }
 }
 
 /// The landing page (`/`).
