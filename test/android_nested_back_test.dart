@@ -155,7 +155,7 @@ void main() {
         expect(handlesBack.last, false);
 
         Future<void> openNested() async {
-          if (!scaffold().isDrawerOpen) {
+          if (!scaffold().isEndDrawerOpen) {
             await tester.tap(find.byTooltip('Menu'));
             await tester.pumpAndSettle();
           }
@@ -173,7 +173,7 @@ void main() {
             find.widgetWithText(MenuItemButton, 'Logout').hitTestable(),
             findsOneWidget,
           );
-          expect(scaffold().isDrawerOpen, true);
+          expect(scaffold().isEndDrawerOpen, true);
           expect(route().willHandlePopInternally, true);
           // Android predictive Back must not be vetoed by a global PopScope.
           expect(route().popDisposition, isNot(RoutePopDisposition.doNotPop));
@@ -186,7 +186,7 @@ void main() {
         await tester.pumpAndSettle();
         expect(handlesBack.last, true);
         await systemBack(tester, frameworkHandlesBack: handlesBack);
-        expect(scaffold().isDrawerOpen, false);
+        expect(scaffold().isEndDrawerOpen, false);
         expect(route().settings.name, '/v1/dashboard');
         expect(handlesBack.last, false);
 
@@ -206,7 +206,7 @@ void main() {
           );
 
           expect(find.byType(SwitchListTile), findsNothing);
-          expect(scaffold().isDrawerOpen, true);
+          expect(scaffold().isEndDrawerOpen, true);
           expect(route().settings.name, '/v1/dashboard');
           expect(NavigationService.navigatorKey.currentState!.canPop(), true);
           expect(handlesBack.last, true);
@@ -217,7 +217,7 @@ void main() {
             frameworkHandlesBack: handlesBack,
           );
 
-          expect(scaffold().isDrawerOpen, false);
+          expect(scaffold().isEndDrawerOpen, false);
           expect(route().settings.name, '/v1/dashboard');
           expect(NavigationService.navigatorKey.currentState!.canPop(), false);
           expect(handlesBack.last, false);
@@ -225,17 +225,17 @@ void main() {
         }
         // Outside dismissal and Escape remove only the menu's history entry.
         await openNested();
-        await tester.tapAt(const Offset(750, 100));
+        await tester.tapAt(const Offset(100, 100));
         await tester.pumpAndSettle();
-        expect(scaffold().isDrawerOpen, true);
+        expect(scaffold().isEndDrawerOpen, true);
         await systemBack(tester, frameworkHandlesBack: handlesBack);
-        expect(scaffold().isDrawerOpen, false);
+        expect(scaffold().isEndDrawerOpen, false);
         await openNested();
         await tester.sendKeyEvent(LogicalKeyboardKey.escape);
         await tester.pumpAndSettle();
-        expect(scaffold().isDrawerOpen, true);
+        expect(scaffold().isEndDrawerOpen, true);
         await systemBack(tester, frameworkHandlesBack: handlesBack);
-        expect(scaffold().isDrawerOpen, false);
+        expect(scaffold().isEndDrawerOpen, false);
 
         // Use the real default Logout callback, native credential store and router.
         await openNested();

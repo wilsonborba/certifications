@@ -322,44 +322,163 @@ void main() {
     expect(find.text('No studies yet'), findsOneWidget);
   });
 
-  testWidgets('desktop workspace top bar exposes separate language selector and theme toggle', (
-    tester,
-  ) async {
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(1440, 900);
-    addTearDown(tester.view.reset);
+  testWidgets(
+    'desktop workspace keeps top bar minimal and places theme/language inside sidebar account panel',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1440, 900);
+      addTearDown(tester.view.reset);
 
-    final prefs = AppPreferences(storage: _Memory());
-    final session = SessionService()
-      ..status = SessionStatus.authenticated
-      ..email = 'engineer@asodya.test';
+      final prefs = AppPreferences(storage: _Memory());
+      final session = SessionService()
+        ..status = SessionStatus.authenticated
+        ..email = 'engineer@asodya.test';
 
-    await tester.pumpWidget(
-      _wrap(
-        WorkspaceSessionScope(
-          session: session,
-          child: const AuthenticatedShell(
-            titleKey: 'workspaceDashboardNav',
-            currentPath: '/v1/dashboard',
-            child: Text('Body'),
+      await tester.pumpWidget(
+        _wrap(
+          WorkspaceSessionScope(
+            session: session,
+            child: const AuthenticatedShell(
+              titleKey: 'workspaceDashboardNav',
+              currentPath: '/v1/dashboard',
+              child: Text('Body'),
+            ),
           ),
+          prefs: prefs,
         ),
-        prefs: prefs,
-      ),
+      );
+      await tester.pumpAndSettle();
+
+      // Desktop workspace top bar is minimal (no Language/Theme/Burger chrome).
+      expect(find.byKey(AsodyaLanguageSelector.buttonKey), findsNothing);
+      expect(find.byKey(AsodyaThemeToggle.buttonKey), findsNothing);
+      expect(find.byKey(const ValueKey('workspace-menu-button')), findsNothing);
+      expect(
+        tester.getSize(find.byType(WorkspaceAppBar)).height,
+        AsodyaSpacing.workspaceDesktopTopBarHeight,
+      );
+
+      // Sidebar bottom-left account panel owns Theme and Language controls.
+      await tester.tap(find.byKey(const ValueKey('account-menu-button')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(SwitchListTile));
+      await tester.pumpAndSettle();
+      expect(prefs.themeMode, ThemeMode.dark);
+
+      await tester.tap(find.byKey(const ValueKey('language-pt')));
+      await tester.pumpAndSettle();
+      expect(prefs.locale, const Locale('pt'));
+    },
+  );
+
+  for (final size in const [
+    Size(390, 844),
+    Size(768, 1024),
+    Size(1440, 900),
+  ]) {
+    testWidgets(
+      'AS3.CHROME.MATRIX.01 public & workspace chrome matrix at ${size.width.toInt()}x${size.height.toInt()}',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = size;
+        addTearDown(tester.view.reset);
+
+        final prefs = AppPreferences(storage: _Memory());
+        final session = SessionService()
+          ..status = SessionStatus.authenticated
+          ..email = 'matrix@asodya.test';
+
+        // 1. Public LandingScaffold
+        await tester.pumpWidget(
+          _wrap(const LandingScaffold(child: SizedBox(height: 120)), prefs: prefs),
+        );
+        await tester.pumpAndSettle();
+
+        final bool isDesktop = AsodyaSpacing.isDesktop(size.width);
+        expect(
+          tester.getSize(find.byType(BoardingAppBar)).height,
+          isDesktop
+              ? AsodyaSpacing.publicDesktopTopBarHeight
+              : AsodyaSpacing.mobileHeaderHeight,
+        );
+        if (isDesktop) {
+          expect(find.byKey(const ValueKey('public-menu-button')), findsNothing);
+          expect(find.byKey(AsodyaLanguageSelector.buttonKey), findsOneWidget);
+          expect(find.byKey(AsodyaThemeToggle.buttonKey), findsOneWidget);
+        } else {
+          expect(
+            find.byKey(const ValueKey('public-menu-button')),
+            findsOneWidget,
+          );
+          expect(find.byKey(AsodyaLanguageSelector.buttonKey), findsNothing);
+          expect(find.byKey(AsodyaThemeToggle.buttonKey), findsNothing);
+          await tester.tap(find.byKey(const ValueKey('public-menu-button')));
+          await tester.pumpAndSettle();
+          final drawerRect = tester.getRect(
+            find.byKey(const ValueKey('public-side-drawer')),
+          );
+          expect(drawerRect.width, AsodyaSpacing.drawerWidthFor(size.width));
+          expect(drawerRect.right, closeTo(size.width, 0.5));
+          expect(
+            find.byKey(const ValueKey('public-drawer-version-label')),
+            findsOneWidget,
+          );
+        }
+        expect(tester.takeException(), isNull);
+
+        // 2. Workspace AuthenticatedShell
+        await tester.pumpWidget(
+          _wrap(
+            WorkspaceSessionScope(
+              session: session,
+              child: const AuthenticatedShell(
+                titleKey: 'workspaceDashboardNav',
+                currentPath: '/v1/dashboard',
+                child: Text('Body'),
+              ),
+            ),
+            prefs: prefs,
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          tester.getSize(find.byType(WorkspaceAppBar)).height,
+          AsodyaSpacing.workspaceDesktopTopBarHeight,
+        );
+        if (isDesktop) {
+          expect(
+            find.byKey(const ValueKey('workspace-desktop-sidebar')),
+            findsOneWidget,
+          );
+          expect(
+            find.byKey(const ValueKey('workspace-menu-button')),
+            findsNothing,
+          );
+        } else {
+          expect(
+            find.byKey(const ValueKey('workspace-desktop-sidebar')),
+            findsNothing,
+          );
+          expect(
+            find.byKey(const ValueKey('workspace-menu-button')),
+            findsOneWidget,
+          );
+          await tester.tap(find.byKey(const ValueKey('workspace-menu-button')));
+          await tester.pumpAndSettle();
+          final drawerRect = tester.getRect(
+            find.byKey(const ValueKey('workspace-side-drawer')),
+          );
+          expect(drawerRect.width, AsodyaSpacing.drawerWidthFor(size.width));
+          expect(drawerRect.right, closeTo(size.width, 0.5));
+          expect(
+            find.byKey(const ValueKey('workspace-drawer-close')),
+            findsOneWidget,
+          );
+        }
+        expect(tester.takeException(), isNull);
+      },
     );
-    await tester.pumpAndSettle();
-
-    expect(find.byKey(AsodyaLanguageSelector.buttonKey), findsOneWidget);
-    expect(find.byKey(AsodyaThemeToggle.buttonKey), findsOneWidget);
-
-    await tester.tap(find.byKey(AsodyaThemeToggle.buttonKey));
-    await tester.pumpAndSettle();
-    expect(prefs.themeMode, ThemeMode.dark);
-
-    await tester.tap(find.byKey(AsodyaLanguageSelector.buttonKey));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(AsodyaLanguageSelector.optionKey('pt')));
-    await tester.pumpAndSettle();
-    expect(prefs.locale, const Locale('pt'));
-  });
+  }
 }

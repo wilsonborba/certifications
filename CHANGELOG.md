@@ -6,6 +6,13 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 
+## [2.8.0] - 2026-12-27
+
+### Features
+
+- *(ui)* Upgrade `asodya_ui` to `v0.6.0` and enforce `AS3.CHROME.MATRIX.01` responsive top-bar and drawer rules across public and workspace shells
+- *(logos)* Synchronize the locked Certifications L1 Extruded Cube mark across Web, Android, iOS, macOS, Windows, and bundled brand assets
+
 ## [2.7.0] - 2026-12-27
 
 ### Features

@@ -151,7 +151,7 @@ void main() {
       expect(find.byKey(const ValueKey('account-menu-button')), findsNothing);
     },
   );
-  for (final width in [320.0, 390.0, 800.0, 1099.0, 1100.0, 1440.0]) {
+  for (final width in [320.0, 390.0, 800.0, 1023.0, 1024.0, 1440.0]) {
     testWidgets(
       'menus fit $width at large Thai text and expose one preference surface',
       (t) async {
@@ -162,7 +162,7 @@ void main() {
           ..locale = const Locale('th');
         await t.pumpWidget(host(prefs, scale: 1.5));
         await t.pumpAndSettle();
-        if (width < 1100) {
+        if (width < 1024) {
           await t.tap(find.byTooltip('เมนู'));
           await t.pumpAndSettle();
         }
