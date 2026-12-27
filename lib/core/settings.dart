@@ -28,7 +28,7 @@ class Settings {
   /// Build name, such as `2.5.3`, set by the build script.
   static const String buildName = String.fromEnvironment(
     'BUILD_NAME',
-    defaultValue: '2.7.0',
+    defaultValue: '2.8.0',
   );
 
   static const int buildNumber = int.fromEnvironment('BUILD_NUMBER');

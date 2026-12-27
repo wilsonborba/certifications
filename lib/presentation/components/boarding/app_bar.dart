@@ -22,6 +22,7 @@ class BoardingAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.logoAsset,
     this.logoSemanticLabel = 'Certifications logo',
     this.maxActionLayoutWidth = 1024,
+    this.height,
     this.currentTab,
     this.onHome,
     this.onOverview,
@@ -40,6 +41,7 @@ class BoardingAppBar extends StatelessWidget implements PreferredSizeWidget {
   final String? logoAsset;
   final String logoSemanticLabel;
   final double maxActionLayoutWidth;
+  final double? height;
   final String? currentTab;
   final VoidCallback? onHome,
       onOverview,
@@ -54,7 +56,8 @@ class BoardingAppBar extends StatelessWidget implements PreferredSizeWidget {
   final SessionService? sessionService;
 
   @override
-  Size get preferredSize => const Size.fromHeight(AsodyaSpacing.topBarHeight);
+  Size get preferredSize =>
+      Size.fromHeight(height ?? AsodyaSpacing.topBarHeight);
 
   @override
   Widget build(BuildContext context) => _PublicHeader(config: this);
@@ -173,16 +176,23 @@ class _PublicHeaderState extends State<_PublicHeader> {
               titleSpacing: 16,
               title: brand,
               actions: [
-                IconButton(
-                  key: const ValueKey('public-menu-button'),
-                  tooltip: context.tr('menu'),
-                  icon: const AsodyaIcon(AsodyaIcons.menu, size: 20),
-                  onPressed: () => Scaffold.of(context).openEndDrawer(),
+                SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: IconButton(
+                    key: const ValueKey('public-menu-button'),
+                    tooltip: context.tr('menu'),
+                    icon: const AsodyaIcon(AsodyaIcons.menu, size: 20),
+                    onPressed: () => Scaffold.of(context).openEndDrawer(),
+                  ),
                 ),
                 const SizedBox(width: 8),
               ],
             );
           }
+
+          final double desktopBarHeight =
+              widget.config.height ?? AsodyaSpacing.topBarHeight;
 
           final tabs = Row(
             key: const ValueKey('public-header-tabs'),
@@ -192,24 +202,28 @@ class _PublicHeaderState extends State<_PublicHeader> {
                 key: const ValueKey('public-nav-overview'),
                 label: context.tr('navOverview'),
                 active: widget.config.currentTab == 'overview',
+                height: desktopBarHeight,
                 onPressed: openOverview,
               ),
               _NavTabButton(
                 key: const ValueKey('public-nav-downloads'),
                 label: context.tr('landingNavDownloads'),
                 active: widget.config.currentTab == 'downloads',
+                height: desktopBarHeight,
                 onPressed: openDownloads,
               ),
               _NavTabButton(
                 key: const ValueKey('public-nav-about'),
                 label: context.tr('about'),
                 active: widget.config.currentTab == 'about',
+                height: desktopBarHeight,
                 onPressed: openAbout,
               ),
               _NavTabButton(
                 key: const ValueKey('public-nav-contact'),
                 label: context.tr('navContact'),
                 active: widget.config.currentTab == 'contact',
+                height: desktopBarHeight,
                 onPressed: openContact,
               ),
             ],
@@ -271,11 +285,11 @@ class _PublicHeaderState extends State<_PublicHeader> {
           return AppBar(
             automaticallyImplyLeading: false,
             automaticallyImplyActions: false,
-            toolbarHeight: AsodyaSpacing.topBarHeight,
+            toolbarHeight: desktopBarHeight,
             titleSpacing: 0,
             title: SizedBox(
               width: double.infinity,
-              height: AsodyaSpacing.topBarHeight,
+              height: desktopBarHeight,
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: FocusTraversalGroup(
@@ -317,11 +331,13 @@ class _NavTabButton extends StatelessWidget {
     required this.label,
     required this.active,
     required this.onPressed,
+    this.height = AsodyaSpacing.topBarHeight,
   });
 
   final String label;
   final bool active;
   final VoidCallback onPressed;
+  final double height;
 
   @override
   Widget build(BuildContext context) {
@@ -329,7 +345,7 @@ class _NavTabButton extends StatelessWidget {
     final colors = ext.colors;
 
     return Container(
-      height: AsodyaSpacing.topBarHeight,
+      height: height,
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(
@@ -343,7 +359,7 @@ class _NavTabButton extends StatelessWidget {
         style: TextButton.styleFrom(
           foregroundColor: active ? colors.inkPrimary : colors.inkMuted,
           padding: const EdgeInsets.symmetric(horizontal: 12),
-          minimumSize: const Size(0, AsodyaSpacing.topBarHeight),
+          minimumSize: Size(0, height),
           shape: const RoundedRectangleBorder(
             borderRadius: BorderRadius.only(
               topLeft: Radius.circular(AsodyaRadius.control),
@@ -435,12 +451,7 @@ class MobileSideMenu extends StatelessWidget {
       }
 
       final double screenWidth = MediaQuery.sizeOf(context).width;
-      final double drawerWidth = screenWidth >= 340
-          ? AsodyaWorkspaceShell.mobileDrawerWidth
-          : (screenWidth * 0.85).clamp(
-              260.0,
-              AsodyaWorkspaceShell.mobileDrawerWidth,
-            );
+      final double drawerWidth = AsodyaSpacing.drawerWidthFor(screenWidth);
       final preferences = AppPreferencesScope.maybeOf(context);
       final isDarkTheme = preferences != null
           ? preferences.themeMode == ThemeMode.dark
@@ -449,6 +460,9 @@ class MobileSideMenu extends StatelessWidget {
           preferences?.locale?.languageCode ??
           Localizations.maybeLocaleOf(context)?.languageCode ??
           'en';
+      final ext = AsodyaThemeExtension.of(context);
+      final colors = ext.colors;
+      final deployedAt = Settings.deployedAt;
 
       return Drawer(
         key: const ValueKey('public-side-drawer'),
@@ -456,8 +470,9 @@ class MobileSideMenu extends StatelessWidget {
         child: SafeArea(
           child: Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+              Container(
+                height: AsodyaSpacing.mobileHeaderHeight,
+                padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
                 child: Row(
                   children: [
                     const AsodyaLogo(AsodyaAppId.certifications, size: 28),
@@ -471,10 +486,14 @@ class MobileSideMenu extends StatelessWidget {
                             ?.copyWith(fontWeight: FontWeight.w700),
                       ),
                     ),
-                    IconButton(
-                      tooltip: context.tr('close'),
-                      onPressed: () => Navigator.of(context).pop(),
-                      icon: const AsodyaIcon(AsodyaIcons.close, size: 18),
+                    SizedBox(
+                      width: 44,
+                      height: 44,
+                      child: IconButton(
+                        tooltip: context.tr('close'),
+                        onPressed: () => Navigator.of(context).pop(),
+                        icon: const AsodyaIcon(AsodyaIcons.close, size: 18),
+                      ),
                     ),
                   ],
                 ),
@@ -582,6 +601,33 @@ class MobileSideMenu extends StatelessWidget {
                     ],
                   ],
                 ),
+              ),
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  border: Border(top: BorderSide(color: colors.border)),
+                ),
+                child: deployedAt != null
+                    ? AsodyaVersionLabel(
+                        key: const ValueKey('public-drawer-version-label'),
+                        version: Settings.buildName,
+                        deployedAt: deployedAt,
+                        style: TextStyle(fontSize: 11, color: colors.inkMuted),
+                      )
+                    : Text(
+                        Settings.buildLabel,
+                        key: const ValueKey('public-drawer-version-label'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AsodyaTypography.monoStyle(
+                          fontSize: 11,
+                          color: colors.inkMuted,
+                        ),
+                      ),
               ),
             ],
           ),

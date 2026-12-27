@@ -165,24 +165,73 @@ class AuthenticatedShell extends StatelessWidget {
     return WorkspaceShellScope(
       child: LayoutBuilder(
         builder: (context, bounds) {
-          final wide = bounds.maxWidth >= 1100;
+          final wide = AsodyaSpacing.isDesktop(bounds.maxWidth);
+          final double drawerWidth = AsodyaSpacing.drawerWidthFor(
+            bounds.maxWidth,
+          );
           return Scaffold(
             backgroundColor: colors.canvas,
-            onDrawerChanged: (_) => _notifyBackAvailability(context),
+            onEndDrawerChanged: (_) => _notifyBackAvailability(context),
             appBar: WorkspaceAppBar(
               backPath: backPath,
               actions: actions,
               showMenu: !wide,
-              expandedActions: bounds.maxWidth >= 720,
+              expandedActions: wide,
             ),
-                drawer: wide
+            endDrawer: wide
                 ? null
                 : Drawer(
-                    width: AsodyaWorkspaceShell.mobileDrawerWidth,
+                    key: const ValueKey('workspace-side-drawer'),
+                    width: drawerWidth,
                     backgroundColor: colors.surfaceL1,
                     child: SafeArea(
                       child: Column(
                         children: [
+                          Container(
+                            height: AsodyaSpacing.mobileHeaderHeight,
+                            padding: const EdgeInsets.fromLTRB(16, 0, 8, 0),
+                            decoration: BoxDecoration(
+                              border: Border(
+                                bottom: BorderSide(color: colors.border),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                const AsodyaLogo(
+                                  AsodyaAppId.certifications,
+                                  size: 24,
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    context.tr('appName'),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium
+                                        ?.copyWith(fontWeight: FontWeight.w700),
+                                  ),
+                                ),
+                                SizedBox(
+                                  width: 44,
+                                  height: 44,
+                                  child: IconButton(
+                                    key: const ValueKey(
+                                      'workspace-drawer-close',
+                                    ),
+                                    tooltip: context.tr('close'),
+                                    onPressed: () =>
+                                        Navigator.of(context).pop(),
+                                    icon: const AsodyaIcon(
+                                      AsodyaIcons.close,
+                                      size: 18,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
                           Expanded(child: _navigation(context, drawer: true)),
                           const _SidebarVersionStamp(),
                           const SidebarAccountPanel(insideDrawer: true),
@@ -209,7 +258,7 @@ class AuthenticatedShell extends StatelessWidget {
                                 ?.copyWith(fontWeight: FontWeight.w700),
                           ),
                         ),
-                        if (bounds.maxWidth < 720 && actions.isNotEmpty)
+                        if (!wide && actions.isNotEmpty)
                           Padding(
                             padding: const EdgeInsets.symmetric(horizontal: 24),
                             child: Wrap(spacing: 8, runSpacing: 8, children: actions),
@@ -391,7 +440,9 @@ class _WorkspaceDesktopSidebarState extends State<_WorkspaceDesktopSidebar> {
       key: const ValueKey('workspace-desktop-sidebar'),
       duration: const Duration(milliseconds: 200),
       curve: Curves.easeInOut,
-      width: collapsed ? 72 : 240,
+      width: collapsed
+          ? AsodyaWorkspaceShell.collapsedRailWidth
+          : AsodyaWorkspaceShell.expandedSidebarWidth,
       color: colors.surfaceL1,
       child: ClipRect(
         child: LayoutBuilder(
@@ -670,14 +721,18 @@ class _SidebarAccountPanelState extends State<SidebarAccountPanel> {
   void _showOutsideBarrier() {
     if (!widget.insideDrawer || _outsideBarrier != null || !mounted) return;
     final renderBox = context.findRenderObject() as RenderBox?;
-    final rightEdge = renderBox == null
+    final double boxLeft =
+        renderBox == null ? 0.0 : renderBox.localToGlobal(Offset.zero).dx;
+    final double rightEdge = renderBox == null
         ? 304.0
-        : (renderBox.localToGlobal(Offset.zero).dx + renderBox.size.width);
+        : (boxLeft + renderBox.size.width);
+    final bool isRightDrawer = boxLeft > 40.0;
     final entry = OverlayEntry(
       builder: (context) => Positioned(
-        left: rightEdge,
+        left: isRightDrawer ? 0.0 : rightEdge,
+        width: isRightDrawer ? boxLeft : null,
         top: 0,
-        right: 0,
+        right: isRightDrawer ? null : 0.0,
         bottom: 0,
         child: ExcludeSemantics(
           child: GestureDetector(
@@ -1665,7 +1720,7 @@ class WorkspaceAppBar extends StatelessWidget implements PreferredSizeWidget {
         ),
       ),
       actions: [
-        if (desktopUpdatesSupported)
+        if (!showMenu && desktopUpdatesSupported)
           IconButton(
             key: const ValueKey('desktop-app-update'),
             tooltip: linuxUpdateText(context, 'title'),
@@ -1673,52 +1728,23 @@ class WorkspaceAppBar extends StatelessWidget implements PreferredSizeWidget {
             icon: const AsodyaIcon(AsodyaIcons.download, size: 18),
           ),
         if (expandedActions) ...actions,
-        if (!showMenu) ..._desktopChromeControls(context),
         if (showMenu)
-          Builder(
-            builder: (context) => IconButton(
-              tooltip: context.tr('menu'),
-              icon: const AsodyaIcon(AsodyaIcons.menu, size: 20),
-              onPressed: () => Scaffold.of(context).hasDrawer
-                  ? Scaffold.of(context).openDrawer()
-                  : Scaffold.of(context).openEndDrawer(),
+          SizedBox(
+            width: 44,
+            height: 44,
+            child: Builder(
+              builder: (context) => IconButton(
+                key: const ValueKey('workspace-menu-button'),
+                tooltip: context.tr('menu'),
+                icon: const AsodyaIcon(AsodyaIcons.menu, size: 20),
+                onPressed: () => Scaffold.of(context).hasDrawer
+                    ? Scaffold.of(context).openDrawer()
+                    : Scaffold.of(context).openEndDrawer(),
+              ),
             ),
           ),
         const SizedBox(width: 8),
       ],
     );
-  }
-
-  List<Widget> _desktopChromeControls(BuildContext context) {
-    final preferences = AppPreferencesScope.maybeOf(context);
-    if (preferences == null) return const [];
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final lang =
-        preferences.locale?.languageCode ??
-        Localizations.maybeLocaleOf(context)?.languageCode ??
-        'en';
-    return [
-      const SizedBox(width: 6),
-      Center(
-        child: AsodyaLanguageSelector(
-          activeLanguageCode: lang,
-          options: AsodyaLanguageOption.defaults,
-          tooltip: context.tr('language'),
-          height: 36,
-          onSelected: (code) =>
-              preferences.setLocale(Locale(code.trim().toLowerCase())),
-        ),
-      ),
-      const SizedBox(width: 6),
-      Center(
-        child: AsodyaThemeToggle(
-          size: 36,
-          tooltip: context.tr('darkTheme'),
-          onPressed: () => preferences.setTheme(
-            isDark ? ThemeMode.light : ThemeMode.dark,
-          ),
-        ),
-      ),
-    ];
   }
 }

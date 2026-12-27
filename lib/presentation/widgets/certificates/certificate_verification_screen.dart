@@ -84,7 +84,12 @@ class _CertificateVerificationScreenState
   Widget build(BuildContext context) => Scaffold(
     appBar: WorkspaceShellScope.contains(context)
         ? null
-        : const BoardingAppBar(sessionAware: false),
+        : BoardingAppBar(
+            sessionAware: false,
+            height: AsodyaSpacing.isDesktop(MediaQuery.sizeOf(context).width)
+                ? AsodyaSpacing.publicDesktopTopBarHeight
+                : AsodyaSpacing.mobileHeaderHeight,
+          ),
     endDrawer: WorkspaceShellScope.contains(context)
         ? null
         : const MobileSideMenu(sessionAware: false),

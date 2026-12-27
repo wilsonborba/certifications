@@ -481,7 +481,11 @@ class _PublicWorkspaceState extends State<_PublicWorkspace> {
         );
       }
       return Scaffold(
-        appBar: const BoardingAppBar(),
+        appBar: BoardingAppBar(
+          height: MediaQuery.sizeOf(context).width >= 1024
+              ? 64.0
+              : 56.0,
+        ),
         endDrawer: const MobileSideMenu(),
         body: SafeArea(child: WorkspaceShellScope(child: widget.child)),
       );
