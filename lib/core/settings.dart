@@ -28,7 +28,7 @@ class Settings {
   /// Build name, such as `2.5.3`, set by the build script.
   static const String buildName = String.fromEnvironment(
     'BUILD_NAME',
-    defaultValue: '2.5.3',
+    defaultValue: '2.7.0',
   );
 
   static const int buildNumber = int.fromEnvironment('BUILD_NUMBER');
@@ -94,11 +94,11 @@ class Settings {
   String get asodyaProfileUrl => 'https://profile.$ASODYA_MAIN_DOMAIN';
 
   String get ASODYA_API_URL => developmentMode
-      ? 'http://192.168.1.103:8101'
+      ? 'http://127.0.0.1:8101'
       : 'https://api.$ASODYA_MAIN_DOMAIN';
 
   String get ASODYA_AUTH_URL => developmentMode
-      ? 'http://192.168.1.103:8100'
+      ? 'http://127.0.0.1:8100'
       : 'https://auth.$ASODYA_MAIN_DOMAIN';
 
   String get ASODYA_AUTH_LOGIN_URL => '$ASODYA_AUTH_URL/log_in';
@@ -127,7 +127,7 @@ class Settings {
     if (base.hasScheme && base.hasAuthority) {
       return base.replace(path: '', query: '', fragment: '').toString();
     }
-    return "http://192.168.1.103:8102";
+    return "http://127.0.0.1:8102";
   }
 
   Map<String, dynamic> get applicationInfo => ApplicationInfo(

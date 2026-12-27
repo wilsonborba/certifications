@@ -55,8 +55,6 @@ class _ManualAuthoringEntryState extends State<ManualAuthoringEntry> {
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: AsodyaCard(
-          accentEdge: AsodyaAccentEdge.left,
-          accentColor: colors.brandPurple,
           maxWidth: AsodyaSpacing.formMaxWidth,
           padding: const EdgeInsets.all(24),
           child: Column(

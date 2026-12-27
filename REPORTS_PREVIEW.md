@@ -1,6 +1,6 @@
 # Authorized Reports preview
 
-Original owner record: Hippocampus `19d7a299b5314c66af9a82c7ef03c008`; Certifications #67.
+Certifications visual picker specification (#67).
 
 The authoring visual picker opens the selected dataset in the official Reports application at `https://reports.asodya.com/v1/menu/{project}/{report}/{dataset}` with current `lang`, `theme` and `f.*` filters. Reports performs its ordinary authentication and authorization. No session, token, service credential, raw HTML or dataset rows are placed in the link.
 

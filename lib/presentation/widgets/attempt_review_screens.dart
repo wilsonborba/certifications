@@ -307,11 +307,6 @@ class _AttemptHistoryScreenState extends State<AttemptHistoryScreen> {
                           Padding(
                             padding: const EdgeInsets.only(bottom: 12),
                             child: AsodyaCard(
-                              accentEdge: AsodyaAccentEdge.left,
-                              accentColor: _attemptStatusAccent(
-                                context,
-                                item.status,
-                              ),
                               maxWidth: null,
                               padding: EdgeInsets.zero,
                               child: _HistoryRow(item: item),
@@ -1537,8 +1532,6 @@ class _AttemptDashboardScreenState extends State<AttemptDashboardScreen> {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 12),
                   child: AsodyaCard(
-                    accentEdge: AsodyaAccentEdge.left,
-                    accentColor: _attemptStatusAccent(context, item.status),
                     maxWidth: null,
                     padding: EdgeInsets.zero,
                     child: _HistoryRow(item: item),
@@ -1561,8 +1554,6 @@ class _AttemptDashboardScreenState extends State<AttemptDashboardScreen> {
   }) => SizedBox(
     width: width,
     child: AsodyaCard(
-      accentEdge: AsodyaAccentEdge.left,
-      accentColor: accent,
       maxWidth: null,
       padding: const EdgeInsets.all(18),
       child: Column(
@@ -1599,16 +1590,6 @@ AsodyaBadgeTone _attemptStatusTone(String status) => switch (status) {
   'abandoned' => AsodyaBadgeTone.neutral,
   _ => AsodyaBadgeTone.neutral,
 };
-
-Color _attemptStatusAccent(BuildContext context, String status) {
-  final semantic = AsodyaThemeExtension.of(context).colors.semantic;
-  return switch (status) {
-    'completed' => semantic.success.accent,
-    'in_progress' => semantic.warning.accent,
-    'abandoned' => semantic.neutral.accent,
-    _ => semantic.neutral.accent,
-  };
-}
 
 class _Metric extends StatelessWidget {
   const _Metric({required this.label, required this.value});

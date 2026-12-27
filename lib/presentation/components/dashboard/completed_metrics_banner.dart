@@ -31,8 +31,6 @@ class CompletedMetricsBanner extends StatelessWidget {
     final colors = AsodyaThemeExtension.of(context).colors;
 
     return AsodyaCard(
-      accentEdge: AsodyaAccentEdge.left,
-      accentColor: colors.brandPurple,
       maxWidth: null,
       padding: EdgeInsets.all(isDesktop ? 22 : 16),
       child: Column(

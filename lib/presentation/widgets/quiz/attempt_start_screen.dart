@@ -85,8 +85,6 @@ class _AttemptStartScreenState extends State<AttemptStartScreen> {
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: AsodyaCard(
-              accentEdge: AsodyaAccentEdge.left,
-              accentColor: AsodyaThemeExtension.of(context).colors.brandPurple,
               maxWidth: AsodyaSpacing.formMaxWidth,
               padding: const EdgeInsets.all(24),
               child: Column(

@@ -1,3 +1,4 @@
+import 'package:asodya_ui/asodya_ui.dart';
 import 'package:certifications/core/utils/app_localizations.dart';
 import 'package:certifications/core/utils/app_preferences.dart';
 import 'package:certifications/core/utils/my_theme.dart';
@@ -185,7 +186,7 @@ void main() {
     );
   }
   testWidgets(
-    'public uses calm preferences popover when wide and one right drawer when narrow',
+    'public exposes separate desktop language/theme controls when wide and one right drawer when narrow',
     (t) async {
       t.view.devicePixelRatio = 1;
       t.view.physicalSize = const Size(1440, 900);
@@ -195,17 +196,19 @@ void main() {
       await t.pumpAndSettle();
       expect(
         find.byKey(const ValueKey('public-header-preferences')),
-        findsOneWidget,
+        findsNothing,
       );
+      expect(find.byKey(AsodyaLanguageSelector.buttonKey), findsOneWidget);
+      expect(find.byKey(AsodyaThemeToggle.buttonKey), findsOneWidget);
       expect(find.byTooltip('Menu'), findsNothing);
-      await t.tap(find.byKey(const ValueKey('public-header-preferences')));
+      await t.tap(find.byKey(AsodyaLanguageSelector.buttonKey));
       await t.pumpAndSettle();
-      expect(find.byKey(const ValueKey('language-en')), findsOneWidget);
+      expect(find.byKey(AsodyaLanguageSelector.optionKey('en')), findsOneWidget);
       await t.sendKeyEvent(LogicalKeyboardKey.escape);
       await t.pumpAndSettle();
       t.view.physicalSize = const Size(320, 700);
       await t.pumpAndSettle();
-      expect(find.byKey(const ValueKey('language-en')), findsNothing);
+      expect(find.byKey(AsodyaLanguageSelector.buttonKey), findsNothing);
       await t.tap(find.byTooltip('Menu'));
       await t.pumpAndSettle();
       expect(find.byType(BottomSheet), findsNothing);
@@ -213,7 +216,8 @@ void main() {
         t.getRect(find.byKey(const ValueKey('public-side-drawer'))).right,
         320,
       );
-      expect(find.byKey(const ValueKey('language-en')), findsOneWidget);
+      expect(find.byKey(AsodyaLanguageSelector.segmentedBarKey), findsOneWidget);
+      expect(find.byKey(AsodyaThemeToggle.drawerRowKey), findsOneWidget);
       await t.sendKeyEvent(LogicalKeyboardKey.escape);
       await t.pumpAndSettle();
       expect(find.byType(Drawer), findsNothing);
