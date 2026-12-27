@@ -137,12 +137,14 @@ class _CertificateVerificationScreenState
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     PremiumHoverCard(
-                      accentColor: value.status == 'active'
-                          ? AsodyaThemeExtension.of(context).colors.brandGreen
-                          : AsodyaThemeExtension.of(
+                      accentColor: value.status != 'active'
+                          ? AsodyaThemeExtension.of(
                               context,
-                            ).colors.semantic.danger.accent,
-                      accentEdge: AsodyaAccentEdge.left,
+                            ).colors.semantic.danger.accent
+                          : null,
+                      accentEdge: value.status != 'active'
+                          ? AsodyaAccentEdge.left
+                          : null,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [

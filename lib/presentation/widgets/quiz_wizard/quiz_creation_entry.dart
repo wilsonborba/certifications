@@ -65,8 +65,6 @@ class QuizCreationEntry extends StatelessWidget {
                       SizedBox(
                         width: width,
                         child: AsodyaCard(
-                          accentEdge: AsodyaAccentEdge.top,
-                          accentColor: choice.$6,
                           maxWidth: null,
                           padding: const EdgeInsets.all(20),
                           child: Column(

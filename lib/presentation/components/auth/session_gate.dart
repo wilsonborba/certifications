@@ -203,10 +203,10 @@ class _SessionGateState extends State<SessionGate> {
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(24),
                 child: AsodyaCard(
-                  accentEdge: AsodyaAccentEdge.left,
+                  accentEdge: unavailable ? AsodyaAccentEdge.left : null,
                   accentColor: unavailable
                       ? colors.semantic.warning.accent
-                      : colors.brandPurple,
+                      : null,
                   maxWidth: AsodyaSpacing.formMaxWidth,
                   padding: const EdgeInsets.all(28),
                   child: Column(

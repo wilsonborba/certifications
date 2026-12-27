@@ -243,8 +243,7 @@ class _GalleryPageState extends State<_GalleryPage> {
                 ),
                 const SizedBox(height: 16),
                 const AsodyaCard(
-                  accentEdge: AsodyaAccentEdge.left,
-                  child: Text('Asodya v3 card with crisp 0px stripe corners.'),
+                  child: Text('Asodya v3 card on clean neutral surface.'),
                 ),
               ],
             ),

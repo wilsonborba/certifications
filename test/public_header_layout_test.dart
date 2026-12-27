@@ -157,9 +157,19 @@ void main() {
                   findsOneWidget,
                 );
               } else {
-                final prefsButton = rect(t, 'public-header-preferences');
+                expect(
+                  find.byKey(const ValueKey('public-header-preferences')),
+                  findsNothing,
+                );
+                final langSelector = t.getRect(
+                  find.byKey(AsodyaLanguageSelector.buttonKey),
+                );
+                final themeToggle = t.getRect(
+                  find.byKey(AsodyaThemeToggle.buttonKey),
+                );
                 final login = rect(t, 'public-header-login');
-                expect(prefsButton.right, lessThan(login.left));
+                expect(langSelector.right, lessThan(themeToggle.left));
+                expect(themeToggle.right, lessThan(login.left));
                 expect(login.right, closeTo(width - 20, 2));
               }
               expect(t.takeException(), isNull);
@@ -276,11 +286,18 @@ void main() {
     expect(about, 1);
     expect(contact, 1);
     expect(login, 1);
-    // Preferences popover opens calmly without bloating top bar.
-    await t.tap(find.byKey(const ValueKey('public-header-preferences')));
+    // Separate Language selector and Theme toggle work calmly on desktop top bar.
+    expect(find.byKey(const ValueKey('public-header-preferences')), findsNothing);
+    expect(find.byKey(AsodyaLanguageSelector.buttonKey), findsOneWidget);
+    expect(find.byKey(AsodyaThemeToggle.buttonKey), findsOneWidget);
+    await t.tap(find.byKey(AsodyaLanguageSelector.buttonKey));
     await t.pumpAndSettle();
-    expect(find.byKey(const ValueKey('language-en')), findsOneWidget);
-    expect(find.byType(SwitchListTile), findsOneWidget);
+    await t.tap(find.byKey(AsodyaLanguageSelector.optionKey('pt')));
+    await t.pumpAndSettle();
+    expect(prefs.locale, const Locale('pt'));
+    await t.tap(find.byKey(AsodyaThemeToggle.buttonKey));
+    await t.pumpAndSettle();
+    expect(prefs.themeMode, ThemeMode.dark);
   });
 
   for (final platform in [
