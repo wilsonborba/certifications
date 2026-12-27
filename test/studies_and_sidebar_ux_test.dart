@@ -361,7 +361,7 @@ void main() {
   );
 
   testWidgets(
-    'Desktop sidebar collapses 240px <-> 72px with AppPreferences persistence and inline account panel stays strictly inside sidebar wall',
+    'Desktop sidebar collapses 248px <-> 68px with AppPreferences persistence and inline account panel stays strictly inside sidebar wall',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       tester.view.physicalSize = const Size(1440, 900);
@@ -391,9 +391,9 @@ void main() {
       final sidebarFinder = find.byKey(
         const ValueKey('workspace-desktop-sidebar'),
       );
-      expect(tester.getRect(sidebarFinder).width, closeTo(240.0, 0.5));
+      expect(tester.getRect(sidebarFinder).width, closeTo(248.0, 0.5));
 
-      // Open account panel inline inside the expanded 240px sidebar.
+      // Open account panel inline inside the expanded 248px sidebar.
       await tester.tap(find.byKey(const ValueKey('account-menu-button')));
       await tester.pumpAndSettle();
 
@@ -403,7 +403,7 @@ void main() {
       );
       expect(panelRect.left, greaterThanOrEqualTo(sidebarRect.left));
       expect(panelRect.right, lessThanOrEqualTo(sidebarRect.right));
-      expect(sidebarRect.right, closeTo(240.0, 0.5));
+      expect(sidebarRect.right, closeTo(248.0, 0.5));
 
       for (final key in const ['language-en', 'language-pt', 'language-th']) {
         final rect = tester.getRect(find.byKey(ValueKey(key)));
@@ -431,12 +431,12 @@ void main() {
       );
       expect((navTile.title! as Text).maxLines, 2);
 
-      // Collapse sidebar -> animates to 72px, closes account panel, persists state.
+      // Collapse sidebar -> animates to 68px, closes account panel, persists state.
       await tester.tap(find.byKey(const ValueKey('sidebar-collapse-toggle')));
       await tester.pumpAndSettle();
 
       expect(prefs.sidebarCollapsed, isTrue);
-      expect(tester.getRect(sidebarFinder).width, closeTo(72.0, 0.5));
+      expect(tester.getRect(sidebarFinder).width, closeTo(68.0, 0.5));
       expect(find.byKey(const ValueKey('sidebar-account-panel')), findsNothing);
 
       // Verify persistence in a freshly loaded AppPreferences instance.
@@ -444,16 +444,16 @@ void main() {
       await reloaded.load();
       expect(reloaded.sidebarCollapsed, isTrue);
 
-      // Tapping bottom avatar while collapsed expands sidebar to 240px AND opens account panel inside it.
+      // Tapping bottom avatar while collapsed expands sidebar to 248px AND opens account panel inside it.
       await tester.tap(find.byKey(const ValueKey('account-menu-button')));
       await tester.pumpAndSettle();
 
       expect(prefs.sidebarCollapsed, isFalse);
-      expect(tester.getRect(sidebarFinder).width, closeTo(240.0, 0.5));
+      expect(tester.getRect(sidebarFinder).width, closeTo(248.0, 0.5));
       final expandedPanelRect = tester.getRect(
         find.byKey(const ValueKey('sidebar-account-panel')),
       );
-      expect(expandedPanelRect.right, lessThanOrEqualTo(240.0));
+      expect(expandedPanelRect.right, lessThanOrEqualTo(248.0));
       expect(tester.takeException(), isNull);
     },
   );
