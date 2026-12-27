@@ -19,6 +19,7 @@ case "$platform" in
   xcodebuild -workspace macos/Runner.xcworkspace -scheme Runner -configuration Release \
     ARCHS='arm64 x86_64' ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO \
     CONFIGURATION_BUILD_DIR="$ROOT_DIR/build/macos/Build/Products/Release" > .cache/apple-build/macos-universal.log 2>&1
+  python3 "$ROOT_DIR/scripts/ensure_macos_monterey_compat.py" "$ROOT_DIR/build/macos/Build/Products/Release/Certifications.app" "$ROOT_DIR"
   codesign --force --deep --sign - --entitlements macos/Runner/Release.entitlements build/macos/Build/Products/Release/Certifications.app
   codesign --verify --deep --strict build/macos/Build/Products/Release/Certifications.app
   lipo -archs build/macos/Build/Products/Release/Certifications.app/Contents/MacOS/Certifications
