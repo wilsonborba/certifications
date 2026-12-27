@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const {JSDOM} = require('jsdom');
 const html = fs.readFileSync('web/downloads/index.html', 'utf8');
 const api = 'https://api.asodya.com/apps/certifications/v1/downloads/';
-const targets = {macos:api+'macos/development.zip', iphone:api+'ios/manual.ipa', ipad:api+'ios/manual.ipa'};
+const targets = {macos:api+'macos/installer.dmg', iphone:api+'ios/manual.ipa', ipad:api+'ios/manual.ipa'};
 function checkCards(doc, labels) {
   for (const [index, device] of ['macos','iphone','ipad'].entries()) {
     const card = doc.querySelector('[data-device='+device+']');
@@ -29,6 +29,7 @@ async function page(fail = false, device = null) {
       const dlPaths = {
         [api+'android']: '/apps/certifications/v1/downloads/android/apk',
         [api+'linux-x64']: '/apps/certifications/v1/downloads/linux-x64/tar.gz',
+        [api+'macos/installer']: '/apps/certifications/v1/downloads/macos/installer.dmg',
         [api+'macos']: '/apps/certifications/v1/downloads/macos/development.zip',
         [api+'ios']: '/apps/certifications/v1/downloads/ios/manual.ipa',
       };
@@ -49,7 +50,7 @@ async function page(fail = false, device = null) {
     const {dom,requests} = await page(failure);const doc=dom.window.document;
     assert.equal(doc.querySelectorAll('.grid > .card').length,5);
     assert.equal(requests.length,4);
-    assert.deepEqual([...requests].sort(),[api+'android',api+'ios',api+'linux-x64',api+'macos']);
+    assert.deepEqual([...requests].sort(),[api+'android',api+'ios',api+'linux-x64',api+'macos/installer']);
     for (const [locale,labels] of Object.entries({
       en:['Download for macOS','Download for iPhone','Download for iPad'],
       pt:['Baixar para macOS','Baixar para iPhone','Baixar para iPad'],
