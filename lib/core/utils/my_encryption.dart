@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:certifications/core/settings.dart';
 import 'package:certifications/core/utils/my_logs.dart';
 import 'package:encrypt/encrypt.dart' as encrypt;
@@ -48,7 +50,14 @@ class MyEncryption {
         final fernet = encrypt.Fernet(key);
         final encrypter = encrypt.Encrypter(fernet);
 
-        final decrypted = encrypter.decrypt64(encryptedPayload);
+        final normalized = base64.normalize(
+          encryptedPayload
+              .trim()
+              .replaceAll(' ', '+')
+              .replaceAll('-', '+')
+              .replaceAll('_', '/'),
+        );
+        final decrypted = encrypter.decrypt64(normalized);
 
         return decrypted;
       } catch (e) {
@@ -97,7 +106,7 @@ class MyEncryption {
 
         final encrypted = encrypter.encrypt(plainText);
 
-        return encrypted.base64;
+        return base64Url.encode(encrypted.bytes);
       } catch (e) {
         final errorMessage = "Encryption Error: ${e.toString()}";
         debug(errorMessage);
