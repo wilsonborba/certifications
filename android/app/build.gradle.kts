@@ -32,20 +32,54 @@ android {
         versionName = flutter.versionName
     }
 
+    val releaseKeystorePassword = System.getenv("CERTIFICATIONS_RELEASE_KEYSTORE_PASSWORD")
+    val releaseKeyAlias = System.getenv("CERTIFICATIONS_RELEASE_KEY_ALIAS")
+    val releaseKeyPassword = System.getenv("CERTIFICATIONS_RELEASE_KEY_PASSWORD")
+    val hasReleaseSigning = !releaseKeystore.isNullOrBlank() &&
+        !releaseKeystorePassword.isNullOrBlank() &&
+        !releaseKeyAlias.isNullOrBlank() &&
+        !releaseKeyPassword.isNullOrBlank() &&
+        file(releaseKeystore).isFile
+
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
     signingConfigs {
-        if (!releaseKeystore.isNullOrEmpty()) {
+        if (hasReleaseSigning) {
             create("release") {
-                storeFile = file(releaseKeystore)
-                storePassword = System.getenv("CERTIFICATIONS_RELEASE_KEYSTORE_PASSWORD")
-                keyAlias = System.getenv("CERTIFICATIONS_RELEASE_KEY_ALIAS")
-                keyPassword = System.getenv("CERTIFICATIONS_RELEASE_KEY_PASSWORD")
+                storeFile = file(releaseKeystore!!)
+                storePassword = releaseKeystorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
             }
         }
     }
     buildTypes {
         release {
-            // A release stays unsigned when the private release identity is absent.
-            signingConfig = signingConfigs.findByName("release")
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            } else {
+                signingConfig = null
+                tasks.matching {
+                    it.name.contains("Release", ignoreCase = true) &&
+                        (it.name.startsWith("assemble") || it.name.startsWith("bundle"))
+                }.configureEach {
+                    doFirst {
+                        throw GradleException(
+                            "Release builds require CERTIFICATIONS_RELEASE_KEYSTORE_PATH, " +
+                                "CERTIFICATIONS_RELEASE_KEYSTORE_PASSWORD, " +
+                                "CERTIFICATIONS_RELEASE_KEY_ALIAS, and " +
+                                "CERTIFICATIONS_RELEASE_KEY_PASSWORD. " +
+                                "Unsigned or debug-signed release builds are forbidden."
+                        )
+                    }
+                }
+            }
         }
     }
 }
