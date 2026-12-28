@@ -65,6 +65,8 @@ cp -- "$APK" "$tmp_artifact"
 chmod 0644 "$tmp_artifact"
 
 signer_report="$("$APKSIGNER" verify --verbose --print-certs "$tmp_artifact" 2>/dev/null)" || fail 'release APK signature verification failed'
+printf '%s\n' "$signer_report" | grep -q '^Verified using v2 scheme (APK Signature Scheme v2): true$' || fail 'release APK must be signed with v2 scheme'
+printf '%s\n' "$signer_report" | grep -q '^Verified using v3 scheme (APK Signature Scheme v3): true$' || fail 'release APK must be signed with v3 scheme'
 application_id="$("$APK_ANALYZER" manifest application-id "$tmp_artifact" 2>/dev/null)" || fail 'could not read APK application id'
 [[ "$application_id" == 'com.asodya.certifications' ]] || fail 'release APK application id is not com.asodya.certifications'
 debuggable="$("$APK_ANALYZER" manifest debuggable "$tmp_artifact" 2>/dev/null)" || fail 'could not read APK debuggable flag'
