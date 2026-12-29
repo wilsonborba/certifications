@@ -14,9 +14,29 @@ class NativeLoginScreen extends StatefulWidget {
   State<NativeLoginScreen> createState() => _NativeLoginScreenState();
 }
 
-class _NativeLoginScreenState extends State<NativeLoginScreen> {
+class _NativeLoginScreenState extends State<NativeLoginScreen>
+    with WidgetsBindingObserver {
   bool _busy = false;
   String? _notice;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      setState(() {});
+    }
+  }
   Future<void> _finish() async {
     setState(() {
       _busy = true;

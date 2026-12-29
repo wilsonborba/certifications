@@ -167,6 +167,12 @@ class _SessionGateState extends State<SessionGate> {
             ),
           );
         }
+        if (session.status == SessionStatus.anonymous &&
+            !kIsWeb &&
+            NativeAuthService.instance.pending &&
+            !_signInFailed) {
+          return const NativeLoginScreen();
+        }
         if (_shouldGateNativeOnboarding &&
             session.status == SessionStatus.anonymous &&
             !_consentReady) {
@@ -185,12 +191,6 @@ class _SessionGateState extends State<SessionGate> {
               }
             },
           );
-        }
-        if (session.status == SessionStatus.anonymous &&
-            !kIsWeb &&
-            NativeAuthService.instance.pending &&
-            !_signInFailed) {
-          return const NativeLoginScreen();
         }
         final unavailable = session.status != SessionStatus.anonymous;
         final ext = AsodyaThemeExtension.of(context);

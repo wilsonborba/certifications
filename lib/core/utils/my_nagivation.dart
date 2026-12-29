@@ -6,6 +6,7 @@ import 'package:certifications/dal/local/local_source_adapter.dart';
 import 'package:flutter/material.dart';
 import 'package:certifications/domain/services/api_asodya_manager.dart';
 import 'package:certifications/core/utils/my_router_parser.dart';
+import 'package:certifications/domain/services/pending_intent_store.dart';
 import 'package:certifications/domain/services/session_service.dart';
 
 /// Clears cookies + local storage. Call this for Logout.
@@ -18,6 +19,7 @@ Future<void> clearSessionArtifacts() async {
   } finally {
     try {
       await clearSessionCredentials();
+      await PendingIntentStore.instance.clearLastNativeRoute();
     } finally {
       SessionService.instance.clear();
     }
