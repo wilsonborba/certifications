@@ -54,7 +54,24 @@ class PendingIntentStore {
   final LocalSourceAdapter _storage;
   static const _key = 'quiz_intent';
   static const _preparedKey = 'prepared_study';
+  static const _lastNativeRouteKey = 'last_native_route';
   static const _preparedTtl = Duration(minutes: 30);
+
+  Future<void> saveLastNativeRoute(String path) async {
+    if (!isSafeReturnPath(path)) return;
+    await _storage.upsert(_lastNativeRouteKey, {'path': path});
+  }
+
+  Future<String?> readLastNativeRoute() async {
+    final raw = await _storage.read<Map<String, dynamic>>(_lastNativeRouteKey);
+    final path = raw?['path'];
+    if (path is! String || !isSafeReturnPath(path)) return null;
+    return path;
+  }
+
+  Future<void> clearLastNativeRoute() async {
+    await _storage.delete(_lastNativeRouteKey);
+  }
 
   static bool isSafeReturnPath(String path) {
     final uri = Uri.tryParse(path);

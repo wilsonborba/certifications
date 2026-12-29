@@ -221,6 +221,7 @@ class _AppState extends State<App> {
             routeInformationParser: const WebPathParser(),
           )
         : MaterialApp(
+            restorationScopeId: 'asodya_certifications',
             title: 'Certifications',
             debugShowCheckedModeBanner: false,
             initialRoute: initial,
@@ -244,6 +245,7 @@ class _AppState extends State<App> {
             navigatorObservers: [
               ScreenTrailObserver(ClientTelemetryService.instance.tracker),
               titleObserver,
+              _NativeRoutePersistenceObserver(),
             ],
             // One concrete initial page: no hidden intermediate study screen beneath a QR/deep link.
             onGenerateInitialRoutes: (name) => [
@@ -572,4 +574,40 @@ class _BrowserDestinationState extends State<_BrowserDestination> {
   @override
   Widget build(BuildContext context) =>
       const Scaffold(body: Center(child: CircularProgressIndicator()));
+}
+
+/// Persists the active native workspace route so OS background kills and
+/// relaunches restore the exact screen the user left.
+class _NativeRoutePersistenceObserver extends NavigatorObserver {
+  void _persist(Route<dynamic>? route) {
+    if (!NativeAuthService.instance.signedIn) return;
+    final name = route?.settings.name?.trim();
+    if (name == null || name.isEmpty) return;
+    if (name == '/' ||
+        name == NativeLoginScreen.route ||
+        name == '/sync' ||
+        name.startsWith('/sync?') ||
+        name.startsWith('/v1/sync-auth')) {
+      return;
+    }
+    unawaited(PendingIntentStore.instance.saveLastNativeRoute(name));
+  }
+
+  @override
+  void didPush(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    super.didPush(route, previousRoute);
+    _persist(route);
+  }
+
+  @override
+  void didReplace({Route<dynamic>? newRoute, Route<dynamic>? oldRoute}) {
+    super.didReplace(newRoute: newRoute, oldRoute: oldRoute);
+    _persist(newRoute);
+  }
+
+  @override
+  void didPop(Route<dynamic> route, Route<dynamic>? previousRoute) {
+    super.didPop(route, previousRoute);
+    _persist(previousRoute);
+  }
 }
